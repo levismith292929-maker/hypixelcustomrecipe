@@ -104,6 +104,8 @@ public final class MaxorEncounter {
     /** Soul Blade and other direct-damage paths must respect Maxor's laser immunity. */
     public static boolean canDamageMaxor() { return maxor == null || maxorVulnerable; }
     public static boolean isMaxorMinion(UUID entityId) { return MINIONS.contains(entityId); }
+    /** True only for the breakable crystals created by Maxor's challenge. */
+    public static boolean isChallengeCrystal(UUID entityId) { return challengeCrystals.contains(entityId); }
 
     /** Maxor's displayed/logical health; vanilla Wither health is only the backing pool. */
     public static double logicalMaximumHealth() { return MAXOR_HEALTH; }
