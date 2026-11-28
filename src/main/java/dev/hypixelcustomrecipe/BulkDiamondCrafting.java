@@ -62,7 +62,11 @@ public final class BulkDiamondCrafting {
             return;
         }
 
-        if (!matches(input, ingredient, requiredAmount)) {
+        // ResultSlot.onTake can be reached after vanilla has already removed
+        // one item from each occupied ingredient slot. Accept either the
+        // original stack size or the post-vanilla size, then remove the
+        // remaining extra amount (31 or 15) so the total is exact.
+        if (!matches(input, ingredient, requiredAmount - 1)) {
             return;
         }
 
