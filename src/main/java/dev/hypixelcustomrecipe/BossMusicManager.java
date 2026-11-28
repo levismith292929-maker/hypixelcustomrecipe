@@ -2,8 +2,10 @@ package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ClientboundStopSoundPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
@@ -86,16 +88,21 @@ public final class BossMusicManager {
 
     private static void play(ActiveTrack active) {
         BlockPos pos = active.position;
-        active.level.playSound(
-                null,
+        ClientboundSoundPacket packet = new ClientboundSoundPacket(
+                Holder.direct(active.track.event()),
+                SoundSource.MUSIC,
                 pos.getX() + 0.5D,
                 pos.getY() + 0.5D,
                 pos.getZ() + 0.5D,
-                active.track.event(),
-                SoundSource.MUSIC,
-                16.0F,
-                1.0F
+                1.0F,
+                1.0F,
+                active.level.getRandom().nextLong()
         );
+        for (ServerPlayer player : active.level.getServer().getPlayerList().getPlayers()) {
+            if (player.level() == active.level) {
+                player.connection.send(packet);
+            }
+        }
     }
 
     public record Track(Identifier id, SoundEvent event, int durationTicks) {
