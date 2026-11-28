@@ -16,10 +16,10 @@ public final class BulkDiamondCrafting {
     }
 
     public static ItemStack getResult(Container input) {
-        if (matches(input, Items.DIAMOND, 32)) {
+        if (matches(input, Items.DIAMOND, 16)) {
             return new ItemStack(DatapackItems.ENCHANTED_DIAMOND, 1);
         }
-        if (matches(input, DatapackItems.ENCHANTED_DIAMOND, 16)) {
+        if (matches(input, DatapackItems.ENCHANTED_DIAMOND, 8)) {
             return new ItemStack(DatapackItems.ENCHANTED_DIAMOND_BLOCK, 1);
         }
         return ItemStack.EMPTY;
@@ -52,8 +52,8 @@ public final class BulkDiamondCrafting {
         int requiredAmount;
         if (output == DatapackItems.ENCHANTED_DIAMOND) {
             ingredient = Items.DIAMOND;
-            requiredAmount = 32;
-            extraAmount = 31;
+            requiredAmount = 8;
+            extraAmount = 7;
         } else if (output == DatapackItems.ENCHANTED_DIAMOND_BLOCK) {
             ingredient = DatapackItems.ENCHANTED_DIAMOND;
             requiredAmount = 16;
@@ -65,7 +65,7 @@ public final class BulkDiamondCrafting {
         // ResultSlot.onTake can be reached after vanilla has already removed
         // one item from each occupied ingredient slot. Accept either the
         // original stack size or the post-vanilla size, then remove the
-        // remaining extra amount (31 or 15) so the total is exact.
+        // remaining extra amount (15 or 7) so the total is exact.
         if (!matches(input, ingredient, requiredAmount - 1)) {
             return;
         }
