@@ -476,8 +476,12 @@ public final class NecronEncounter {
             if (!isInsideClosingWallSafeZone(player) && distance > 2.5D
                     && distance >= safeRadius - 0.9D && distance <= previous + 0.9D) {
                 kill(player, "Necron's closing wall");
+                // The final player's death can finish the encounter and clear its
+                // level/boss references from inside this attack tick.
+                if (level == null || necron == null) return;
             }
         }
+        if (level == null || necron == null) return;
         attack1Ticks--;
         if (attack1Ticks <= 0) {
             clearDisplayList(CLOSING_WALL_DISPLAYS);
