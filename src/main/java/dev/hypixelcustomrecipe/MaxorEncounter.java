@@ -289,7 +289,14 @@ public final class MaxorEncounter {
             }
         }
         tickCrystalChallenge(server);
+        // The crystal challenge can kill the final participant, which aborts the
+        // encounter and clears these static references from the death callback.
+        if (maxor == null || encounterLevel == null) return;
+
         tickStationaryLaser();
+        // The stationary laser can also kill the final participant.
+        if (maxor == null || encounterLevel == null) return;
+
         LASER_HIT_COOLDOWNS.replaceAll((uuid, ticks) -> ticks - 1);
         LASER_HIT_COOLDOWNS.values().removeIf(ticks -> ticks <= 0);
 

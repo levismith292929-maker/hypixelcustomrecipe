@@ -719,9 +719,13 @@ public final class NecronEncounter {
             for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, zone)) {
                 if (player.isAlive() && !player.isCreative() && !isInsideClosingWallSafeZone(player)) {
                     kill(player, "Necron's danger zone");
+                    // Killing the final participant ends the encounter immediately and
+                    // clears level/necron. Do not continue this attack using cleared state.
+                    if (level == null || necron == null) return;
                 }
             }
         }
+        if (level == null || necron == null) return;
         attack4Ticks--;
         if (attack4Ticks <= 0) {
             clearDisplayList(DANGER_ZONE_DISPLAYS);
