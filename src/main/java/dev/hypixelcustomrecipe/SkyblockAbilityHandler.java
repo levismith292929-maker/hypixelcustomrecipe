@@ -367,7 +367,9 @@ public final class SkyblockAbilityHandler {
                                     ? StormEncounter.logicalMaximumHealth()
                                     : MaxorEncounter.isMaxor(target)
                                         ? MaxorEncounter.logicalMaximumHealth()
-                                        : NecronEncounter.isNecron(target)
+                                        : GoldorEncounter.isGoldor(target)
+                                            ? GoldorEncounter.logicalMaximumHealth()
+                                            : NecronEncounter.isNecron(target)
                                             ? NecronEncounter.logicalMaximumHealth()
                                             : target.getMaxHealth();
                         // During Necron, Soul Blade deals a flat 10% max-HP true-damage
@@ -404,6 +406,10 @@ public final class SkyblockAbilityHandler {
                             soulBladeDamage = StormEncounter.toEntityDamage(soulBladeDamage);
                         } else if (MaxorEncounter.isMaxor(target)) {
                             soulBladeDamage = MaxorEncounter.toEntityDamage(soulBladeDamage);
+                        } else if (GoldorEncounter.isGoldor(target)) {
+                            // Goldor is balanced around a maximum of 400,000 logical Soul Blade damage per hit.
+                            soulBladeDamage = GoldorEncounter.toEntityDamage(
+                                    Math.min(400_000.0D, soulBladeDamage));
                         }
                         applyScytheTrueDamage(level, target, source, (float) soulBladeDamage);
                     }
@@ -464,7 +470,9 @@ public final class SkyblockAbilityHandler {
             NecronEncounter.recordDirectDamage(target, attacker, actualDamage);
         }
         float shownDamage = NecronEncounter.isNecron(target)
-                ? (float) NecronEncounter.toLogicalDamage(damage) : damage;
+                ? (float) NecronEncounter.toLogicalDamage(damage)
+                : GoldorEncounter.isGoldor(target)
+                    ? (float) GoldorEncounter.toLogicalDamage(damage) : damage;
         DamageNumberHandler.show(level, target, shownDamage, false);
         if (target.getHealth() <= 0.0F) target.die(source);
     }

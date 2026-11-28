@@ -107,6 +107,19 @@ public final class GoldorEncounter {
         return goldor != null && entity == goldor;
     }
 
+    /** Goldor uses a small backing Wither health pool for its logical trial HP. */
+    public static double logicalMaximumHealth() { return MAX_HEALTH; }
+
+    /** Converts logical Goldor damage into the backing Wither health scale. */
+    public static double toEntityDamage(double logicalDamage) {
+        return logicalDamage * ENTITY_HEALTH / MAX_HEALTH;
+    }
+
+    /** Converts backing Wither damage into the logical trial damage scale. */
+    public static double toLogicalDamage(double entityDamage) {
+        return entityDamage * MAX_HEALTH / ENTITY_HEALTH;
+    }
+
     public static void recordDirectDamage(net.minecraft.world.entity.LivingEntity target,
                                           ServerPlayer attacker, double entityDamage) {
         if (goldor == null || target != goldor || entityDamage <= 0.0D) return;
