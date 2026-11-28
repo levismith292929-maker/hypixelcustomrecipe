@@ -1,16 +1,12 @@
 {
-  "type": "minecraft:crafting_shaped",
+  "type": "minecraft:crafting_shapeless",
   "show_notification": true,
   "category": "misc",
-  "pattern": [
-    "ss",
-    "ss"
+  "ingredients": [
+    "hypixel:star_shard2",
+    "hypixel:star_shard2",
+    "hypixel:star_shard2"
   ],
-  "key": {
-    "s": [
-      "hypixel:star_shard2"
-    ]
-  },
   "result": {
     "id": "hypixel:star_shard3",
     "count": 1
