@@ -52,6 +52,7 @@ public final class StormEncounter {
     private static final double SAFE_ZONE_RADIUS = 2.0D;
     private static final int WARNING_TICKS = 160; // 8 seconds to reach a safe zone before the simultaneous strike
     private static final int WAVE_INTERVAL_TICKS = 100;
+    private static final int PILLAR_INTERVAL_TICKS = 40; // One pillar every 2 seconds
 
     private static ServerLevel level;
     private static BlockPos arenaCenter;
@@ -70,7 +71,7 @@ public final class StormEncounter {
     private static int warningTimer = -1;
     private static int waveTimer = WAVE_INTERVAL_TICKS;
     private static boolean testMode;
-    private static int pillarSpawnTimer = 80; // One pillar every 4 seconds
+    private static int pillarSpawnTimer = PILLAR_INTERVAL_TICKS;
     private static final List<FallingPillar> PILLARS = new ArrayList<>();
     // Encounter teardown is deferred until the next server tick so the current
     // death callback and the attack tick that caused it can finish safely.
@@ -130,7 +131,7 @@ public final class StormEncounter {
         SAFE_ZONES.clear();
         STRIKES.clear();
         clearPillars();
-        pillarSpawnTimer = 80;
+        pillarSpawnTimer = PILLAR_INTERVAL_TICKS;
         storm = null;
         breakTimer = BREAK_TICKS;
         warningTimer = -1;
@@ -234,7 +235,7 @@ public final class StormEncounter {
         SAFE_ZONES.clear();
         STRIKES.clear();
         clearPillars();
-        pillarSpawnTimer = 80;
+        pillarSpawnTimer = PILLAR_INTERVAL_TICKS;
         breakTimer = 0;
         warningTimer = -1;
         waveTimer = WAVE_INTERVAL_TICKS;
@@ -504,7 +505,7 @@ public final class StormEncounter {
 
     private static void tickPillars(MinecraftServer server) {
         if (--pillarSpawnTimer <= 0) {
-            pillarSpawnTimer = 80;
+            pillarSpawnTimer = PILLAR_INTERVAL_TICKS;
             Display.BlockDisplay display = EntityTypes.BLOCK_DISPLAY.create(level, EntitySpawnReason.COMMAND);
             if (display != null) {
                 display.setBlockState(Blocks.IRON_BLOCK.defaultBlockState());
