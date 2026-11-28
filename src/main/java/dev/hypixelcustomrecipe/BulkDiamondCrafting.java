@@ -52,12 +52,12 @@ public final class BulkDiamondCrafting {
         int requiredAmount;
         if (output == DatapackItems.ENCHANTED_DIAMOND) {
             ingredient = Items.DIAMOND;
-            requiredAmount = 8;
-            extraAmount = 7;
-        } else if (output == DatapackItems.ENCHANTED_DIAMOND_BLOCK) {
-            ingredient = DatapackItems.ENCHANTED_DIAMOND;
             requiredAmount = 16;
             extraAmount = 15;
+        } else if (output == DatapackItems.ENCHANTED_DIAMOND_BLOCK) {
+            ingredient = DatapackItems.ENCHANTED_DIAMOND;
+            requiredAmount = 8;
+            extraAmount = 7;
         } else {
             return;
         }
