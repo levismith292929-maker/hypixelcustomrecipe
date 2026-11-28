@@ -235,6 +235,7 @@ public final class NecronEncounter {
                 "The 100x100 bedrock arena is sealed. No building is allowed during the fight.")
                 .withStyle(s -> s.withColor(0xFF5555)));
         world.playSound(null, center, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4.0F, 0.5F);
+        if (normalTrial) BossMusicManager.start(world, BossMusicManager.NECRON, boss.blockPosition());
         return true;
     }
 
@@ -966,6 +967,7 @@ public final class NecronEncounter {
     }
 
     private static void clearState() {
+        if (level != null) BossMusicManager.stop(level.getServer(), BossMusicManager.NECRON);
         necron = null;
         level = null;
         center = null;

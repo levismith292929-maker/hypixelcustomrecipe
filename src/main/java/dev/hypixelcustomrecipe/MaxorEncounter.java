@@ -243,6 +243,7 @@ public final class MaxorEncounter {
         BOSS_BAR.addPlayer(starter);
         level.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN,
                 SoundSource.HOSTILE, 2.0F, 0.7F);
+        if (!testing) BossMusicManager.start(level, BossMusicManager.MAXOR, boss.blockPosition());
         starter.sendSystemMessage(Component.literal(testing ? "MAXOR TEST SUMMONED!" : "MAXOR HAS AWAKENED!")
                 .withStyle(style -> style.withColor(0xAA00AA).withBold(true)));
         return true;
@@ -648,6 +649,7 @@ public final class MaxorEncounter {
     }
 
     private static void clearEncounter() {
+        if (encounterLevel != null) BossMusicManager.stop(encounterLevel.getServer(), BossMusicManager.MAXOR);
         if (stationaryLaser != null) stationaryLaser.discard();
         stationaryLaser = null;
         stationaryLaserActive = false;

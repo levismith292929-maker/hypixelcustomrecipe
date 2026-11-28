@@ -171,6 +171,7 @@ public final class GoldorEncounter {
         BAR.setName(Component.literal("Goldor: 250,000,000 / 250,000,000 HP"));
         BAR.setProgress(1.0F);
         encounterLevel.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 2.0F, 0.55F);
+        if (normalTrial) BossMusicManager.start(encounterLevel, BossMusicManager.GOLDOR, boss.blockPosition());
         encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
                 Component.literal("GOLDOR HAS AWAKENED!").withStyle(s -> s.withColor(0xFFAA00).withBold(true)), false);
         return true;
@@ -551,6 +552,7 @@ public final class GoldorEncounter {
     }
 
     private static void clear() {
+        if (encounterLevel != null) BossMusicManager.stop(encounterLevel.getServer(), BossMusicManager.GOLDOR);
         goldor = null;
         encounterLevel = null;
         trialCenter = null;

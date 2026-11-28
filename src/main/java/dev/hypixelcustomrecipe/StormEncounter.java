@@ -273,6 +273,7 @@ public final class StormEncounter {
         BOSS_BAR.setProgress(1.0F);
         level.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN,
                 SoundSource.HOSTILE, 2.0F, 0.9F);
+        if (!testMode) BossMusicManager.start(level, BossMusicManager.STORM, boss.blockPosition());
         level.getServer().getPlayerList().broadcastSystemMessage(
                 Component.literal(testMode ? "STORM TEST SUMMONED!" : "STORM HAS AWAKENED!").withStyle(style ->
                         style.withColor(0x5555FF).withBold(true)), false);
@@ -481,6 +482,7 @@ public final class StormEncounter {
     }
 
     private static void clear() {
+        if (level != null) BossMusicManager.stop(level.getServer(), BossMusicManager.STORM);
         storm = null;
         lastHealth = 0.0F;
         testMode = false;
