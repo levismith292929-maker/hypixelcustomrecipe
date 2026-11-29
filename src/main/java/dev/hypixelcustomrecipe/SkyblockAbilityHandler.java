@@ -166,8 +166,9 @@ public final class SkyblockAbilityHandler {
     private static boolean beginAbility(ServerPlayer player, String id, int cost, int cooldown) {
         SkyblockManaState mana = mana(player);
         if (mana.isOnCooldown(id)) return false;
-        if (!mana.spend(cost)) {
-            player.sendSystemMessage(Component.literal("Not enough mana! (" + cost + " required)"));
+        int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, cost);
+        if (!mana.spend(adjustedCost)) {
+            player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
             return false;
         }
         mana.setRegenerationDelay(40);
