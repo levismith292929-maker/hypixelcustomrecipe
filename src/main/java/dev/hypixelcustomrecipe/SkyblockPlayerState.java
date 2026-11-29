@@ -720,7 +720,8 @@ public final class SkyblockPlayerState {
                     MobEffects.RESISTANCE, Integer.MAX_VALUE, 0, false, false, true));
         }
         tickHealthRegeneration(player);
-        mana.configure(maximumManaFor(activePet), manaRegenerationFor(activePet));
+        mana.configure(AccessoryBag.applyManaMaximumMultiplier(player, maximumManaFor(activePet)),
+                manaRegenerationFor(activePet));
         mana.tick();
         renderAotvPreview(player);
         if (!manaBossBar.getPlayers().contains(player)) manaBossBar.addPlayer(player);
