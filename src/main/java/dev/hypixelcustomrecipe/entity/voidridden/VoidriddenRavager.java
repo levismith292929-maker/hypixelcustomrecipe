@@ -31,7 +31,7 @@ public final class VoidriddenRavager extends Ravager {
             for (int i = 0; i < 100; i++) {
                 double angle = (Math.PI * 2.0 * i) / 100.0;
                 double radius = 4.0 + (i % 3) * 1.5;
-                Ravager minion = EntityType.RAVAGER.create(level, EntitySpawnReason.MOB_SUMMONED);
+                Ravager minion = net.minecraft.world.entity.EntityTypes.RAVAGER.create(level, EntitySpawnReason.MOB_SUMMONED);
                 if (minion == null) {
                     continue;
                 }
@@ -61,16 +61,12 @@ public final class VoidriddenRavager extends Ravager {
         BlockPos center = target.blockPosition();
         for (int x = -1; x <= 1; x++) {
             for (int z = -1; z <= 1; z++) {
-                FallingBlockEntity ironBlock = new FallingBlockEntity(
-                        serverLevel,
-                        center.getX() + x + 0.5,
-                        center.getY() + 8.0,
-                        center.getZ() + z + 0.5,
-                        Blocks.IRON_BLOCK.defaultBlockState()
+                BlockPos spawnPos = center.offset(x, 8, z);
+                FallingBlockEntity ironBlock = FallingBlockEntity.fall(
+                        serverLevel, spawnPos, Blocks.IRON_BLOCK.defaultBlockState()
                 );
                 ironBlock.setHurtsEntities(8.0F, 40);
                 ironBlock.disableDrop();
-                serverLevel.addFreshEntity(ironBlock);
             }
         }
     }
