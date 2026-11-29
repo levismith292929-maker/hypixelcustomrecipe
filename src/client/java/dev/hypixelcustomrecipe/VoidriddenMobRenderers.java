@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.entity.CreeperRenderer;
 import net.minecraft.client.renderer.entity.DragonFireballRenderer;
 import net.minecraft.client.renderer.entity.EndermanRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.RavagerRenderer;
 import net.minecraft.client.renderer.entity.SkeletonRenderer;
 import net.minecraft.client.renderer.entity.SpiderRenderer;
 import net.minecraft.client.renderer.entity.ZombieRenderer;
@@ -51,6 +52,8 @@ public final class VoidriddenMobRenderers {
                 return texture("creeper");
             }
         });
+        // Use the vanilla Ravager model and texture until a custom Voidridden texture is added.
+        EntityRenderers.register(VoidriddenMobs.VOIDRIDDEN_RAVAGER, RavagerRenderer::new);
     }
 
     private static Identifier texture(String mob) {
