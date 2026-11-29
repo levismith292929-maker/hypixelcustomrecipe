@@ -334,7 +334,7 @@ public final class SkyblockAbilityHandler {
         String abilityId = soulBlade ? "soul_blade" : "necrons_scythe";
         boolean freeNecronScythe = !soulBlade
                 && SkyblockPlayerState.get(player).activePet() == SkyblockPlayerState.Pet.NECRON;
-        if (!freeNecronScythe && !beginAbility(player, abilityId, soulBlade ? 100 : 1, 1)) {
+        if (!freeNecronScythe && !beginAbility(player, abilityId, soulBlade ? 100 : 1, soulBlade ? 1 : 0)) {
             if (soulBlade && mana(player).isOnCooldown(abilityId)) {
                 player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
             }
