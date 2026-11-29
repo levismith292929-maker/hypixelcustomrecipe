@@ -79,6 +79,24 @@ public final class ModArmorItems {
         return VANILLA_ARMOR_STRENGTH.getOrDefault(itemPath, 0);
     }
 
+
+    /** Progression score for armor items, including pieces stored in inventory. */
+    public static int getProgressionArmorScore(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        String path = id.getPath();
+        Stats custom = getStats(stack);
+        if (custom != null) {
+            return Math.max(0, custom.health / 10 + custom.defense
+                    + custom.strength * 4 + custom.intelligence / 2
+                    + custom.critChance * 3 + custom.critDamage / 2);
+        }
+        if (!(path.endsWith("_helmet") || path.endsWith("_chestplate")
+                || path.endsWith("_leggings") || path.endsWith("_boots"))) return 0;
+        return VANILLA_ARMOR_DEFENSE.getOrDefault(path, 0)
+                + VANILLA_ARMOR_STRENGTH.getOrDefault(path, 0) * 4;
+    }
+
     public static void initialize() {
         if (!REGISTERED.isEmpty()) {
             return;
