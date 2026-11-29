@@ -420,19 +420,16 @@ public final class SkyblockAbilityHandler {
             return;
         }
 
-        // Necron's Scythe keeps its original short-range area attack and slash.
-        double[] scanDistances = {0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.0};
-        for (double distance : scanDistances) {
+        // Necron's Scythe scans the full line from the player to the slash endpoint.
+        // Each target is hit once for a flat 5,000 damage.
+        for (double distance = 0.15D; distance <= 3.0D; distance += 0.15D) {
             Vec3 center = origin.add(direction.scale(distance));
-            AABB area = new AABB(center, center).inflate(1.5);
+            AABB area = new AABB(center, center).inflate(1.5D);
             for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                     entity -> isValidScytheTarget(entity, player)
-                            && entity.distanceToSqr(center) <= 2.25)) {
+                            && entity.distanceToSqr(center) <= 2.25D)) {
                 if (hitTargets.add(target.getUUID())) {
-                    double maximumHealth = target instanceof ServerPlayer targetPlayer
-                            ? SkyblockPlayerState.get(targetPlayer).maximumHealth()
-                            : target.getMaxHealth();
-                    target.hurtServer(level, source, (float) (maximumHealth * 0.025D));
+                    target.hurtServer(level, source, 5_000.0F);
                 }
             }
         }
