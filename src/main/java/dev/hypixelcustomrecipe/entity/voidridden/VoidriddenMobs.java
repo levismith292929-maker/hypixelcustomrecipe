@@ -20,6 +20,7 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.monster.EnderMan;
 import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.entity.monster.spider.Spider;
@@ -49,6 +50,10 @@ public final class VoidriddenMobs {
     public static final EntityType<VoidriddenCreeper> VOIDRIDDEN_CREEPER = register(
             "voidridden_creeper",
             EntityType.Builder.of(VoidriddenCreeper::new, MobCategory.MONSTER).sized(0.6F, 1.7F)
+    );
+    public static final EntityType<VoidriddenRavager> VOIDRIDDEN_RAVAGER = register(
+            "voidridden_ravager",
+            EntityType.Builder.of(VoidriddenRavager::new, MobCategory.MONSTER).sized(1.95F, 2.2F)
     );
     public static final EntityType<VoidballEntity> VOIDBALL = register(
             "voidball",
@@ -90,7 +95,7 @@ public final class VoidriddenMobs {
             EntityType<?> type = entity.getType();
             if (type == VOIDRIDDEN_ZOMBIE || type == VOIDRIDDEN_SKELETON
                     || type == VOIDRIDDEN_ENDERMAN || type == VOIDRIDDEN_SPIDER
-                    || type == VOIDRIDDEN_CREEPER) {
+                    || type == VOIDRIDDEN_CREEPER || type == VOIDRIDDEN_RAVAGER) {
                 if (NecronEncounter.isNecronMinion(entity.getUUID())) return;
                 if (entity.level() instanceof ServerLevel level) {
                     // Voidridden Endermen drop Void Shards; spiders have a 20% Void Fragment chance.
@@ -117,7 +122,7 @@ public final class VoidriddenMobs {
         // Existing mobs restored from world saves are deliberately not rerolled.
         ServerEntityEvents.ALLOW_LOAD.register(VoidriddenMobs::replaceVanillaMob);
         VoidTrailManager.initialize();
-        HypixelCustomRecipe.LOGGER.info("Registered the five Voidridden mob types.");
+        HypixelCustomRecipe.LOGGER.info("Registered the six Voidridden mob types.");
     }
 
     private static boolean replaceVanillaMob(Entity entity, ServerLevel level,
