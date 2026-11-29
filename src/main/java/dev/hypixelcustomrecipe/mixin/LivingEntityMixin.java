@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.AccessoryBag;
 import dev.hypixelcustomrecipe.DamageNumberHandler;
+import dev.hypixelcustomrecipe.EnemyHealthScaling;
 import dev.hypixelcustomrecipe.ModArmorItems;
 import dev.hypixelcustomrecipe.SkyblockPlayerState;
 import dev.hypixelcustomrecipe.SkyblockStats;
@@ -46,11 +47,18 @@ public abstract class LivingEntityMixin {
     private boolean hypixelcustomrecipe$criticalHit;
 
     @Unique
+    private boolean hypixelcustomrecipe$enemyHealthScaled;
+
+    @Unique
     private float hypixelcustomrecipe$damageNumberAmount;
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void hypixelcustomrecipe$voidriddenEscapeBoats(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
+        if (!hypixelcustomrecipe$enemyHealthScaled) {
+            hypixelcustomrecipe$enemyHealthScaled = true;
+            EnemyHealthScaling.applyOnFirstTick(entity);
+        }
         if (!(entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenEnderman
@@ -118,9 +126,10 @@ public abstract class LivingEntityMixin {
             VanillaWeaponStats.WeaponStats weapon = VanillaWeaponStats.get(attacker.getMainHandItem());
             if (attackStats.weaponDamage() > 0.0) {
                 float attackScale = attacker.getAttackStrengthScale(0.5F);
-                adjusted = (float) (attackStats.calculateWeaponDamage(false) * attackScale
+                adjusted = (float) (attackStats.calculateWeaponDamage(false) * Math.max(0.25F, attackScale)
                         * attackerState.activePet().damageMultiplier()
                         * AccessoryBag.damageBonusMultiplier(attacker));
+                if (!(target instanceof ServerPlayer)) adjusted = Math.max(1.0F, adjusted);
             }
             adjusted = AccessoryBag.applyTarantulaTalisman(attacker, target, adjusted);
 
