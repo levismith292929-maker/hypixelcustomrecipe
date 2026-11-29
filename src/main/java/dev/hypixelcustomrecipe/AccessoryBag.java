@@ -55,7 +55,8 @@ public final class AccessoryBag {
                 || stack.is(DatapackItems.RED_CLAW_RING)
                 || stack.is(DatapackItems.RED_CLAW_ARTIFACT)
                 || stack.is(DatapackItems.HUNTER_TALISMAN)
-                || stack.is(DatapackItems.HUNTER_RING));
+                || stack.is(DatapackItems.HUNTER_RING)
+                || stack.is(DatapackItems.MANA_AMPLIFIER));
     }
 
     public static SkyblockStats applyAdminRing(ServerPlayer player, SkyblockStats stats) {
@@ -64,6 +65,22 @@ public final class AccessoryBag {
                 timesFive(stats.strength()), timesFive(stats.armorStrength()), timesFive(stats.weaponStrength()),
                 timesFive(stats.critChance()), timesFive(stats.critDamage()), timesFive(stats.intelligence()),
                 timesFive(stats.manaMaximum()), timesFive(stats.manaRegeneration()), stats.weaponDamage() * 5.0);
+    }
+
+    /** Applies the Mana Amplifier to final maximum mana without changing regeneration. */
+    public static int applyManaMaximumMultiplier(ServerPlayer player, int maximumMana) {
+        return has(player, DatapackItems.MANA_AMPLIFIER)
+                ? (int) Math.min(Integer.MAX_VALUE, Math.ceil(maximumMana * 7.0D))
+                : maximumMana;
+    }
+
+    /** Applies the Mana Amplifier's digit-scaled ability cost. */
+    public static int adjustAbilityManaCost(ServerPlayer player, int originalCost) {
+        if (!has(player, DatapackItems.MANA_AMPLIFIER) || originalCost <= 0) return originalCost;
+        int digits = Integer.toString(originalCost).length();
+        int divisor = digits >= 3 ? digits : 1;
+        return (int) Math.min(Integer.MAX_VALUE,
+                Math.ceil((double) originalCost * 8.0D / divisor));
     }
 
     /** Applies the unique gemstone accessories once; duplicates are rejected by the bag. */
