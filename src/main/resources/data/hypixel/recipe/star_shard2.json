@@ -3,8 +3,7 @@
   "show_notification": true,
   "category": "misc",
   "pattern": [
-    "ss",
-    "ss"
+    "sss"
   ],
   "key": {
     "s": [
