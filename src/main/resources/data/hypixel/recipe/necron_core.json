@@ -4,7 +4,7 @@
   "category": "misc",
   "pattern": [
     "bnb",
-    "nsn",
+    "gsg",
     "bnb"
   ],
   "key": {
@@ -13,6 +13,9 @@
     ],
     "b": [
       "minecraft:blaze_powder"
+    ],
+    "g": [
+      "hypixel:compact_gold_block"
     ],
     "s": [
       "minecraft:wither_skeleton_skull"
