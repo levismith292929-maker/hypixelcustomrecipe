@@ -68,20 +68,22 @@ public final class VoidriddenMobs {
     }
 
     public static void initialize() {
+        // Vanilla base health: zombie 20, skeleton 20, enderman 40, spider 16, creeper 20.
+        // Keep Enderman at 5,000x while applying the requested per-mob multipliers.
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_ZOMBIE, Zombie.createAttributes().add(Attributes.MAX_HEALTH, 100000.0)
+                VOIDRIDDEN_ZOMBIE, Zombie.createAttributes().add(Attributes.MAX_HEALTH, 13000.0)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_SKELETON, Skeleton.createAttributes().add(Attributes.MAX_HEALTH, 100000.0)
+                VOIDRIDDEN_SKELETON, Skeleton.createAttributes().add(Attributes.MAX_HEALTH, 17000.0)
         );
         FabricDefaultAttributeRegistry.register(
                 VOIDRIDDEN_ENDERMAN, EnderMan.createAttributes().add(Attributes.MAX_HEALTH, 200000.0)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_SPIDER, Spider.createAttributes().add(Attributes.MAX_HEALTH, 4000.0)
+                VOIDRIDDEN_SPIDER, Spider.createAttributes().add(Attributes.MAX_HEALTH, 8000.0)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_CREEPER, Creeper.createAttributes().add(Attributes.MAX_HEALTH, 100000.0)
+                VOIDRIDDEN_CREEPER, Creeper.createAttributes().add(Attributes.MAX_HEALTH, 6000.0)
         );
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
