@@ -58,27 +58,44 @@ public final class EnemyHealthScaling {
                 || id.equals("goldor") || id.equals("necron");
     }
 
+    private static int armorSlotIndex(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return -1;
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (path.endsWith("_helmet")) return 0;
+        if (path.endsWith("_chestplate")) return 1;
+        if (path.endsWith("_leggings")) return 2;
+        if (path.endsWith("_boots")) return 3;
+        return -1;
+    }
+
     private static double averagePlayerMultiplier(ServerLevel level) {
         var players = level.getServer().getPlayerList().getPlayers();
         if (players.isEmpty()) return 1.0D;
         double total = 0.0D;
         int count = 0;
         for (ServerPlayer player : players) {
-            int bestArmor = 0;
+            int[] bestArmorPieces = new int[4]; // helmet, chestplate, leggings, boots
             int bestWeapon = 0;
             for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
                 ItemStack stack = player.getInventory().getItem(slot);
-                bestArmor = Math.max(bestArmor, ModArmorItems.getProgressionArmorScore(stack));
+                int armorSlot = armorSlotIndex(stack);
+                if (armorSlot >= 0) {
+                    bestArmorPieces[armorSlot] = Math.max(bestArmorPieces[armorSlot],
+                            ModArmorItems.getProgressionArmorScore(stack));
+                }
                 VanillaWeaponStats.WeaponStats weapon = VanillaWeaponStats.get(stack);
                 bestWeapon = Math.max(bestWeapon, weapon.damage()
                         + weapon.strength() * 2 + weapon.critDamage() / 2);
             }
-            for (EquipmentSlot slot : new EquipmentSlot[]{
+            EquipmentSlot[] armorSlots = {
                     EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
-            }) {
-                bestArmor = Math.max(bestArmor,
-                        ModArmorItems.getProgressionArmorScore(player.getItemBySlot(slot)));
+            };
+            for (int i = 0; i < armorSlots.length; i++) {
+                bestArmorPieces[i] = Math.max(bestArmorPieces[i],
+                        ModArmorItems.getProgressionArmorScore(player.getItemBySlot(armorSlots[i])));
             }
+            int bestArmor = bestArmorPieces[0] + bestArmorPieces[1]
+                    + bestArmorPieces[2] + bestArmorPieces[3];
             bestWeapon = Math.max(bestWeapon, VanillaWeaponStats.get(player.getOffhandItem()).damage()
                     + VanillaWeaponStats.get(player.getOffhandItem()).strength() * 2);
             double playerMultiplier = 1.0D + SkyblockPlayerState.get(player).level() * 0.015D
