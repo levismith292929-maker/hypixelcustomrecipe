@@ -3,6 +3,7 @@ package dev.hypixelcustomrecipe;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.ClickEvent;
@@ -19,6 +20,9 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.projectile.WitherSkull;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -40,11 +44,27 @@ public final class SkyblockAbilityHandler {
     private static final Map<UUID, BreathState> ACTIVE_BREATHS = new ConcurrentHashMap<>();
     private static final Map<UUID, SlashState> ACTIVE_SLASHES = new ConcurrentHashMap<>();
     private static final Map<UUID, HealingRingState> ACTIVE_HEALING_RINGS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> NECRON_SCYTHE_USES = new ConcurrentHashMap<>();
+    private static final Map<UUID, UUID> NECRON_SCYTHE_SKULL_TARGETS = new ConcurrentHashMap<>();
 
     private SkyblockAbilityHandler() {
     }
 
     public static void initialize() {
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) -> {
+            if (source.getDirectEntity() instanceof WitherSkull skull) {
+                UUID expectedTarget = NECRON_SCYTHE_SKULL_TARGETS.remove(skull.getUUID());
+                if (expectedTarget != null) {
+                    if (target.getUUID().equals(expectedTarget)
+                            && target.level() instanceof ServerLevel level) {
+                        applyScytheTrueDamage(level, target, source,
+                                (float) (scytheMaximumHealth(target) * 0.33D));
+                    }
+                    return false;
+                }
+            }
+            return true;
+        });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             dispatcher.register(Commands.literal("accessorybag").executes(context -> {
                 AccessoryBag.open(context.getSource().getPlayerOrException());
@@ -335,11 +355,22 @@ public final class SkyblockAbilityHandler {
         String abilityId = soulBlade ? "soul_blade" : "necrons_scythe";
         boolean freeNecronScythe = !soulBlade
                 && SkyblockPlayerState.get(player).activePet() == SkyblockPlayerState.Pet.NECRON;
-        if (!freeNecronScythe && !beginAbility(player, abilityId, soulBlade ? 100 : 1, soulBlade ? 1 : 0)) {
-            if (soulBlade && mana(player).isOnCooldown(abilityId)) {
-                player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
+        if (soulBlade) {
+            if (!beginAbility(player, abilityId, 100, 1)) {
+                if (mana(player).isOnCooldown(abilityId)) {
+                    player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
+                }
+                return;
             }
-            return;
+        } else if (!freeNecronScythe) {
+            // Necron's Scythe has no cooldown; it still spends its normal mana cost.
+            SkyblockManaState scytheMana = mana(player);
+            int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, 1);
+            if (!scytheMana.spend(adjustedCost)) {
+                player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
+                return;
+            }
+            scytheMana.setRegenerationDelay(40);
         }
         ServerLevel level = (ServerLevel) player.level();
         Vec3 direction = player.getLookAngle().normalize();
@@ -429,23 +460,19 @@ public final class SkyblockAbilityHandler {
                     entity -> isValidScytheTarget(entity, player)
                             && entity.distanceToSqr(center) <= 2.25D)) {
                 if (hitTargets.add(target.getUUID())) {
-                    double maximumHealth = target instanceof ServerPlayer targetPlayer
-                            ? SkyblockPlayerState.get(targetPlayer).maximumHealth()
-                            : StormEncounter.isStorm(target)
-                                ? StormEncounter.logicalMaximumHealth()
-                                : MaxorEncounter.isMaxor(target)
-                                    ? MaxorEncounter.logicalMaximumHealth()
-                                    : GoldorEncounter.isGoldor(target)
-                                        ? GoldorEncounter.logicalMaximumHealth()
-                                        : NecronEncounter.isNecron(target)
-                                            ? NecronEncounter.logicalMaximumHealth()
-                                            : target.getMaxHealth();
+                    double maximumHealth = scytheMaximumHealth(target);
                     int healthDigits = Long.toString(
                             Math.max(1L, (long) Math.ceil(maximumHealth))).length();
-                    float damage = 500.0F + 500.0F * healthDigits;
+                    float damage = 250.0F * (2.0F * healthDigits);
                     target.hurtServer(level, source, damage);
                 }
             }
+        }
+
+        int uses = NECRON_SCYTHE_USES.merge(player.getUUID(), 1, Integer::sum);
+        if (uses >= 50) {
+            NECRON_SCYTHE_USES.put(player.getUUID(), 0);
+            fireNecronScytheSpecial(player, level);
         }
 
         Vec3 slashCenter = player.getEyePosition().add(direction.scale(3.0));
@@ -453,6 +480,43 @@ public final class SkyblockAbilityHandler {
         if (right.lengthSqr() < 1.0E-6) right = new Vec3(1.0, 0.0, 0.0);
         ACTIVE_SLASHES.put(player.getUUID(), new SlashState(slashCenter, right.normalize()));
         playSound(player, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+    }
+
+    private static double scytheMaximumHealth(LivingEntity target) {
+        return target instanceof ServerPlayer targetPlayer
+                ? SkyblockPlayerState.get(targetPlayer).maximumHealth()
+                : StormEncounter.isStorm(target)
+                    ? StormEncounter.logicalMaximumHealth()
+                    : MaxorEncounter.isMaxor(target)
+                        ? MaxorEncounter.logicalMaximumHealth()
+                        : GoldorEncounter.isGoldor(target)
+                            ? GoldorEncounter.logicalMaximumHealth()
+                            : NecronEncounter.isNecron(target)
+                                ? NecronEncounter.logicalMaximumHealth()
+                                : target.getMaxHealth();
+    }
+
+    /** Fires a Wither Skull toward the nearest living non-player target. */
+    private static void fireNecronScytheSpecial(ServerPlayer player, ServerLevel level) {
+        LivingEntity target = level.getEntitiesOfClass(LivingEntity.class,
+                        player.getBoundingBox().inflate(64.0D),
+                        entity -> !(entity instanceof Player) && entity.isAlive())
+                .stream()
+                .min(java.util.Comparator.comparingDouble(player::distanceToSqr))
+                .orElse(null);
+        if (target == null) return;
+
+        WitherSkull skull = EntityTypes.WITHER_SKULL.create(level, EntitySpawnReason.TRIGGERED);
+        if (skull == null) return;
+        Vec3 aim = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D)
+                .subtract(player.getEyePosition()).normalize();
+        skull.setOwner(player);
+        skull.setPos(player.getEyePosition());
+        skull.setDeltaMovement(aim.scale(1.5D));
+        NECRON_SCYTHE_SKULL_TARGETS.put(skull.getUUID(), target.getUUID());
+        if (!level.addFreshEntity(skull)) {
+            NECRON_SCYTHE_SKULL_TARGETS.remove(skull.getUUID());
+        }
     }
 
     /** Bypasses Defense and armor, including the custom player Health pool. */
