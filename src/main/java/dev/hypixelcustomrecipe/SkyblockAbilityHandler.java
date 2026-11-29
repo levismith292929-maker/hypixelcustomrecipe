@@ -421,7 +421,7 @@ public final class SkyblockAbilityHandler {
         }
 
         // Necron's Scythe scans the full line from the player to the slash endpoint.
-        // Each target is hit once for a flat 5,000 damage.
+        // Each target is hit once for 500 damage plus 500 per digit of its maximum health.
         for (double distance = 0.15D; distance <= 3.0D; distance += 0.15D) {
             Vec3 center = origin.add(direction.scale(distance));
             AABB area = new AABB(center, center).inflate(1.5D);
@@ -429,7 +429,21 @@ public final class SkyblockAbilityHandler {
                     entity -> isValidScytheTarget(entity, player)
                             && entity.distanceToSqr(center) <= 2.25D)) {
                 if (hitTargets.add(target.getUUID())) {
-                    target.hurtServer(level, source, 5_000.0F);
+                    double maximumHealth = target instanceof ServerPlayer targetPlayer
+                            ? SkyblockPlayerState.get(targetPlayer).maximumHealth()
+                            : StormEncounter.isStorm(target)
+                                ? StormEncounter.logicalMaximumHealth()
+                                : MaxorEncounter.isMaxor(target)
+                                    ? MaxorEncounter.logicalMaximumHealth()
+                                    : GoldorEncounter.isGoldor(target)
+                                        ? GoldorEncounter.logicalMaximumHealth()
+                                        : NecronEncounter.isNecron(target)
+                                            ? NecronEncounter.logicalMaximumHealth()
+                                            : target.getMaxHealth();
+                    int healthDigits = Long.toString(
+                            Math.max(1L, (long) Math.ceil(maximumHealth))).length();
+                    float damage = 500.0F + 500.0F * healthDigits;
+                    target.hurtServer(level, source, damage);
                 }
             }
         }
