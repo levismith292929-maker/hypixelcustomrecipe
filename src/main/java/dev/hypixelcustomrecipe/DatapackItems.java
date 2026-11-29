@@ -160,7 +160,7 @@ public final class DatapackItems {
             "Accessory", "+2 Combat XP per mob kill.");
     public static final Item HUNTER_RING = register("hunter_ring", "Hunter Ring", Items.BONE_BLOCK,
             "Accessory", "+5 Combat XP per mob kill.");
-    public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Amplifier", Items.BARRIER,
+    public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
             "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more.");
     public static final Item ADMIN_RING = registerProfileHead("admin_ring", "Admin Ring", null,
