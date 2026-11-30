@@ -339,28 +339,7 @@ public final class PuppetEncounter {
                     new Vector3f(1.1F, 1.1F, 1.1F), new Quaternionf());
             if (tnt != null) TNT_MARKS.add(new TntMark(tnt, x, z, 35));
         }
-        Iterator<TntMark> iterator = TNT_MARKS.iterator();
-        while (iterator.hasNext()) {
-            TntMark mark = iterator.next();
-            if (--mark.fuse <= 0 || mark.display.isRemoved()) {
-                mark.display.discard();
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
-                        mark.x, center.getY() + 0.4D, mark.z, 2, 0.4D, 0.2D, 0.4D, 0.0D);
-                for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
-                        new net.minecraft.world.phys.AABB(mark.x - 3.5D, center.getY(), mark.z - 3.5D,
-                                mark.x + 3.5D, center.getY() + 5.0D, mark.z + 3.5D))) {
-                    if (player.level() != level || !player.isAlive() || BANISHED.contains(player.getUUID())
-                            || player.distanceToSqr(mark.x, player.getY(), mark.z) > 3.5D * 3.5D) continue;
-                    SkyblockPlayerState state = SkyblockPlayerState.get(player);
-                    float damage = Math.max(1.0F, state.maximumHealth() * 0.10F);
-                    boolean dead = state.applyTrueDamage(damage);
-                    DamageNumberHandler.show(level, player, damage, false);
-                    state.markCombat();
-                    if (dead) killPlayer(player);
-                }
-                iterator.remove();
-            }
-        }
+
     }
 
     private static void tickTntMarks() {
