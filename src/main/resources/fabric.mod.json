@@ -20,7 +20,6 @@
     "fabricloader": ">=0.19.3",
     "minecraft": "~26.2",
     "java": ">=25",
-    "fabric-api": "*",
-    "polymer-bundled": ">=0.17.5+26.2"
+    "fabric-api": "*"
   }
 }
