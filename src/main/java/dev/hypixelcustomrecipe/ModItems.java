@@ -4,9 +4,6 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
-import eu.pb4.polymer.core.api.item.SimplePolymerItem;
-import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -124,7 +121,7 @@ public final class ModItems {
         Item.Properties properties = new Item.Properties().setId(key).stacksTo(64)
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(displayName, ItemFormatting.rarityColor(path)))
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
-        Item item = new SimplePolymerItem(properties, fallback);
+        Item item = new Item(properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
@@ -208,15 +205,7 @@ public final class ModItems {
             itemProperties.component(DataComponents.LORE, new ItemLore(java.util.List.of(
                     ItemFormatting.lore(description))));
         }
-        Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
-            @Override
-            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context, HolderLookup.Provider lookup) {
-                ResolvableProfile skullProfile = stack.get(DataComponents.PROFILE);
-                if (skullProfile != null) {
-                    out.set(DataComponents.PROFILE, skullProfile);
-                }
-            }
-        };
+        Item item = new net.minecraft.world.item.PlayerHeadItem(itemProperties);
 
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
@@ -267,11 +256,7 @@ public final class ModItems {
                     .<Component>map(ItemFormatting::lore).toList());
             properties.component(DataComponents.LORE, lore);
         }
-        Item item = new TexturedPolymerItem(
-                properties,
-                vanillaFallback,
-                Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path)
-        );
+        Item item = new Item(properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
