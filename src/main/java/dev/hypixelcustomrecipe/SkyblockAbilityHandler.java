@@ -753,6 +753,35 @@ public final class SkyblockAbilityHandler {
                 && !type.equals("armor_stand") && entity.isAlive();
     }
 
+    /** Highest currently available damaging ability, using the exact ability formula. */
+    public static double estimateHighestAbilityDamage(ServerPlayer player) {
+        boolean hasHyperion = false;
+        boolean hasAotd = false;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            var stack = player.getInventory().getItem(slot);
+            if (stack.is(DatapackItems.HYPERION)) hasHyperion = true;
+            if (stack.is(DatapackItems.AOTD)) hasAotd = true;
+        }
+        if (player.getOffhandItem().is(DatapackItems.HYPERION)) hasHyperion = true;
+        if (player.getOffhandItem().is(DatapackItems.AOTD)) hasAotd = true;
+        double best = 0.0D;
+        if (hasAotd) best = Math.max(best, estimateAbilityDamage(player, 100.0D));
+        if (hasHyperion) best = Math.max(best, estimateAbilityDamage(player, 200.0D));
+        return best;
+    }
+
+    /** Expected damage using the same base/stat/pet/accessory/critical formula as abilities. */
+    public static double estimateAbilityDamage(ServerPlayer player, double baseDamage) {
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        SkyblockStats stats = state.stats();
+        double base = baseDamage + (stats.strength() + stats.armorStrength()) * 0.1D
+                + stats.intelligence() * 0.2D;
+        double damage = base * state.activePet().damageMultiplier()
+                * AccessoryBag.damageBonusMultiplier(player);
+        int chance = Math.max(0, Math.min(100, stats.critChance()));
+        return damage * (1.0D + chance / 100.0D * (stats.criticalMultiplier() - 1.0D));
+    }
+
     private static double abilityDamage(ServerPlayer player, LivingEntity target, double baseDamage) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
         SkyblockStats stats = state.stats();
