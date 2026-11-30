@@ -199,7 +199,8 @@ public final class ModItems {
                                         .withUnderlined(true)
                                         .withItalic(false))
                                 : ItemFormatting.name(displayName, ItemFormatting.rarityColor(path)))
-                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+                .component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
         if (isVoidMaterial(path)) {
             // Void materials intentionally have no lore.
         } else if (description != null) {
