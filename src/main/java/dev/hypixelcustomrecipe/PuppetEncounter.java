@@ -105,6 +105,7 @@ public final class PuppetEncounter {
     private static double laserAngle;
     private static Display.BlockDisplay laserDisplay;
     private static Display.BlockDisplay snatchDisplay;
+    private static PuppetEntity snatchHandEntity;
     private static final Set<UUID> PARTICIPANTS = new LinkedHashSet<>();
     private static final Set<UUID> BANISHED = new HashSet<>();
     // A player can only be hit once by each individual shockwave, even while the ring overlaps their hitbox for several ticks.
@@ -221,8 +222,6 @@ public final class PuppetEncounter {
             case 0 -> {
                 // 40-tick warning, followed by the 23-tick snatch animation.
                 attackTicks = 63;
-                spawnMarker(block("purple_stained_glass"), puppet.position().add(0.0D, 1.0D, 0.0D), 2.2F);
-                snatchDisplay = LAST_MARKER;
                 warnPlayers("YOINK! THE PUPPET IS ABOUT TO SNATCH SOMEONE!");
             }
             case 1 -> {
@@ -293,9 +292,17 @@ public final class PuppetEncounter {
         double handX = puppet.getX() + Math.sin(t * Math.PI) * 2.0D;
         double handY = puppet.getY() + 1.0D + t * 1.5D;
         double handZ = puppet.getZ() + Math.cos(t * Math.PI) * 2.0D;
-        if (snatchDisplay != null && snatchDisplay.isAlive()) {
-            snatchDisplay.setPos(handX, handY, handZ);
+        if (snatchHandEntity == null || snatchHandEntity.isRemoved()) {
+            snatchHandEntity = PuppetEntities.PUPPET_HAND.create(level, EntitySpawnReason.COMMAND);
+            if (snatchHandEntity != null) {
+                snatchHandEntity.setNoAi(true);
+                snatchHandEntity.setNoGravity(true);
+                snatchHandEntity.setInvulnerable(true);
+                snatchHandEntity.setPos(handX, handY, handZ);
+                if (!level.addFreshEntity(snatchHandEntity)) snatchHandEntity = null;
+            }
         }
+        if (snatchHandEntity != null) snatchHandEntity.setPos(handX, handY, handZ);
 
         // Check the moving hand every tick, rather than automatically choosing the nearest player.
         // Moving clear of this small area avoids the grab entirely.
@@ -310,15 +317,15 @@ public final class PuppetEncounter {
                     || player.getBoundingBox().maxY < handY - 0.25D
                     || player.getBoundingBox().minY > handY + 2.0D) continue;
 
-            if (snatchDisplay != null) snatchDisplay.discard();
-            snatchDisplay = null;
+            if (snatchHandEntity != null) snatchHandEntity.discard();
+            snatchHandEntity = null;
             banish(player);
             return;
         }
 
         if (attackTicks == 0) {
-            if (snatchDisplay != null) snatchDisplay.discard();
-            snatchDisplay = null;
+            if (snatchHandEntity != null) snatchHandEntity.discard();
+            snatchHandEntity = null;
             // Nobody was inside the hand's grab area: the attack was successfully dodged.
         }
     }
@@ -515,6 +522,7 @@ public final class PuppetEncounter {
         MinecraftServer server = level.getServer();
         if (laserDisplay != null) laserDisplay.discard();
         if (snatchDisplay != null) snatchDisplay.discard();
+        if (snatchHandEntity != null) snatchHandEntity.discard();
         for (TntMark mark : TNT_MARKS) mark.display.discard();
         TNT_MARKS.clear();
         BAR.removeAllPlayers();
@@ -567,6 +575,7 @@ public final class PuppetEncounter {
         slamWaveTicks = 0;
         laserDisplay = null;
         snatchDisplay = null;
+        snatchHandEntity = null;
         LAST_MARKER = null;
         PARTICIPANTS.clear();
         BANISHED.clear();
