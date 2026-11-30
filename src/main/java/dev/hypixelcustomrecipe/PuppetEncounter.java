@@ -104,7 +104,6 @@ public final class PuppetEncounter {
     private static double slamWaveRadius;
     private static double laserAngle;
     private static Display.BlockDisplay laserDisplay;
-    private static Display.BlockDisplay snatchDisplay;
     private static PuppetEntity snatchHandEntity;
     private static final Set<UUID> PARTICIPANTS = new LinkedHashSet<>();
     private static final Set<UUID> BANISHED = new HashSet<>();
@@ -229,6 +228,7 @@ public final class PuppetEncounter {
                 slamWaveTicks = 0;
                 SLAM_HIT_PLAYERS.clear();
                 slamWaveRadius = 0.0D;
+                puppet.setPuppetAnimation(0);
                 puppet.setDeltaMovement(0.0D, 0.35D, 0.0D);
                 broadcast("JUMP! THE PUPPET IS SLAMMING THE GROUND!");
             }
@@ -244,16 +244,9 @@ public final class PuppetEncounter {
                 // Give players two full seconds to react before the TNT carpet begins.
                 attackTicks = 160;
                 puppet.setNoGravity(true);
-                spawnMarker(block("purple_stained_glass"), puppet.position(), 2.2F);
-                snatchDisplay = LAST_MARKER;
                 warnPlayers("BOMBS AWAY! THE PUPPET IS PREPARING A TNT CARPET!");
             }
         }
-    }
-
-    private static Display.BlockDisplay LAST_MARKER;
-    private static void spawnMarker(net.minecraft.world.level.block.Block block, Vec3 pos, float scale) {
-        LAST_MARKER = createDisplay(block, pos, new Vector3f(scale, scale, scale), new Quaternionf());
     }
 
     private static net.minecraft.world.level.block.Block block(String path) {
@@ -290,7 +283,8 @@ public final class PuppetEncounter {
 
         double t = 1.0D - attackTicks / 23.0D;
         double handX = puppet.getX() + Math.sin(t * Math.PI) * 2.0D;
-        double handY = puppet.getY() + 1.0D + t * 1.5D;
+        // Keep the hand anchored at the arena floor; its Blockbench animation supplies the reach and finger curl.
+        double handY = center.getY() + 1.0D;
         double handZ = puppet.getZ() + Math.cos(t * Math.PI) * 2.0D;
         if (snatchHandEntity == null || snatchHandEntity.isRemoved()) {
             snatchHandEntity = PuppetEntities.PUPPET_HAND.create(level, EntitySpawnReason.COMMAND);
@@ -354,12 +348,14 @@ public final class PuppetEncounter {
     /** A rising ring travels across the floor; jumping over it avoids the permanent stack. */
     private static void tickSlam() {
         if (attackTicks == 45) {
+            puppet.setPuppetAnimation(1);
             puppet.setDeltaMovement(0.0D, -0.8D, 0.0D);
             level.playSound(null, puppet.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
                     SoundSource.HOSTILE, 3.0F, 0.65F);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
                     puppet.getX(), center.getY() + 1.0D, puppet.getZ(), 8, 0.5D, 0.1D, 0.5D, 0.0D);
         }
+        if (attackTicks == 31) puppet.setPuppetAnimation(0);
         if (attackTicks <= 45) {
             slamWaveTicks++;
             slamWaveRadius = Math.min(HALF_ARENA - 0.5D, slamWaveTicks * 0.55D);
@@ -438,18 +434,18 @@ public final class PuppetEncounter {
         double x = center.getX() + 0.5D + Math.cos(angle) * radius;
         double z = center.getZ() + 0.5D + Math.sin(angle) * radius;
         puppet.setPos(x, center.getY() + 10.0D, z);
-        // The separate snatch-hand prop follows the reverse sweep while the Puppet lays TNT.
-        if (snatchDisplay != null && snatchDisplay.isAlive()) {
-            snatchDisplay.setPos(x, center.getY() + 11.0D, z);
-        }
         if (elapsed % 7 == 0) {
-            Display.BlockDisplay tnt = createDisplay(Blocks.TNT, new Vec3(x, center.getY() + 0.05D, z),
-                    new Vector3f(1.1F, 1.1F, 1.1F), new Quaternionf());
-            if (tnt != null) TNT_MARKS.add(new TntMark(tnt, x, z, 35));
+            // The danger zone is exactly 7x7 blocks, matching the 3.5-block damage radius.
+            // A bright floor overlay makes the landing area readable against the arena carpet.
+            Display.BlockDisplay dangerZone = createDisplay(Blocks.ORANGE_STAINED_GLASS,
+                    new Vec3(x - 3.5D, center.getY() + 0.025D, z - 3.5D),
+                    new Vector3f(7.0F, 0.10F, 7.0F), new Quaternionf());
+            Display.BlockDisplay tnt = createDisplay(Blocks.TNT,
+                    new Vec3(x - 0.75D, center.getY() + 0.13D, z - 0.75D),
+                    new Vector3f(1.5F, 1.5F, 1.5F), new Quaternionf());
+            if (dangerZone != null || tnt != null) TNT_MARKS.add(new TntMark(tnt, dangerZone, x, z, 35));
         }
         if (attackTicks <= 1) {
-            if (snatchDisplay != null) snatchDisplay.discard();
-            snatchDisplay = null;
             puppet.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         }
 
@@ -459,8 +455,9 @@ public final class PuppetEncounter {
         Iterator<TntMark> iterator = TNT_MARKS.iterator();
         while (iterator.hasNext()) {
             TntMark mark = iterator.next();
-            if (--mark.fuse <= 0 || mark.display.isRemoved()) {
-                mark.display.discard();
+            if (--mark.fuse <= 0 || (mark.tntDisplay != null && mark.tntDisplay.isRemoved())) {
+                if (mark.tntDisplay != null) mark.tntDisplay.discard();
+                if (mark.dangerZone != null) mark.dangerZone.discard();
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
                         mark.x, center.getY() + 0.4D, mark.z, 2, 0.4D, 0.2D, 0.4D, 0.0D);
                 for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
@@ -521,9 +518,11 @@ public final class PuppetEncounter {
         if (level == null) return;
         MinecraftServer server = level.getServer();
         if (laserDisplay != null) laserDisplay.discard();
-        if (snatchDisplay != null) snatchDisplay.discard();
         if (snatchHandEntity != null) snatchHandEntity.discard();
-        for (TntMark mark : TNT_MARKS) mark.display.discard();
+        for (TntMark mark : TNT_MARKS) {
+            if (mark.tntDisplay != null) mark.tntDisplay.discard();
+            if (mark.dangerZone != null) mark.dangerZone.discard();
+        }
         TNT_MARKS.clear();
         BAR.removeAllPlayers();
 
@@ -574,9 +573,7 @@ public final class PuppetEncounter {
         attackTicks = 0;
         slamWaveTicks = 0;
         laserDisplay = null;
-        snatchDisplay = null;
         snatchHandEntity = null;
-        LAST_MARKER = null;
         PARTICIPANTS.clear();
         BANISHED.clear();
         RETURN_POINTS.clear();
@@ -586,9 +583,16 @@ public final class PuppetEncounter {
 
     private record ReturnPoint(ServerLevel level, double x, double y, double z, float yaw, float pitch) {}
     private static final class TntMark {
-        final Display.BlockDisplay display; final double x, z; int fuse;
-        TntMark(Display.BlockDisplay display, double x, double z, int fuse) {
-            this.display = display; this.x = x; this.z = z; this.fuse = fuse;
+        final Display.BlockDisplay tntDisplay;
+        final Display.BlockDisplay dangerZone;
+        final double x, z;
+        int fuse;
+        TntMark(Display.BlockDisplay tntDisplay, Display.BlockDisplay dangerZone, double x, double z, int fuse) {
+            this.tntDisplay = tntDisplay;
+            this.dangerZone = dangerZone;
+            this.x = x;
+            this.z = z;
+            this.fuse = fuse;
         }
     }
 }
