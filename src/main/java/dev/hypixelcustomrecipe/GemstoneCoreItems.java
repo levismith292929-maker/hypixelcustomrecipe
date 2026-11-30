@@ -59,6 +59,7 @@ public final class GemstoneCoreItems {
                 .component(DataComponents.CUSTOM_NAME, name)
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
                 .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+                .component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"))
                 .component(DataComponents.LORE, new ItemLore(java.util.List.of(
                         ItemFormatting.lore(auraName(path)))));
         Item item = new net.minecraft.world.item.PlayerHeadItem(net.minecraft.world.level.block.Blocks.PLAYER_HEAD, net.minecraft.world.level.block.Blocks.PLAYER_WALL_HEAD, itemProperties);
