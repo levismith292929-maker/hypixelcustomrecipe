@@ -394,7 +394,7 @@ public final class DatapackItems {
             List<Component> lore = Arrays.stream(loreLines).<Component>map(ItemFormatting::lore).toList();
             properties.component(DataComponents.LORE, new ItemLore(lore));
         }
-        Item item = new net.minecraft.world.item.PlayerHeadItem(properties);
+        Item item = new net.minecraft.world.item.PlayerHeadItem(net.minecraft.world.level.block.Blocks.PLAYER_HEAD, net.minecraft.world.level.block.Blocks.WALL_PLAYER_HEAD, properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
