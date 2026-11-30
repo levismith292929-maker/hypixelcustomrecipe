@@ -103,7 +103,7 @@ public final class GemstoneAccessoryItems {
             itemProperties.component(DataComponents.LORE, new ItemLore(
                     java.util.Arrays.stream(lore).map(ItemFormatting::lore).toList()));
         }
-        Item item = new net.minecraft.world.item.PlayerHeadItem(net.minecraft.world.level.block.Blocks.PLAYER_HEAD, net.minecraft.world.level.block.Blocks.WALL_PLAYER_HEAD, itemProperties) {
+        Item item = new net.minecraft.world.item.PlayerHeadItem(net.minecraft.world.level.block.Blocks.PLAYER_HEAD, net.minecraft.world.level.block.Blocks.PLAYER_WALL_HEAD, itemProperties) {
             @Override
             public InteractionResult use(Level level, Player player, InteractionHand hand) {
                 ItemStack stack = player.getItemInHand(hand);
