@@ -137,6 +137,9 @@ public abstract class LivingEntityMixin {
                 if (!(target instanceof ServerPlayer)) adjusted = Math.max(1.0F, adjusted);
             }
             adjusted = AccessoryBag.applyTarantulaTalisman(attacker, target, adjusted);
+            if (ModArmorItems.isWearingFullKnightSet(attacker) && attacker.isBlocking()) {
+                adjusted *= 0.50F;
+            }
 
             int chance = Math.min(100, attackStats.critChance());
             if (chance > 0 && attacker.getRandom().nextInt(100) < chance) {
@@ -161,6 +164,7 @@ public abstract class LivingEntityMixin {
             if (source.getEntity() instanceof LivingEntity attacker && attacker != defender) {
                 adjusted *= AccessoryBag.incomingDamageMultiplier(defender, attacker);
             }
+            adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             if (adjusted <= 0.0F || defender.isInvulnerableTo(level, source)) {
                 // This player hit is handled here; do not let the RETURN hook
                 // treat the unchanged vanilla health as damage a second time.
