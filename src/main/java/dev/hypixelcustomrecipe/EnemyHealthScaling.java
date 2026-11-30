@@ -79,7 +79,7 @@ public final class EnemyHealthScaling {
         int critChance = Math.max(0, Math.min(100, stats.critChance()));
         melee *= 1.0D + (critChance / 100.0D) * (stats.criticalMultiplier() - 1.0D);
 
-        double ability = SkyblockAbilityHandler.estimateAbilityDamage(player, 200.0D);
+        double ability = SkyblockAbilityHandler.estimateHighestAbilityDamage(player);
         return Math.max(0.0D, Math.max(melee, ability));
     }
 
