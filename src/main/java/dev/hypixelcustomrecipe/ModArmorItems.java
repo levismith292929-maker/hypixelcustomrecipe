@@ -29,6 +29,7 @@ import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
 import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.Equippable;
 
 import java.nio.charset.StandardCharsets;
@@ -43,7 +44,11 @@ import java.util.UUID;
 
 public final class ModArmorItems {
     private static final String NAMESPACE = "hypixel";
-    private static final ArmorMaterial MATERIAL = createMaterial();
+    private static final ArmorMaterial MATERIAL = createMaterial(EquipmentAssets.LEATHER);
+    private static final ArmorMaterial KNIGHT_MATERIAL = createMaterial(ResourceKey.create(
+            EquipmentAssets.ROOT_ID, Identifier.fromNamespaceAndPath(NAMESPACE, "knight")));
+    private static final Map<UUID, Integer> KNIGHT_HITS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final ThreadLocal<Boolean> KNIGHT_REFLECTING = ThreadLocal.withInitial(() -> false);
     private static final Map<String, Item> REGISTERED = new java.util.LinkedHashMap<>();
     private static final Map<String, Stats> REGISTERED_STATS = new java.util.LinkedHashMap<>();
     private static final Map<String, Integer> VANILLA_ARMOR_STRENGTH = Map.of(
@@ -141,11 +146,56 @@ public final class ModArmorItems {
 
         // Necron armor keeps its custom player-head helmet and its per-piece leather dye colours.
         registerSet(new ArmorSet(
+                "knight", "Knight", 0xFFD700, 0xC9A34A, null,
+                new Stats(350,28,7,0,2,5),
+                new Stats(600,40,11,0,4,8),
+                new Stats(450,35,10,0,3,7),
+                new Stats(300,20,5,0,1,4)
+        ));
+        registerSet(new ArmorSet(
                 "necron", "Necron's", 0xFFD000, 15155516,
                 "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmJiYjJmYTdhNmNhMDg3MjgwZWEwY2I1NjRiNDFlZjFhZTQwNGExOWY3YTgxMjhkM2QyOGM1MTlhODVlMDYzZiJ9fX0=",
                 new Stats(1800,100,40,30,0,30), new Stats(2600,140,40,10,0,30), new Stats(2300,125,40,10,0,30), new Stats(1450,85,40,10,0,30),
                 new int[]{15155516,15162428,15162428,15167036}, true
         ));
+    }
+
+
+    public static int knightPieceCount(net.minecraft.world.entity.player.Player player) {
+        int count = 0;
+        if (isSetPiece(player, EquipmentSlot.HEAD, "knight_helmet")) count++;
+        if (isSetPiece(player, EquipmentSlot.CHEST, "knight_chestplate")) count++;
+        if (isSetPiece(player, EquipmentSlot.LEGS, "knight_leggings")) count++;
+        if (isSetPiece(player, EquipmentSlot.FEET, "knight_boots")) count++;
+        return count;
+    }
+
+    public static boolean isWearingFullKnightSet(net.minecraft.world.entity.player.Player player) {
+        return knightPieceCount(player) == 4;
+    }
+
+    /** Applies the Knight set's every-Nth-hit reduction and reflection. */
+    public static float applyKnightHitBonus(ServerPlayer defender, net.minecraft.world.damagesource.DamageSource source,
+                                             float damage) {
+        if (KNIGHT_REFLECTING.get()) return damage;
+        int pieces = knightPieceCount(defender);
+        if (pieces < 2) return damage;
+        int hit = KNIGHT_HITS.merge(defender.getUUID(), 1, Integer::sum);
+        int interval = pieces == 4 ? 3 : pieces == 3 ? 6 : 10;
+        if (hit % interval != 0) return damage;
+        float reduction = pieces == 4 ? 0.15F : pieces == 3 ? 0.10F : 0.05F;
+        float reduced = damage * (1.0F - reduction);
+        if (pieces >= 3 && source.getEntity() instanceof LivingEntity attacker && attacker != defender
+                && defender.level() instanceof ServerLevel level) {
+            float reflect = damage * (pieces == 4 ? 0.15F : 0.10F);
+            try {
+                KNIGHT_REFLECTING.set(true);
+                attacker.hurtServer(level, level.damageSources().thorns(defender), reflect);
+            } finally {
+                KNIGHT_REFLECTING.remove();
+            }
+        }
+        return reduced;
     }
 
     public static int getCriticalChance(net.minecraft.world.entity.player.Player player) {
@@ -239,7 +289,7 @@ public final class ModArmorItems {
     }
 
     private static void registerSet(ArmorSet set) {
-        registerPiece(set, "helmet", "Helmet", ArmorType.HELMET, Items.PLAYER_HEAD, set.helmetTexture, set.pieceStats[0], set.dyeFor(0));
+        registerPiece(set, "helmet", "Helmet", ArmorType.HELMET, set.helmetTexture == null ? Items.LEATHER_HELMET : Items.PLAYER_HEAD, set.helmetTexture, set.pieceStats[0], set.dyeFor(0));
         registerPiece(set, "chestplate", "Chestplate", ArmorType.CHESTPLATE, Items.LEATHER_CHESTPLATE, null, set.pieceStats[1], set.dyeFor(1));
         registerPiece(set, "leggings", "Leggings", ArmorType.LEGGINGS, Items.LEATHER_LEGGINGS, null, set.pieceStats[2], set.dyeFor(2));
         registerPiece(set, "boots", "Boots", ArmorType.BOOTS, Items.LEATHER_BOOTS, null, set.pieceStats[3], set.dyeFor(3));
@@ -303,7 +353,7 @@ public final class ModArmorItems {
                 properties.component(DataComponents.EQUIPPABLE,
                         Equippable.builder(EquipmentSlot.HEAD).setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER).build());
             } else {
-                properties.humanoidArmor(MATERIAL, type);
+                properties.humanoidArmor(set.id.equals("knight") ? KNIGHT_MATERIAL : MATERIAL, type);
             }
             properties.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
                     .component(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, new LinkedHashSet<>(Set.of(DataComponents.UNBREAKABLE))))
@@ -346,7 +396,7 @@ public final class ModArmorItems {
         return ResolvableProfile.createResolved(profile);
     }
 
-    private static ArmorMaterial createMaterial() {
+    private static ArmorMaterial createMaterial(ResourceKey<EquipmentAsset> assetKey) {
         Map<ArmorType, Integer> defense = new EnumMap<>(ArmorType.class);
         defense.put(ArmorType.HELMET, 0);
         defense.put(ArmorType.CHESTPLATE, 0);
