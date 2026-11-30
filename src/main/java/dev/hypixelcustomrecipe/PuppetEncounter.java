@@ -8,7 +8,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
@@ -486,14 +485,14 @@ public final class PuppetEncounter {
         }
     }
 
-    /** Prominent actionbar warning shown only to active participants. */
+    /** Chat warning shown only to active participants, leaving the actionbar HUD untouched. */
     private static void warnPlayers(String message) {
         Component warning = Component.literal(message)
                 .withStyle(style -> style.withColor(ChatFormatting.GOLD).withBold(true));
         for (UUID id : PARTICIPANTS) {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null && !BANISHED.contains(id)) {
-                player.connection.send(new ClientboundSetActionBarTextPacket(warning));
+                player.sendSystemMessage(warning);
             }
         }
     }
