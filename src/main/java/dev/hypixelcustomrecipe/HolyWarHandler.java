@@ -27,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityTypes;
+import dev.hypixelcustomrecipe.entity.holy.HolyWarEntities;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -75,14 +76,11 @@ public final class HolyWarHandler {
         String value = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMzhhNDY1MGVlM2I3NDU5NDExMjQyNjAwNDI0NmRmNTMxZTJjNjhiNmNhNDdjYWI4ZmUyMzIzYjk3OTBhMWE1ZSJ9fX0=";
         var property = new com.mojang.authlib.properties.Property("textures", value);
         var map = new com.mojang.authlib.properties.PropertyMap(com.google.common.collect.ImmutableMultimap.of("textures", property));
-        var profile = new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes("hypixel:holy_alloy".getBytes(StandardCharsets.UTF_8)), "Holy Alloy", map);
+        var profile = new com.mojang.authlib.GameProfile(UUID.nameUUIDFromBytes("hypixel:holy_alloy".getBytes(StandardCharsets.UTF_8)), "HolyAlloy", map);
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("hypixel", "holy_alloy"));
         Item.Properties props = new Item.Properties().setId(key).stacksTo(64)
-                .component(DataComponents.CUSTOM_NAME, Component.literal("Ironblock with Golden Rim").withStyle(s -> s.withColor(ChatFormatting.GOLD).withBold(true).withUnderlined(true).withItalic(false)))
-                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
-                .component(DataComponents.LORE, new ItemLore(List.of(
-                        Component.literal("Custom Head ID: 38494").withStyle(ChatFormatting.GRAY),
-                        Component.literal("www.minecraft-heads.com").withStyle(ChatFormatting.BLUE))));
+                .component(DataComponents.CUSTOM_NAME, Component.literal("Holy Alloy").withStyle(s -> s.withColor(ChatFormatting.GOLD).withItalic(false)))
+                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
         Item item = new eu.pb4.polymer.core.api.item.SimplePolymerItem(props, Items.PLAYER_HEAD) {
             @Override public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack,
                     net.fabricmc.fabric.api.networking.v1.context.PacketContext context, net.minecraft.core.HolderLookup.Provider lookup) {
@@ -126,11 +124,6 @@ public final class HolyWarHandler {
             boolean tribute = TRIBUTES.remove(id);
             if (crusader || tribute) {
                 for (WarState state : ACTIVE.values()) state.enemies.remove(id);
-                if (crusader && entity.level() instanceof ServerLevel level
-                        && level.getRandom().nextFloat() < 0.10F) {
-                    level.addFreshEntity(new ItemEntity(level, entity.getX(), entity.getY() + 0.4,
-                            entity.getZ(), new ItemStack(HOLY_ALLOY)));
-                }
             }
         });
     }
@@ -168,7 +161,7 @@ public final class HolyWarHandler {
             // Crusaders periodically launch a visible, spinning iron sword display.
             for (UUID enemyId : state.enemies) {
                 Entity found = level.getEntity(enemyId);
-                if (!(found instanceof Zombie crusader) || crusader.tickCount % 100 != 0
+                if (!(found instanceof HolyWarEntities.HolyCrusader crusader) || crusader.tickCount % 100 != 0
                         || !(crusader.getTarget() instanceof ServerPlayer victim)
                         || !victim.isAlive() || crusader.distanceToSqr(victim) > 24.0D * 24.0D) continue;
                 launchSword(level, crusader, victim);
@@ -250,14 +243,16 @@ public final class HolyWarHandler {
         state.wave = wave;
         int count = switch (wave) { case 1 -> 5; case 2 -> 10; case 3 -> 25; default -> 1; };
         for (int i = 0; i < count; i++) {
-            Zombie mob = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.EVENT);
+            boolean tribute = wave == 4;
+            Zombie mob = tribute
+                    ? HolyWarEntities.HOLY_TRIBUTE.create(level, EntitySpawnReason.EVENT)
+                    : HolyWarEntities.HOLY_CRUSADER.create(level, EntitySpawnReason.EVENT);
             if (mob == null) continue;
             double angle = (Math.PI * 2.0 * i / count) + level.getRandom().nextDouble() * 0.2;
             double radius = 7.0 + level.getRandom().nextDouble() * 5.0;
             mob.setPos(state.caller.getX() + Math.cos(angle) * radius, state.caller.getY(),
                     state.caller.getZ() + Math.sin(angle) * radius);
-            boolean tribute = wave == 4;
-            double baseHealth = 20.0 * (tribute ? 20.0 : 80.0);
+            double baseHealth = tribute ? 32000.0 : 1600.0;
             mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(baseHealth);
             mob.setHealth((float) baseHealth);
             mob.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.345);
