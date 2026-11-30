@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "hypixel:item/knight_leggings"
+    "layer0": "hypixel:item/knight_leggings_item"
   }
 }
