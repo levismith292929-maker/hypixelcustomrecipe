@@ -108,6 +108,7 @@ public final class EnemyHealthScaling {
                 || isExcluded(entity)) return;
 
         double damage = getWorldAverageDamage(level);
+        if (damage >= TWIN_THRESHOLD && entity.tickCount <= 1) spawnTwin(level, mob, null);
         if (damage <= 0.0D) return;
 
         AttributeInstance maxHealth = entity.getAttribute(Attributes.MAX_HEALTH);
@@ -186,7 +187,6 @@ public final class EnemyHealthScaling {
             position = original.position().add(1.5D, 0.0D, 0.0D);
         }
         twin.snapTo(position.x, position.y, position.z, original.getYRot(), original.getXRot());
-        twin.addTag("hypixel_twin_variant");
         twin.setCustomName(Component.literal("Twin ").append(original.getDisplayName()));
         twin.setCustomNameVisible(true);
         twin.setPersistenceRequired();
@@ -223,8 +223,10 @@ public final class EnemyHealthScaling {
     public static boolean summonTwin(ServerPlayer player, String entityId) {
         Identifier id = Identifier.tryParse(entityId);
         if (id == null) return false;
-        EntityType<?> raw = BuiltInRegistries.ENTITY_TYPE.get(id);
-        if (raw == null || raw == EntityType.PLAYER || raw.getCategory() != MobCategory.MONSTER) return false;
+        EntityType<?> raw = BuiltInRegistries.ENTITY_TYPE.get(id)
+                .map(holder -> holder.value()).orElse(null);
+        if (raw == null || id.equals(Identifier.fromNamespaceAndPath("minecraft", "player"))
+                || raw.getCategory() != MobCategory.MONSTER) return false;
         if (id.getNamespace().equals(HypixelCustomRecipe.MOD_ID)
                 && (id.getPath().startsWith("voidridden_") || id.getPath().equals("maxor")
                 || id.getPath().equals("storm") || id.getPath().equals("goldor") || id.getPath().equals("necron"))) return false;
@@ -235,7 +237,11 @@ public final class EnemyHealthScaling {
         return true;
     }
 
-    private static boolean isTwinVariant(LivingEntity entity) {\n        return entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ");\n    }\n\n    private static boolean isExcluded(LivingEntity entity) {
+    private static boolean isTwinVariant(LivingEntity entity) {
+        return entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ");
+    }
+
+    private static boolean isExcluded(LivingEntity entity) {
         if (entity instanceof ServerPlayer
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
