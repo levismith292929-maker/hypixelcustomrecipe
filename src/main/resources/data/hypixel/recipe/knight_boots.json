@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    " h ",
+    "hah",
+    " h "
+  ],
+  "key": {
+    "h": "hypixel:holy_alloy",
+    "a": "minecraft:diamond_boots"
+  },
+  "result": {
+    "id": "hypixel:knight_boots",
+    "count": 1
+  }
+}
