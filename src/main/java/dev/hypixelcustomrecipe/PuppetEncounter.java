@@ -66,7 +66,7 @@ public final class PuppetEncounter {
                         Component.literal("www.minecraft-heads.com").withStyle(s -> s.withColor(ChatFormatting.BLUE).withItalic(false)),
                         Component.literal("Right-click to summon the Puppeteer.").withStyle(ChatFormatting.DARK_PURPLE))))
                 .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
-        Item item = new net.minecraft.world.item.PlayerHeadItem(itemProperties) {
+        Item item = new net.minecraft.world.item.PlayerHeadItem(net.minecraft.world.level.block.Blocks.PLAYER_HEAD, net.minecraft.world.level.block.Blocks.WALL_PLAYER_HEAD, itemProperties) {
             @Override
             public InteractionResult use(net.minecraft.world.level.Level world, Player player,
                                           net.minecraft.world.InteractionHand hand) {
