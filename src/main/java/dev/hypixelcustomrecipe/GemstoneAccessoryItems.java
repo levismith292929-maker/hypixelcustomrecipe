@@ -98,7 +98,8 @@ public final class GemstoneAccessoryItems {
                 .setId(key).stacksTo(1)
                 .component(DataComponents.CUSTOM_NAME, Component.literal(name))
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
-                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
+                .component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
         if (lore.length > 0) {
             itemProperties.component(DataComponents.LORE, new ItemLore(
                     java.util.Arrays.stream(lore).map(ItemFormatting::lore).toList()));
