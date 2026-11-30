@@ -235,7 +235,7 @@ public final class EnemyHealthScaling {
         return true;
     }
 
-    private static boolean isExcluded(LivingEntity entity) {
+    private static boolean isTwinVariant(LivingEntity entity) {\n        return entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ");\n    }\n\n    private static boolean isExcluded(LivingEntity entity) {
         if (entity instanceof ServerPlayer
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
@@ -244,7 +244,7 @@ public final class EnemyHealthScaling {
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager
                 || entity instanceof WitherBoss || entity instanceof EnderDragon
-                || entity instanceof Warden || entity.getTags().contains("hypixel_twin_variant")) return true;
+                || entity instanceof Warden || isTwinVariant(entity)) return true;
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
         return id.startsWith("voidridden_") || id.startsWith("twin_")
                 || id.equals("maxor") || id.equals("storm")
