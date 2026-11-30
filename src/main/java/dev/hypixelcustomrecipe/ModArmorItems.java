@@ -392,6 +392,12 @@ public final class ModArmorItems {
                     if (set.id.equals("knight")) {
                         out.set(DataComponents.ITEM_MODEL,
                                 Identifier.fromNamespaceAndPath(NAMESPACE, "knight_" + slotId));
+                        // Polymer's leather fallback must retain the custom equipment asset
+                        // so the client renders the Knight armor layer instead of a missing texture.
+                        var equippable = stack.get(DataComponents.EQUIPPABLE);
+                        if (equippable != null) {
+                            out.set(DataComponents.EQUIPPABLE, equippable);
+                        }
                     }
                     var dyedColor = stack.get(DataComponents.DYED_COLOR);
                     if (dyedColor != null) {
