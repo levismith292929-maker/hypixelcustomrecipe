@@ -81,7 +81,7 @@ public final class HolyWarHandler {
         Item.Properties props = new Item.Properties().setId(key).stacksTo(64)
                 .component(DataComponents.CUSTOM_NAME, Component.literal("Holy Alloy").withStyle(s -> s.withColor(ChatFormatting.GOLD).withItalic(false)))
                 .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
-        Item item = new net.minecraft.world.item.PlayerHeadItem(props)
+        Item item = new net.minecraft.world.item.PlayerHeadItem(props);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
