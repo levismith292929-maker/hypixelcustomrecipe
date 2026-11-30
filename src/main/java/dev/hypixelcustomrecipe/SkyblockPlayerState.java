@@ -95,6 +95,7 @@ public final class SkyblockPlayerState {
     private int maxorLaserStacks;
     private int necronCorruptDamage;
     private int necronFlameWallStacks;
+    private int puppetSlamStacks;
     private boolean healthInitialized;
     private int combatTicksRemaining;
     private double healthRegenerationProgress;
@@ -210,6 +211,9 @@ public final class SkyblockPlayerState {
     }
     /** One flame-wall hit permanently lowers maximum Health by ten percent for this fight. */
     public void addNecronFlameWallStack() { necronFlameWallStacks++; }
+    /** Puppet shockwaves permanently halve maximum Health for each hit during its encounter. */
+    public void addPuppetSlamStack() { puppetSlamStacks++; }
+    public void clearPuppetSlamStacks() { puppetSlamStacks = 0; }
     public int necronHealingCap() { return Math.max(0, maximumHealth - necronCorruptDamage); }
     public void clearNecronEncounterEffects() {
         necronCorruptDamage = 0;
