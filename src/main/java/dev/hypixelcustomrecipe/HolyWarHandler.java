@@ -264,10 +264,10 @@ public final class HolyWarHandler {
                 mob.setCustomName(Component.literal("Holy Crusader").withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD));
             }
             mob.setCustomNameVisible(true);
-            mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-            mob.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-            mob.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-            mob.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
+            mob.setItemSlot(EquipmentSlot.HEAD, new ItemStack(ModArmorItems.get("knight_helmet") == null ? Items.IRON_HELMET : ModArmorItems.get("knight_helmet")));
+            mob.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ModArmorItems.get("knight_chestplate") == null ? Items.IRON_CHESTPLATE : ModArmorItems.get("knight_chestplate")));
+            mob.setItemSlot(EquipmentSlot.LEGS, new ItemStack(ModArmorItems.get("knight_leggings") == null ? Items.IRON_LEGGINGS : ModArmorItems.get("knight_leggings")));
+            mob.setItemSlot(EquipmentSlot.FEET, new ItemStack(ModArmorItems.get("knight_boots") == null ? Items.IRON_BOOTS : ModArmorItems.get("knight_boots")));
             mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
             for (EquipmentSlot slot : EquipmentSlot.values()) mob.setDropChance(slot, 0.0F);
             level.addFreshEntity(mob);
