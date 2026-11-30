@@ -68,7 +68,7 @@ public final class HolyWarHandler {
                         Component.literal("www.minecraft-heads.com").withStyle(ChatFormatting.BLUE))));
         Item item = new eu.pb4.polymer.core.api.item.SimplePolymerItem(props, Items.PLAYER_HEAD) {
             @Override public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack,
-                    eu.pb4.polymer.core.api.item.PacketContext context, net.minecraft.core.HolderLookup.Provider lookup) {
+                    net.fabricmc.fabric.api.networking.v1.context.PacketContext context, net.minecraft.core.HolderLookup.Provider lookup) {
                 var p = stack.get(DataComponents.PROFILE); if (p != null) out.set(DataComponents.PROFILE, p);
             }
         };
@@ -165,7 +165,7 @@ public final class HolyWarHandler {
         for (int i = 0; i < count; i++) {
             Zombie mob = EntityType.ZOMBIE.create(level, EntitySpawnReason.EVENT);
             if (mob == null) continue;
-            double angle = (Math.PI * 2.0 * i / count) + level.random.nextDouble() * 0.2;
+            double angle = (Math.PI * 2.0 * i / count) + level.getRandom().nextDouble() * 0.2;
             double radius = 7.0 + level.random.nextDouble() * 5.0;
             mob.setPos(state.caller.getX() + Math.cos(angle) * radius, state.caller.getY(),
                     state.caller.getZ() + Math.sin(angle) * radius);
