@@ -1,6 +1,6 @@
 package dev.hypixelcustomrecipe;
 
-import net.minecraft.client.model.EndermanModel;
+import net.minecraft.client.model.monster.enderman.EndermanModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -82,8 +82,5 @@ public final class PuppetModel extends EndermanModel {
     @Override
     public void setupAnim(EndermanRenderState state) {
         customRoot.y = (float)Math.sin(state.ageInTicks * 0.05F) * 0.4F;
-        if (state.hurtTime > 0) {
-            customRoot.getChild("head").zRot = 0.12F;
-        }
     }
 }
