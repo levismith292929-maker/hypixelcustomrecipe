@@ -120,7 +120,8 @@ public final class ModItems {
                 Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path));
         Item.Properties properties = new Item.Properties().setId(key).stacksTo(64)
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(displayName, ItemFormatting.rarityColor(path)))
-                .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
+                .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint)
+                .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(fallback));
         Item item = new Item(properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
@@ -270,6 +271,7 @@ public final class ModItems {
                         .setId(key)
                         .stacksTo(maxStackSize)
                         .component(DataComponents.CUSTOM_NAME, Component.literal(displayName))
+                        .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(vanillaFallback))
         );
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
