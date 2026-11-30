@@ -1,7 +1,6 @@
 {
-  "type": "minecraft:crafting_shaped",
-  "show_notification": true,
   "category": "misc",
+  "type": "minecraft:crafting_shaped",
   "pattern": [
     "sss",
     "s s",
@@ -13,5 +12,6 @@
   "result": {
     "id": "hypixel:puppeteer_summon",
     "count": 1
-  }
+  },
+  "show_notification": true
 }
