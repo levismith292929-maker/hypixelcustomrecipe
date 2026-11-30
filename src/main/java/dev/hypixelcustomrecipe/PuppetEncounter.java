@@ -1,0 +1,453 @@
+package dev.hypixelcustomrecipe;
+
+import com.mojang.math.Transformation;
+import dev.hypixelcustomrecipe.entity.puppet.PuppetEntities;
+import dev.hypixelcustomrecipe.entity.puppet.PuppetEntity;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.*;
+
+public final class PuppetEncounter {
+    private static final double BASE_LOGICAL_HEALTH = 20_000_000.0D;
+    private static final double ENTITY_HEALTH = 1024.0D;
+    private static final int HALF_ARENA = 18;
+    private static final int ARENA_HEIGHT = 20;
+    private static final ServerBossEvent BAR = new ServerBossEvent(UUID.randomUUID(),
+            Component.literal("The Puppet"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+
+    private static PuppetEntity puppet;
+    private static ServerLevel level;
+    private static BlockPos center;
+    private static double logicalMaxHealth;
+    private static float lastHealth;
+    private static int attackCooldown;
+    private static int attackTicks;
+    private static int attackType;
+    private static int slamWaveTicks;
+    private static double slamWaveRadius;
+    private static double laserAngle;
+    private static Display.BlockDisplay laserDisplay;
+    private static Display.BlockDisplay snatchDisplay;
+    private static final Set<UUID> PARTICIPANTS = new LinkedHashSet<>();
+    private static final Set<UUID> BANISHED = new HashSet<>();
+    private static final Map<UUID, ReturnPoint> RETURN_POINTS = new HashMap<>();
+    private static final List<TntMark> TNT_MARKS = new ArrayList<>();
+    private static final Map<UUID, Double> PLAYER_DAMAGE = new HashMap<>();
+
+    private PuppetEncounter() {}
+
+    public static void initialize() {
+        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
+            if (puppet == null || entity != puppet || damageTaken <= 0.0F) return;
+            if (source.getEntity() instanceof ServerPlayer player) {
+                PARTICIPANTS.add(player.getUUID());
+                PLAYER_DAMAGE.merge(player.getUUID(), (double) damageTaken, Double::sum);
+            }
+        });
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (puppet != null && entity == puppet) finish(true);
+        });
+        ServerTickEvents.END_SERVER_TICK.register(PuppetEncounter::tick);
+    }
+
+    public static boolean isActive() { return puppet != null && puppet.isAlive(); }
+
+    public static boolean summonForTesting(ServerPlayer caller) {
+        if (isActive() || MaxorEncounter.isActive() || StormEncounter.isActive()
+                || GoldorEncounter.isActive() || NecronEncounter.isActive()) return false;
+        level = (ServerLevel) caller.level();
+        center = caller.blockPosition().below().immutable();
+
+        PARTICIPANTS.clear();
+        BANISHED.clear();
+        RETURN_POINTS.clear();
+        PLAYER_DAMAGE.clear();
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            if (player.level() == level && player.distanceToSqr(caller) <= 48.0D * 48.0D) {
+                PARTICIPANTS.add(player.getUUID());
+            }
+        }
+        if (PARTICIPANTS.isEmpty()) PARTICIPANTS.add(caller.getUUID());
+
+        int partySize = PARTICIPANTS.size();
+        logicalMaxHealth = Math.ceil(BASE_LOGICAL_HEALTH * Math.pow(1.5D, partySize - 1));
+        PuppetEntity created = PuppetEntities.PUPPET.create(level, EntitySpawnReason.MOB_SUMMONED);
+        if (created == null) { clear(); return false; }
+        created.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
+        created.setCustomName(Component.literal("THE PUPPET").withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
+        created.setCustomNameVisible(true);
+        created.setNoAi(true);
+        created.setNoGravity(true);
+        created.getAttribute(Attributes.MAX_HEALTH).setBaseValue(ENTITY_HEALTH);
+        created.setHealth((float) ENTITY_HEALTH);
+        if (!level.addFreshEntity(created)) { clear(); return false; }
+
+        puppet = created;
+        lastHealth = (float) ENTITY_HEALTH;
+        attackCooldown = 100;
+        attackTicks = 0;
+        slamWaveTicks = 0;
+        laserAngle = 0.0D;
+        BAR.removeAllPlayers();
+        BAR.setProgress(1.0F);
+        BAR.setName(Component.literal("The Puppet: " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth)
+                + " / " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth) + " HP"));
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers())
+            if (PARTICIPANTS.contains(player.getUUID())) BAR.addPlayer(player);
+        caller.sendSystemMessage(Component.literal("THE PUPPET HAS AWAKENED!")
+                .withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
+        caller.sendSystemMessage(Component.literal("Party size: " + partySize + " | Health: "
+                + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth) + " HP")
+                .withStyle(ChatFormatting.LIGHT_PURPLE));
+        level.playSound(null, center, SoundEvents.ENDERMAN_SCREAM, SoundSource.HOSTILE, 3.0F, 0.65F);
+        return true;
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (puppet == null || level == null) return;
+        if (!puppet.isAlive() || puppet.isRemoved()) { finish(false); return; }
+
+        float current = puppet.getHealth();
+        if (current > lastHealth) puppet.setHealth(lastHealth);
+        else lastHealth = current;
+
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() == level && PARTICIPANTS.contains(player.getUUID())
+                    && player.distanceToSqr(puppet) < 64.0D * 64.0D) BAR.addPlayer(player);
+            else BAR.removePlayer(player);
+        }
+
+        if (attackTicks > 0) {
+            tickAttack();
+        } else if (--attackCooldown <= 0) {
+            beginAttack(level.getRandom().nextInt(4));
+        }
+
+        if (puppet == null) return;
+        float progress = Math.max(0.0F, Math.min(1.0F, puppet.getHealth() / (float) ENTITY_HEALTH));
+        BAR.setProgress(progress);
+        double shown = logicalMaxHealth * progress;
+        BAR.setName(Component.literal("The Puppet: " + String.format(Locale.ROOT, "%,.0f", shown)
+                + " / " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth) + " HP"));
+    }
+
+    private static void beginAttack(int attack) {
+        attackType = attack;
+        attackTicks = 0;
+        attackCooldown = 180 + level.getRandom().nextInt(101);
+        switch (attack) {
+            case 0 -> {
+                attackTicks = 23;
+                spawnMarker(Blocks.PURPLE_STAINED_GLASS, puppet.position().add(0.0D, 1.0D, 0.0D), 2.2F);
+                snatchDisplay = LAST_MARKER;
+                broadcast("THE PUPPET REACHES FOR A PLAYER!");
+            }
+            case 1 -> {
+                attackTicks = 70;
+                slamWaveTicks = 0;
+                slamWaveRadius = 0.0D;
+                puppet.setDeltaMovement(0.0D, 0.35D, 0.0D);
+                broadcast("JUMP! THE PUPPET IS SLAMMING THE GROUND!");
+            }
+            case 2 -> {
+                attackTicks = 100;
+                laserAngle = 0.0D;
+                laserDisplay = createDisplay(Blocks.LIGHT_BLUE_STAINED_GLASS,
+                        new Vec3(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D),
+                        new Vector3f(0.45F, 0.45F, 36.0F), new Quaternionf());
+                broadcast("A BEAM OF LIGHT IS SWEEPING THE ARENA!");
+            }
+            default -> {
+                attackTicks = 120;
+                puppet.setNoGravity(true);
+                broadcast("THE PUPPET IS SCATTERING EXPLOSIVE TNT!");
+            }
+        }
+    }
+
+    private static Display.BlockDisplay LAST_MARKER;
+    private static void spawnMarker(net.minecraft.world.level.block.Block block, Vec3 pos, float scale) {
+        LAST_MARKER = createDisplay(block, pos, new Vector3f(scale, scale, scale), new Quaternionf());
+    }
+
+    private static Display.BlockDisplay createDisplay(net.minecraft.world.level.block.Block block, Vec3 pos,
+                                                        Vector3f scale, Quaternionf rotation) {
+        Display.BlockDisplay display = EntityTypes.BLOCK_DISPLAY.create(level, EntitySpawnReason.COMMAND);
+        if (display == null) return null;
+        display.setBlockState(block.defaultBlockState());
+        display.setTransformation(new Transformation(new Vector3f(), rotation, scale, new Quaternionf()));
+        display.setNoGravity(true);
+        display.setInvulnerable(true);
+        display.setPos(pos.x, pos.y, pos.z);
+        return level.addFreshEntity(display) ? display : null;
+    }
+
+    private static void tickAttack() {
+        attackTicks--;
+        switch (attackType) {
+            case 0 -> tickSnatch();
+            case 1 -> tickSlam();
+            case 2 -> tickLaser();
+            case 3 -> tickTntCarpet();
+        }
+    }
+
+    /** The hand sweeps in, catches one target, and banishes them until this boss dies. */
+    private static void tickSnatch() {
+        if (snatchDisplay != null && snatchDisplay.isAlive()) {
+            double t = 1.0D - attackTicks / 23.0D;
+            snatchDisplay.setPos(puppet.getX() + Math.sin(t * Math.PI) * 2.0D,
+                    puppet.getY() + 1.0D + t * 1.5D, puppet.getZ() + Math.cos(t * Math.PI) * 2.0D);
+        }
+        if (attackTicks == 0) {
+            if (snatchDisplay != null) snatchDisplay.discard();
+            snatchDisplay = null;
+            ServerPlayer target = nearestPlayer();
+            if (target != null) banish(target);
+        }
+    }
+
+    private static void banish(ServerPlayer player) {
+        List<ServerLevel> destinations = new ArrayList<>();
+        for (ResourceKey<Level> key : List.of(Level.OVERWORLD, Level.NETHER, Level.END)) {
+            if (player.level().dimension() == key) continue;
+            ServerLevel destination = player.getServer().getLevel(key);
+            if (destination != null) destinations.add(destination);
+        }
+        if (destinations.isEmpty()) return;
+        ServerLevel destination = destinations.get(level.getRandom().nextInt(destinations.size()));
+        RETURN_POINTS.put(player.getUUID(), new ReturnPoint(level, player.getX(), player.getY(), player.getZ(),
+                player.getYRot(), player.getXRot()));
+        BANISHED.add(player.getUUID());
+        BAR.removePlayer(player);
+        double x = destination.getSharedSpawnPos().getX() + 0.5D;
+        double y = destination.getSharedSpawnPos().getY() + 1.0D;
+        double z = destination.getSharedSpawnPos().getZ() + 0.5D;
+        player.teleportTo(destination, x, y, z, Set.of(), player.getYRot(), player.getXRot());
+        player.sendSystemMessage(Component.literal("THE PUPPET HAS SNATCHED YOU. You are banished until it dies; you will receive no reward.")
+                .withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
+    }
+
+    /** A rising ring travels across the floor; jumping over it avoids the permanent stack. */
+    private static void tickSlam() {
+        if (attackTicks == 45) {
+            puppet.setDeltaMovement(0.0D, -0.8D, 0.0D);
+            level.playSound(null, puppet.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(),
+                    SoundSource.HOSTILE, 3.0F, 0.65F);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+                    puppet.getX(), center.getY() + 1.0D, puppet.getZ(), 8, 0.5D, 0.1D, 0.5D, 0.0D);
+        }
+        if (attackTicks <= 45) {
+            slamWaveTicks++;
+            slamWaveRadius = slamWaveTicks * 0.55D;
+            for (int i = 0; i < 48; i++) {
+                double a = Math.PI * 2.0D * i / 48.0D;
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM,
+                        puppet.getX() + Math.cos(a) * slamWaveRadius, center.getY() + 0.12D,
+                        puppet.getZ() + Math.sin(a) * slamWaveRadius, 1, 0, 0, 0, 0);
+            }
+            for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
+                    new net.minecraft.world.phys.AABB(center).inflate(24.0D))) {
+                if (player.level() != level || !PARTICIPANTS.contains(player.getUUID())
+                        || BANISHED.contains(player.getUUID()) || !player.isAlive()) continue;
+                double distance = Math.hypot(player.getX() - puppet.getX(), player.getZ() - puppet.getZ());
+                if (Math.abs(distance - slamWaveRadius) > 0.65D) continue;
+                if (player.getY() > center.getY() + 1.75D) continue;
+                SkyblockPlayerState state = SkyblockPlayerState.get(player);
+                state.addPuppetSlamStack();
+                boolean dead = state.applyTrueDamage(state.maximumHealth() * 0.10F);
+                DamageNumberHandler.show(level, player, state.maximumHealth() * 0.10F, false);
+                player.sendSystemMessage(Component.literal("The shockwave halved your maximum Health!")
+                        .withStyle(ChatFormatting.RED));
+                if (dead) killPlayer(player);
+            }
+        }
+    }
+
+    /** Sweeping glass beam; each tick of contact deals 1% of custom maximum Health. */
+    private static void tickLaser() {
+        laserAngle += Math.PI / 50.0D;
+        double dx = Math.cos(laserAngle) * 17.0D;
+        double dz = Math.sin(laserAngle) * 17.0D;
+        Vec3 start = new Vec3(center.getX() + 0.5D - dx, center.getY() + 1.0D,
+                center.getZ() + 0.5D - dz);
+        Vec3 end = new Vec3(center.getX() + 0.5D + dx, center.getY() + 1.0D,
+                center.getZ() + 0.5D + dz);
+        if (laserDisplay != null && laserDisplay.isAlive()) {
+            laserDisplay.setPos(start.x, start.y, start.z);
+            laserDisplay.setTransformation(new Transformation(new Vector3f(), new Quaternionf()
+                    .rotationY((float) -laserAngle), new Vector3f(0.45F, 0.45F, 36.0F), new Quaternionf()));
+        }
+        for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
+                new net.minecraft.world.phys.AABB(center).inflate(24.0D))) {
+            if (player.level() != level || !player.isAlive() || BANISHED.contains(player.getUUID())) continue;
+            Vec3 point = player.position().add(0.0D, 0.9D, 0.0D);
+            Vec3 segment = end.subtract(start);
+            double along = Math.max(0.0D, Math.min(1.0D, point.subtract(start).dot(segment) / segment.lengthSqr()));
+            Vec3 closest = start.add(segment.scale(along));
+            if (point.distanceTo(closest) <= 0.85D) {
+                SkyblockPlayerState state = SkyblockPlayerState.get(player);
+                float damage = Math.max(1.0F, state.maximumHealth() * 0.01F);
+                boolean dead = state.applyTrueDamage(damage);
+                DamageNumberHandler.show(level, player, damage, false);
+                state.markCombat();
+                if (dead) killPlayer(player);
+            }
+        }
+    }
+
+    /** The boss rises and circles the arena, laying harmless-to-terrain TNT markers. */
+    private static void tickTntCarpet() {
+        int elapsed = 120 - attackTicks;
+        double angle = elapsed * (Math.PI * 2.0D / 120.0D);
+        double radius = 13.0D;
+        puppet.setPos(center.getX() + 0.5D + Math.cos(angle) * radius,
+                center.getY() + 10.0D, center.getZ() + 0.5D + Math.sin(angle) * radius);
+        if (elapsed % 7 == 0) {
+            double x = puppet.getX();
+            double z = puppet.getZ();
+            Display.BlockDisplay tnt = createDisplay(Blocks.TNT, new Vec3(x, center.getY() + 0.05D, z),
+                    new Vector3f(1.1F, 1.1F, 1.1F), new Quaternionf());
+            if (tnt != null) TNT_MARKS.add(new TntMark(tnt, x, z, 35));
+        }
+        Iterator<TntMark> iterator = TNT_MARKS.iterator();
+        while (iterator.hasNext()) {
+            TntMark mark = iterator.next();
+            if (--mark.fuse <= 0 || mark.display.isRemoved()) {
+                mark.display.discard();
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
+                        mark.x, center.getY() + 0.4D, mark.z, 2, 0.4D, 0.2D, 0.4D, 0.0D);
+                for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
+                        new net.minecraft.world.phys.AABB(mark.x - 3.5D, center.getY(), mark.z - 3.5D,
+                                mark.x + 3.5D, center.getY() + 5.0D, mark.z + 3.5D))) {
+                    if (player.level() != level || !player.isAlive() || BANISHED.contains(player.getUUID())
+                            || player.distanceToSqr(mark.x, player.getY(), mark.z) > 3.5D * 3.5D) continue;
+                    SkyblockPlayerState state = SkyblockPlayerState.get(player);
+                    float damage = Math.max(1.0F, state.maximumHealth() * 0.10F);
+                    boolean dead = state.applyTrueDamage(damage);
+                    DamageNumberHandler.show(level, player, damage, false);
+                    state.markCombat();
+                    if (dead) killPlayer(player);
+                }
+                iterator.remove();
+            }
+        }
+    }
+
+    private static ServerPlayer nearestPlayer() {
+        ServerPlayer nearest = null;
+        double best = 20.0D * 20.0D;
+        for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
+            if (player.level() != level || !player.isAlive() || BANISHED.contains(player.getUUID())
+                    || !PARTICIPANTS.contains(player.getUUID())) continue;
+            double distance = player.distanceToSqr(puppet);
+            if (distance < best) { best = distance; nearest = player; }
+        }
+        return nearest;
+    }
+
+    private static void killPlayer(ServerPlayer player) {
+        player.setHealth(0.0F);
+        player.die(level.damageSources().generic());
+    }
+
+    private static void broadcast(String message) {
+        for (UUID id : PARTICIPANTS) {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+            if (player != null && !BANISHED.contains(id))
+                player.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+    }
+
+    private static void finish(boolean killed) {
+        if (level == null) return;
+        MinecraftServer server = level.getServer();
+        if (laserDisplay != null) laserDisplay.discard();
+        if (snatchDisplay != null) snatchDisplay.discard();
+        for (TntMark mark : TNT_MARKS) mark.display.discard();
+        TNT_MARKS.clear();
+        BAR.removeAllPlayers();
+
+        // Return every snatched player only when the Puppet encounter ends.
+        for (Map.Entry<UUID, ReturnPoint> entry : RETURN_POINTS.entrySet()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            ReturnPoint point = entry.getValue();
+            ServerLevel destination = server.getLevel(point.level.dimension());
+            if (player != null && destination != null) {
+                player.teleportTo(destination, point.x, point.y, point.z, Set.of(), point.yaw, point.pitch);
+                player.sendSystemMessage(Component.literal("The Puppet's grip has released you.")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            }
+        }
+        if (killed) {
+            int rewarded = 0;
+            for (UUID id : PARTICIPANTS) {
+                if (BANISHED.contains(id)) continue;
+                ServerPlayer player = server.getPlayerList().getPlayer(id);
+                if (player == null) continue;
+                SkyblockPlayerState.get(player).addLevelExperience(player, 1000);
+                player.sendSystemMessage(Component.literal("The Puppet has been defeated! +1,000 Player XP")
+                        .withStyle(ChatFormatting.GREEN));
+                rewarded++;
+            }
+            server.getPlayerList().broadcastSystemMessage(Component.literal(
+                    "The Puppet has been defeated! " + rewarded + " player(s) received rewards."), false);
+        } else {
+            server.getPlayerList().broadcastSystemMessage(Component.literal(
+                    "The Puppet encounter has ended."), false);
+        }
+        if (puppet != null && puppet.isAlive()) puppet.discard();
+        SkyblockPlayerState.clearPuppetSlamStacksForAllPlayers();
+        BossArena.restore();
+        clear();
+    }
+
+    private static void clear() {
+        puppet = null;
+        level = null;
+        center = null;
+        logicalMaxHealth = 0.0D;
+        lastHealth = 0.0F;
+        attackTicks = 0;
+        slamWaveTicks = 0;
+        laserDisplay = null;
+        snatchDisplay = null;
+        LAST_MARKER = null;
+        PARTICIPANTS.clear();
+        BANISHED.clear();
+        RETURN_POINTS.clear();
+        PLAYER_DAMAGE.clear();
+        TNT_MARKS.clear();
+    }
+
+    private record ReturnPoint(ServerLevel level, double x, double y, double z, float yaw, float pitch) {}
+    private static final class TntMark {
+        final Display.BlockDisplay display; final double x, z; int fuse;
+        TntMark(Display.BlockDisplay display, double x, double z, int fuse) {
+            this.display = display; this.x = x; this.z = z; this.fuse = fuse;
+        }
+    }
+}
