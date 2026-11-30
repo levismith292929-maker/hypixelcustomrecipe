@@ -53,6 +53,8 @@ public final class PuppetEncounter {
     private static Display.BlockDisplay snatchDisplay;
     private static final Set<UUID> PARTICIPANTS = new LinkedHashSet<>();
     private static final Set<UUID> BANISHED = new HashSet<>();
+    // A player can only be hit once by each individual shockwave, even while the ring overlaps their hitbox for several ticks.
+    private static final Set<UUID> SLAM_HIT_PLAYERS = new HashSet<>();
     private static final Map<UUID, ReturnPoint> RETURN_POINTS = new HashMap<>();
     private static final List<TntMark> TNT_MARKS = new ArrayList<>();
     private static final Map<UUID, Double> PLAYER_DAMAGE = new HashMap<>();
@@ -83,6 +85,7 @@ public final class PuppetEncounter {
 
         PARTICIPANTS.clear();
         BANISHED.clear();
+        SLAM_HIT_PLAYERS.clear();
         RETURN_POINTS.clear();
         PLAYER_DAMAGE.clear();
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
@@ -169,6 +172,7 @@ public final class PuppetEncounter {
             case 1 -> {
                 attackTicks = 70;
                 slamWaveTicks = 0;
+                SLAM_HIT_PLAYERS.clear();
                 slamWaveRadius = 0.0D;
                 puppet.setDeltaMovement(0.0D, 0.35D, 0.0D);
                 broadcast("JUMP! THE PUPPET IS SLAMMING THE GROUND!");
@@ -281,9 +285,11 @@ public final class PuppetEncounter {
                     new net.minecraft.world.phys.AABB(center).inflate(24.0D))) {
                 if (player.level() != level || !PARTICIPANTS.contains(player.getUUID())
                         || BANISHED.contains(player.getUUID()) || !player.isAlive()) continue;
-                double distance = Math.hypot(player.getX() - puppet.getX(), player.getZ() - puppet.getZ());
+                double distance = Math.hypot(player.getX() - (center.getX() + 0.5D),
+                        player.getZ() - (center.getZ() + 0.5D));
                 if (Math.abs(distance - slamWaveRadius) > 0.65D) continue;
                 if (player.getY() > center.getY() + 1.75D) continue;
+                if (!SLAM_HIT_PLAYERS.add(player.getUUID())) continue;
                 SkyblockPlayerState state = SkyblockPlayerState.get(player);
                 state.addPuppetSlamStack();
                 player.sendSystemMessage(Component.literal("The shockwave halved your maximum Health!")
@@ -433,7 +439,7 @@ public final class PuppetEncounter {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player != null) SkyblockPlayerState.get(player).clearPuppetSlamStacks();
         }
-        BossArena.restore();
+        SLAM_HIT_PLAYERS.clear();
         clear();
     }
 
