@@ -144,6 +144,15 @@ public abstract class LivingEntityMixin {
             }
         }
 
+        if (HolyWarHandler.isHolyEnemy(target)) {
+            // Holy enemies can only be defeated by direct melee hits.
+            if (source.getEntity() == null || source.getDirectEntity() != source.getEntity()) {
+                cir.setReturnValue(false);
+                return;
+            }
+            adjusted = HolyWarHandler.capDamage(target, adjusted);
+        }
+
         // Players use the custom Health/Defense pool directly. Intercept the hit
         // before vanilla subtracts health or runs its death logic; restoring vanilla
         // health in a RETURN injection is too late when a hit is lethal.
