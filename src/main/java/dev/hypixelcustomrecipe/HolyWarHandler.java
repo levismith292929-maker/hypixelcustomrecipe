@@ -22,6 +22,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.Display.ItemDisplay;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.EntityTypes;
@@ -41,6 +43,18 @@ public final class HolyWarHandler {
     private static final Set<UUID> CRUSADERS = new HashSet<>();
     private static final Set<UUID> TRIBUTES = new HashSet<>();
     private static final Map<ServerLevel, WarState> ACTIVE = new HashMap<>();
+    private static final Map<UUID, SwordProjectile> SWORD_PROJECTILES = new HashMap<>();
+
+    private static final class SwordProjectile {
+        final ItemDisplay display;
+        final UUID shooter;
+        final UUID target;
+        final Vec3 velocity;
+        int age;
+        SwordProjectile(ItemDisplay display, UUID shooter, UUID target, Vec3 velocity) {
+            this.display = display; this.shooter = shooter; this.target = target; this.velocity = velocity;
+        }
+    }
     public static final Item HOLY_ALLOY = registerHolyAlloy();
     public static final Item WAR_HORN = registerWarHorn();
 
@@ -144,20 +158,15 @@ public final class HolyWarHandler {
             ServerLevel level = entry.getKey();
             WarState state = entry.getValue();
             state.enemies.removeIf(id -> level.getEntity(id) == null || !level.getEntity(id).isAlive());
-            // Crusaders periodically hurl an iron sword at their current player target.
+            // Crusaders periodically launch a visible, spinning iron sword display.
             for (UUID enemyId : state.enemies) {
                 Entity found = level.getEntity(enemyId);
                 if (!(found instanceof Zombie crusader) || crusader.tickCount % 100 != 0
                         || !(crusader.getTarget() instanceof ServerPlayer victim)
                         || !victim.isAlive() || crusader.distanceToSqr(victim) > 24.0D * 24.0D) continue;
-                double maxHealth = SkyblockPlayerState.get(victim).maximumHealth();
-                victim.hurtServer(level, level.damageSources().mobAttack(crusader),
-                        (float) (maxHealth * 0.10D));
-                victim.sendSystemMessage(Component.literal("A Holy Crusader hurled an iron sword at you!")
-                        .withStyle(ChatFormatting.RED), true);
-                level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THROW.value(),
-                        SoundSource.HOSTILE, 0.45F, 1.35F);
+                launchSword(level, crusader, victim);
             }
+            tickSwordProjectiles(level);
             if (state.enemies.isEmpty()) {
                 if (state.wave >= 4) {
                     state.bar.removeAllPlayers();
@@ -175,6 +184,58 @@ public final class HolyWarHandler {
                     .withStyle(ChatFormatting.GOLD));
             state.bar.setProgress(state.enemies.isEmpty() ? 0.0F : 1.0F);
             if (state.caller.isAlive() && !state.bar.getPlayers().contains(state.caller)) state.bar.addPlayer(state.caller);
+        }
+    }
+
+
+    private static void launchSword(ServerLevel level, Zombie shooter, ServerPlayer target) {
+        ItemDisplay display = EntityTypes.ITEM_DISPLAY.create(level, EntitySpawnReason.TRIGGERED);
+        if (display == null) return;
+        display.setItemStack(new ItemStack(Items.IRON_SWORD));
+        display.setNoGravity(true);
+        display.setInvulnerable(true);
+        display.setPos(shooter.getX(), shooter.getY() + 1.0, shooter.getZ());
+        display.setYRot(shooter.getYRot());
+        display.setXRot(-20.0F);
+        if (!level.addFreshEntity(display)) return;
+        Vec3 aim = target.position().add(0.0, target.getBbHeight() * 0.45, 0.0)
+                .subtract(display.position()).normalize();
+        SWORD_PROJECTILES.put(display.getUUID(),
+                new SwordProjectile(display, shooter.getUUID(), target.getUUID(), aim.scale(0.75)));
+        level.playSound(null, shooter.blockPosition(), SoundEvents.TRIDENT_THROW.value(),
+                SoundSource.HOSTILE, 0.55F, 1.25F);
+        target.sendSystemMessage(Component.literal("A Holy Crusader hurled an iron sword at you!")
+                .withStyle(ChatFormatting.RED), true);
+    }
+
+    private static void tickSwordProjectiles(ServerLevel level) {
+        Iterator<Map.Entry<UUID, SwordProjectile>> iterator = SWORD_PROJECTILES.entrySet().iterator();
+        while (iterator.hasNext()) {
+            SwordProjectile projectile = iterator.next().getValue();
+            ItemDisplay display = projectile.display;
+            if (!display.isAlive() || ++projectile.age > 50) {
+                display.discard();
+                iterator.remove();
+                continue;
+            }
+            display.setPos(display.position().add(projectile.velocity));
+            display.setYRot(display.getYRot() + 48.0F);
+            display.setXRot(display.getXRot() + 31.0F);
+            Entity targetEntity = level.getEntity(projectile.target);
+            if (targetEntity instanceof ServerPlayer victim && victim.isAlive()
+                    && display.distanceToSqr(victim.getX(), victim.getY() + victim.getBbHeight() * 0.45,
+                            victim.getZ()) < 1.35D * 1.35D) {
+                Entity sourceEntity = level.getEntity(projectile.shooter);
+                if (sourceEntity instanceof Zombie shooter) {
+                    double maxHealth = SkyblockPlayerState.get(victim).maximumHealth();
+                    victim.hurtServer(level, level.damageSources().mobAttack(shooter),
+                            (float) (maxHealth * 0.10D));
+                }
+                level.playSound(null, victim.blockPosition(), SoundEvents.IRON_GOLEM_HURT,
+                        SoundSource.HOSTILE, 0.5F, 1.4F);
+                display.discard();
+                iterator.remove();
+            }
         }
     }
 
