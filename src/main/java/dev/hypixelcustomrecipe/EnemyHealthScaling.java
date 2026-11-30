@@ -3,6 +3,11 @@ package dev.hypixelcustomrecipe;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -168,7 +173,7 @@ public final class EnemyHealthScaling {
         };
     }
 
-    private static boolean isExcluded(LivingEntity entity) {
+    private static void spawnTwin(ServerLevel level, Mob original, ServerPlayer summoner) {\n        EntityType<?> type = original.getType();\n        if (type.getCategory() != MobCategory.MONSTER || isBossOrCustom(original)) return;\n        @SuppressWarnings("unchecked") EntityType<? extends Mob> mobType = (EntityType<? extends Mob>) type;\n        Mob twin = mobType.create(level, EntitySpawnReason.MOB_SUMMONED);\n        if (twin == null) return;\n        Vec3 position;\n        if (summoner != null) {\n            position = summoner.position().add(summoner.getLookAngle().normalize().scale(3.0D));\n        } else {\n            position = original.position().add(1.5D, 0.0D, 0.0D);\n        }\n        twin.snapTo(position.x, position.y, position.z, original.getYRot(), original.getXRot());\n        twin.addTag("hypixel_twin_variant");\n        twin.setCustomName(Component.literal("Twin ").append(original.getDisplayName()));\n        twin.setCustomNameVisible(true);\n        twin.setPersistenceRequired();\n        twin.setSilent(original.isSilent());\n        twin.setNoAi(original.isNoAi());\n        for (EquipmentSlot slot : EquipmentSlot.values()) {\n            twin.setItemSlot(slot, original.getItemBySlot(slot).copy());\n        }\n        AttributeInstance twinHealth = twin.getAttribute(Attributes.MAX_HEALTH);\n        if (twinHealth != null) {\n            double base = original.getAttribute(Attributes.MAX_HEALTH) == null\n                    ? original.getMaxHealth() : original.getAttribute(Attributes.MAX_HEALTH).getBaseValue();\n            twinHealth.setBaseValue(Math.max(1.0D, Math.min(1.0E9D, base * 100.0D)));\n            twin.setHealth((float) twinHealth.getBaseValue());\n        }\n        AttributeInstance scale = twin.getAttribute(Attributes.SCALE);\n        if (scale != null) scale.setBaseValue(1.5D);\n        level.addFreshEntity(twin);\n    }\n\n    private static boolean isBossOrCustom(LivingEntity entity) {\n        if (entity instanceof WitherBoss || entity instanceof EnderDragon || entity instanceof Warden\n                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie\n                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton\n                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenEnderman\n                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSpider\n                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper\n                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager) return true;\n        String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();\n        return id.startsWith("voidridden_") || id.equals("maxor") || id.equals("storm")\n                || id.equals("goldor") || id.equals("necron");\n    }\n\n    public static boolean summonTwin(ServerPlayer player, String entityId) {\n        Identifier id = Identifier.tryParse(entityId);\n        if (id == null) return false;\n        EntityType<?> raw = BuiltInRegistries.ENTITY_TYPE.get(id);\n        if (raw == null || raw == EntityType.PLAYER || raw.getCategory() != MobCategory.MONSTER) return false;\n        if (id.getNamespace().equals(HypixelCustomRecipe.MOD_ID)\n                && (id.getPath().startsWith("voidridden_") || id.getPath().equals("maxor")\n                || id.getPath().equals("storm") || id.getPath().equals("goldor") || id.getPath().equals("necron"))) return false;\n        Mob sample = raw.create((ServerLevel) player.level(), EntitySpawnReason.MOB_SUMMONED);\n        if (sample == null || isBossOrCustom(sample)) return false;\n        spawnTwin((ServerLevel) player.level(), sample, player);\n        sample.discard();\n        return true;\n    }\n\n    private static boolean isExcluded(LivingEntity entity) {
         if (entity instanceof ServerPlayer
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
@@ -177,7 +182,7 @@ public final class EnemyHealthScaling {
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager
                 || entity instanceof WitherBoss || entity instanceof EnderDragon
-                || entity instanceof Warden) return true;
+                || entity instanceof Warden || entity.getTags().contains("hypixel_twin_variant")) return true;
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
         return id.startsWith("voidridden_") || id.startsWith("twin_")
                 || id.equals("maxor") || id.equals("storm")
