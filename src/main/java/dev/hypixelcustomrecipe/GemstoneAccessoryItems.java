@@ -4,9 +4,6 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
-import eu.pb4.polymer.core.api.item.SimplePolymerItem;
-import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -106,14 +103,7 @@ public final class GemstoneAccessoryItems {
             itemProperties.component(DataComponents.LORE, new ItemLore(
                     java.util.Arrays.stream(lore).map(ItemFormatting::lore).toList()));
         }
-        Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
-            @Override
-            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack,
-                                                   PacketContext context, HolderLookup.Provider lookup) {
-                ResolvableProfile itemProfile = stack.get(DataComponents.PROFILE);
-                if (itemProfile != null) out.set(DataComponents.PROFILE, itemProfile);
-            }
-
+        Item item = new net.minecraft.world.item.PlayerHeadItem(itemProperties) {
             @Override
             public InteractionResult use(Level level, Player player, InteractionHand hand) {
                 ItemStack stack = player.getItemInHand(hand);
