@@ -130,7 +130,8 @@ public final class PuppetArena {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static BlockState applyProperty(BlockState state, Property property, String value) {
         Optional parsed = property.getValue(value);
-        return parsed.map(v -> state.setValue(property, (Comparable) v)).orElse(state);
+        if (parsed.isEmpty()) return state;
+        return state.setValue(property, (Comparable) parsed.get());
     }
 
     public static void restore() {
