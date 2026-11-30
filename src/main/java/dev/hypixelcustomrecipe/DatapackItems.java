@@ -4,9 +4,6 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
-import eu.pb4.polymer.core.api.item.SimplePolymerItem;
-import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -228,7 +225,7 @@ public final class DatapackItems {
                     .<Component>map(ItemFormatting::lore).toList()));
         }
         return Registry.register(BuiltInRegistries.ITEM, key,
-                new TexturedPolymerItem(properties, Items.GOLDEN_SWORD, modelId));
+                new Item(properties));
     }
 
     private static Item registerStackableGlint(String path, String name, Item fallback, String... loreLines) {
@@ -246,10 +243,7 @@ public final class DatapackItems {
                     .toList();
             properties.component(DataComponents.LORE, new ItemLore(lore));
         }
-        Item item = isTexturedWeapon(path)
-                ? new TexturedPolymerItem(properties, fallback,
-                        Identifier.fromNamespaceAndPath(NAMESPACE, path))
-                : new eu.pb4.polymer.core.api.item.SimplePolymerItem(properties, fallback);
+        Item item = new Item(properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
@@ -288,8 +282,7 @@ public final class DatapackItems {
         if (isGemstoneDrill(path)) {
             properties.enchantable(15);
         }
-        // Explicitly point the client at this mod's item definition so Polymer
-        // sends the custom weapon model instead of only the vanilla fallback.
+        // Native item-model component selects this mod's custom weapon model.
         if (isTexturedWeapon(path)) {
             properties.component(DataComponents.ITEM_MODEL,
                     Identifier.fromNamespaceAndPath(NAMESPACE, path));
@@ -404,14 +397,7 @@ public final class DatapackItems {
             List<Component> lore = Arrays.stream(loreLines).<Component>map(ItemFormatting::lore).toList();
             properties.component(DataComponents.LORE, new ItemLore(lore));
         }
-        Item item = new SimplePolymerItem(properties, Items.PLAYER_HEAD) {
-            @Override
-            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack,
-                                                   PacketContext context, HolderLookup.Provider lookup) {
-                ResolvableProfile itemProfile = stack.get(DataComponents.PROFILE);
-                if (itemProfile != null) out.set(DataComponents.PROFILE, itemProfile);
-            }
-        };
+        Item item = new net.minecraft.world.item.PlayerHeadItem(properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
