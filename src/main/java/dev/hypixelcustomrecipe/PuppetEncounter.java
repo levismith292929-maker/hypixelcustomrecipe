@@ -289,7 +289,7 @@ public final class PuppetEncounter {
         double t = 1.0D - attackTicks / 23.0D;
         double handX = puppet.getX() + Math.sin(t * Math.PI) * 2.0D;
         // Keep the hand anchored at the arena floor; its Blockbench animation supplies the reach and finger curl.
-        double handY = center.getY() + 1.0D;
+        double handY = center.getY() + 0.1D;
         double handZ = puppet.getZ() + Math.cos(t * Math.PI) * 2.0D;
         if (snatchHandEntity == null || snatchHandEntity.isRemoved()) {
             snatchHandEntity = PuppetEntities.PUPPET_HAND.create(level, EntitySpawnReason.COMMAND);
@@ -443,10 +443,10 @@ public final class PuppetEncounter {
             // The danger zone is exactly 7x7 blocks, matching the 3.5-block damage radius.
             // A bright floor overlay makes the landing area readable against the arena carpet.
             Display.BlockDisplay dangerZone = createDisplay(block("red_stained_glass"),
-                    new Vec3(x - 3.5D, center.getY() + 0.025D, z - 3.5D),
+                    new Vec3(x - 3.5D, center.getY() + 1.01D, z - 3.5D),
                     new Vector3f(7.0F, 0.10F, 7.0F), new Quaternionf());
             Display.BlockDisplay tnt = createDisplay(Blocks.TNT,
-                    new Vec3(x - 0.75D, center.getY() + 0.13D, z - 0.75D),
+                    new Vec3(x - 0.75D, center.getY() + 1.05D, z - 0.75D),
                     new Vector3f(1.5F, 1.5F, 1.5F), new Quaternionf());
             if (dangerZone != null || tnt != null) TNT_MARKS.add(new TntMark(tnt, dangerZone, x, z, 35));
         }
@@ -464,7 +464,7 @@ public final class PuppetEncounter {
                 if (mark.tntDisplay != null) mark.tntDisplay.discard();
                 if (mark.dangerZone != null) mark.dangerZone.discard();
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION,
-                        mark.x, center.getY() + 0.4D, mark.z, 2, 0.4D, 0.2D, 0.4D, 0.0D);
+                        mark.x, center.getY() + 1.4D, mark.z, 2, 0.4D, 0.2D, 0.4D, 0.0D);
                 for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
                         new net.minecraft.world.phys.AABB(mark.x - 3.5D, center.getY(), mark.z - 3.5D,
                                 mark.x + 3.5D, center.getY() + 5.0D, mark.z + 3.5D))) {
