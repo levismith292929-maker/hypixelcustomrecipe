@@ -50,11 +50,15 @@ public abstract class LivingEntityMixin {
     private boolean hypixelcustomrecipe$enemyHealthScaled;
 
     @Unique
+    private int hypixelcustomrecipe$hitSoundCooldown;
+
+    @Unique
     private float hypixelcustomrecipe$damageNumberAmount;
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void hypixelcustomrecipe$voidriddenEscapeBoats(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
+        if (hypixelcustomrecipe$hitSoundCooldown > 0) hypixelcustomrecipe$hitSoundCooldown--;
         if (!hypixelcustomrecipe$enemyHealthScaled) {
             hypixelcustomrecipe$enemyHealthScaled = true;
             EnemyHealthScaling.applyOnFirstTick(entity);
@@ -167,6 +171,14 @@ public abstract class LivingEntityMixin {
             float displayedDamage = (float) (Math.round(
                     state.applyDefense(adjusted) * 10.0) / 10.0);
             boolean defeated = state.applyIncomingDamage(adjusted);
+            if (adjusted > 0.0F && hypixelcustomrecipe$hitSoundCooldown <= 0) {
+                // A short per-player cooldown keeps rapid multi-hit attacks from
+                // producing an irritating wall of overlapping hurt sounds.
+                level.playSound(null, defender.blockPosition(),
+                        net.minecraft.sounds.SoundEvents.PLAYER_HURT,
+                        net.minecraft.sounds.SoundSource.PLAYERS, 0.20F, 1.35F);
+                hypixelcustomrecipe$hitSoundCooldown = 5;
+            }
             if (source.getEntity() instanceof ServerPlayer attacker
                     && source.getDirectEntity() == attacker && attacker != defender) {
                 WitherPetAbilities.onMeleeHit(attacker, defender);
