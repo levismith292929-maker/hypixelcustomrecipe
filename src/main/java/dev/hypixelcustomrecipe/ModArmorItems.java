@@ -367,6 +367,18 @@ public final class ModArmorItems {
             if (set.id.equals("knight")) {
                 properties.component(DataComponents.ITEM_MODEL,
                         Identifier.fromNamespaceAndPath(NAMESPACE, "knight_" + slotId));
+            } else if (type == ArmorType.HELMET) {
+                // Profile-textured helmets use the vanilla player-head item model.
+                properties.component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
+            } else {
+                // Custom armor IDs must still point at a valid vanilla inventory model.
+                String vanillaArmorModel = switch (type) {
+                    case CHESTPLATE -> "leather_chestplate";
+                    case LEGGINGS -> "leather_leggings";
+                    case BOOTS -> "leather_boots";
+                    default -> "leather_helmet";
+                };
+                properties.component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace(vanillaArmorModel));
             }
             properties.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
                     .component(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, new LinkedHashSet<>(Set.of(DataComponents.UNBREAKABLE))))
