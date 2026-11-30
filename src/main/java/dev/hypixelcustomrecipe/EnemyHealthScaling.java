@@ -228,7 +228,7 @@ public final class EnemyHealthScaling {
         if (id.getNamespace().equals(HypixelCustomRecipe.MOD_ID)
                 && (id.getPath().startsWith("voidridden_") || id.getPath().equals("maxor")
                 || id.getPath().equals("storm") || id.getPath().equals("goldor") || id.getPath().equals("necron"))) return false;
-        Mob sample = raw.create((ServerLevel) player.level(), EntitySpawnReason.MOB_SUMMONED);
+        Mob sample = (Mob) raw.create((ServerLevel) player.level(), EntitySpawnReason.MOB_SUMMONED);
         if (sample == null || isBossOrCustom(sample)) return false;
         spawnTwin((ServerLevel) player.level(), sample, player);
         sample.discard();
