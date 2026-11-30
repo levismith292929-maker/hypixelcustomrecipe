@@ -146,7 +146,7 @@ public abstract class LivingEntityMixin {
 
         if (HolyWarHandler.isHolyEnemy(target)) {
             // Holy enemies can only be defeated by direct melee hits.
-            if (source.getEntity() == null || source.getDirectEntity() != source.getEntity()) {
+            if (!(source.getEntity() instanceof ServerPlayer) || source.getDirectEntity() != source.getEntity()) {
                 cir.setReturnValue(false);
                 return;
             }
