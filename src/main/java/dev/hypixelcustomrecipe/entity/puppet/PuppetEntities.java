@@ -13,22 +13,25 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.EnderMan;
 
 public final class PuppetEntities {
-    public static final EntityType<PuppetEntity> PUPPET = register();
+    public static final EntityType<PuppetEntity> PUPPET = register("puppet", 0.6F, 2.9F);
+    public static final EntityType<PuppetEntity> PUPPET_HAND = register("puppet_hand", 0.8F, 1.2F);
     private PuppetEntities() {}
 
-    private static EntityType<PuppetEntity> register() {
+    private static EntityType<PuppetEntity> register(String name, float width, float height) {
         ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath("hypixel", "puppet"));
+                Identifier.fromNamespaceAndPath("hypixel", name));
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
-                EntityType.Builder.of(PuppetEntity::new, MobCategory.MONSTER)
-                        .sized(0.6F, 2.9F).clientTrackingRange(10).build(key));
+                EntityType.Builder.of(PuppetEntity::new, MobCategory.MISC)
+                        .sized(width, height).clientTrackingRange(10).build(key));
     }
 
     public static void initialize() {
-        FabricDefaultAttributeRegistry.register(PUPPET, EnderMan.createAttributes()
+        var attributes = EnderMan.createAttributes()
                 .add(Attributes.MAX_HEALTH, 1024.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.0D)
                 .add(Attributes.ATTACK_DAMAGE, 0.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D));
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+        FabricDefaultAttributeRegistry.register(PUPPET, attributes);
+        FabricDefaultAttributeRegistry.register(PUPPET_HAND, attributes);
     }
 }
