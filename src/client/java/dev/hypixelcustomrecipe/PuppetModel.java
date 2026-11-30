@@ -1881,8 +1881,10 @@ public final class PuppetModel extends EndermanModel {
  private static Keyframe sample(Keyframe[] a,float t){if(t<=a[0].time)return a[0];if(t>=a[a.length-1].time)return a[a.length-1];for(int i=0;i<a.length-1;i++){Keyframe x=a[i],y=a[i+1];if(t>=x.time&&t<=y.time){float f=(t-x.time)/(y.time-x.time);return new Keyframe(t,x.x+(y.x-x.x)*f,x.y+(y.y-x.y)*f,x.z+(y.z-x.z)*f);}}return a[a.length-1];}
  @Override public void setupAnim(EndermanRenderState state){
   super.setupAnim(state);reset();apply(IDLE,(state.ageInTicks/20.0F)%3.0F);
-  if(state.hurtTime>0.0F)apply(GET_HIT,Math.min(0.65F,((10.0F-state.hurtTime)/10.0F)*0.65F));
-  else if(state instanceof PuppetRenderState ps&&ps.animation==1&&ps.animationTime<=0.7F)apply(GROUND_SLAM,Math.max(0.0F,ps.animationTime));
+  if(state instanceof PuppetRenderState ps){
+   if(ps.animation==2&&ps.animationTime<=0.65F)apply(GET_HIT,Math.max(0.0F,ps.animationTime));
+   else if(ps.animation==1&&ps.animationTime<=0.7F)apply(GROUND_SLAM,Math.max(0.0F,ps.animationTime));
+  }
  }
  private record Pose(float x,float y,float z,float rx,float ry,float rz){}
  private record Keyframe(float time,float x,float y,float z){}
