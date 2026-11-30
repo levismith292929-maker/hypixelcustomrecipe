@@ -118,6 +118,7 @@ public final class PuppetEncounter {
     public static void initialize() {
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> {
             if (puppet == null || entity != puppet || damageTaken <= 0.0F) return;
+            puppet.setPuppetAnimation(2);
             if (source.getEntity() instanceof ServerPlayer player) {
                 PARTICIPANTS.add(player.getUUID());
                 PLAYER_DAMAGE.merge(player.getUUID(), (double) damageTaken, Double::sum);
@@ -199,6 +200,10 @@ public final class PuppetEncounter {
         }
 
         tickTntMarks();
+        if (puppet != null && puppet.getPuppetAnimation() == 2
+                && puppet.getPuppetAnimationTime(0.0F) > 0.65F) {
+            puppet.setPuppetAnimation(attackType == 1 && attackTicks <= 45 ? 1 : 0);
+        }
         if (attackTicks > 0) {
             tickAttack();
         } else if (--attackCooldown <= 0) {
