@@ -30,7 +30,8 @@ public final class GemstoneOreBlocks {
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
         Block block = new Block(BlockBehaviour.Properties.of().setId(blockKey).strength(3.0F, 6.0F));
         Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
-        BlockItem blockItem = new BlockItem(block, new Item.Properties().setId(itemKey));
+        BlockItem blockItem = new BlockItem(block, new Item.Properties().setId(itemKey)
+                .component(net.minecraft.core.component.DataComponents.ITEM_MODEL, id));
         Registry.register(BuiltInRegistries.ITEM, itemKey, blockItem);
         return block;
     }
