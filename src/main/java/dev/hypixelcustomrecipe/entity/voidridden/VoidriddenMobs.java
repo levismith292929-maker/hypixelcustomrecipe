@@ -67,7 +67,7 @@ public final class VoidriddenMobs {
     private static <T extends Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
         ResourceKey<EntityType<?>> key = ResourceKey.create(
                 Registries.ENTITY_TYPE,
-                Identifier.fromNamespaceAndPath(HypixelCustomRecipe.MOD_ID, name)
+                Identifier.fromNamespaceAndPath("hypixel", name)
         );
         return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, builder.build(key));
     }
