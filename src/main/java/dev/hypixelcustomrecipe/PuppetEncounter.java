@@ -82,6 +82,7 @@ public final class PuppetEncounter {
                 || GoldorEncounter.isActive() || NecronEncounter.isActive()) return false;
         level = (ServerLevel) caller.level();
         center = caller.blockPosition().below().immutable();
+        if (!PuppetArena.build(level, center)) { clear(); return false; }
 
         PARTICIPANTS.clear();
         BANISHED.clear();
@@ -98,7 +99,7 @@ public final class PuppetEncounter {
         int partySize = PARTICIPANTS.size();
         logicalMaxHealth = Math.ceil(BASE_LOGICAL_HEALTH * Math.pow(1.5D, partySize - 1));
         PuppetEntity created = PuppetEntities.PUPPET.create(level, EntitySpawnReason.MOB_SUMMONED);
-        if (created == null) { clear(); return false; }
+        if (created == null) { PuppetArena.restore(); clear(); return false; }
         created.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         created.setCustomName(Component.literal("THE PUPPET").withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
         created.setCustomNameVisible(true);
@@ -106,7 +107,7 @@ public final class PuppetEncounter {
         created.setNoGravity(true);
         created.getAttribute(Attributes.MAX_HEALTH).setBaseValue(ENTITY_HEALTH);
         created.setHealth((float) ENTITY_HEALTH);
-        if (!level.addFreshEntity(created)) { clear(); return false; }
+        if (!level.addFreshEntity(created)) { PuppetArena.restore(); clear(); return false; }
 
         puppet = created;
         lastHealth = (float) ENTITY_HEALTH;
@@ -274,7 +275,7 @@ public final class PuppetEncounter {
         }
         if (attackTicks <= 45) {
             slamWaveTicks++;
-            slamWaveRadius = slamWaveTicks * 0.55D;
+            slamWaveRadius = Math.min(HALF_ARENA - 0.5D, slamWaveTicks * 0.55D);
             if (slamWaveTicks % 4 == 0) {
                 for (int i = 0; i < 32; i++) {
                     double a = Math.PI * 2.0D * i / 32.0D;
@@ -451,6 +452,7 @@ public final class PuppetEncounter {
             ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player != null) SkyblockPlayerState.get(player).clearPuppetSlamStacks();
         }
+        PuppetArena.restore();
         SLAM_HIT_PLAYERS.clear();
         clear();
     }
