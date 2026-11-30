@@ -214,7 +214,9 @@ public final class EnemyHealthScaling {
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenEnderman
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSpider
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper
-                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager) return true;
+                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager
+                || entity instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyCrusader
+                || entity instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyTribute) return true;
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
         return id.startsWith("voidridden_") || id.equals("maxor") || id.equals("storm")
                 || id.equals("goldor") || id.equals("necron");
@@ -250,7 +252,10 @@ public final class EnemyHealthScaling {
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager
                 || entity instanceof WitherBoss || entity instanceof EnderDragon
-                || entity instanceof Warden || isTwinVariant(entity)) return true;
+                || entity instanceof Warden
+                || entity instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyCrusader
+                || entity instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyTribute
+                || isTwinVariant(entity)) return true;
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
         return id.startsWith("voidridden_") || id.startsWith("twin_")
                 || id.equals("maxor") || id.equals("storm")
