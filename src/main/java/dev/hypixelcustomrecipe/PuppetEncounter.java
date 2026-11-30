@@ -188,7 +188,9 @@ public final class PuppetEncounter {
             default -> {
                 attackTicks = 120;
                 puppet.setNoGravity(true);
-                broadcast("THE PUPPET IS SCATTERING EXPLOSIVE TNT!");
+                spawnMarker(block("purple_stained_glass"), puppet.position(), 2.2F);
+                snatchDisplay = LAST_MARKER;
+                broadcast("THE PUPPET RISES! FOLLOW THE HAND — TNT IS COMING!");
             }
         }
     }
@@ -333,16 +335,26 @@ public final class PuppetEncounter {
     /** The boss rises and circles the arena, laying harmless-to-terrain TNT markers. */
     private static void tickTntCarpet() {
         int elapsed = 120 - attackTicks;
-        double angle = elapsed * (Math.PI * 2.0D / 120.0D);
+        double angle = -elapsed * (Math.PI * 2.0D / 120.0D);
         double radius = 13.0D;
-        puppet.setPos(center.getX() + 0.5D + Math.cos(angle) * radius,
-                center.getY() + 10.0D, center.getZ() + 0.5D + Math.sin(angle) * radius);
+        double x = center.getX() + 0.5D + Math.cos(angle) * radius;
+        double z = center.getZ() + 0.5D + Math.sin(angle) * radius;
+        puppet.setPos(x, center.getY() + 10.0D, z);
+        // The separate snatch-hand prop follows the reverse sweep while the Puppet lays TNT.
+        if (snatchDisplay != null && snatchDisplay.isAlive()) {
+            snatchDisplay.setPos(x, center.getY() + 11.0D, z);
+        }
         if (elapsed % 7 == 0) {
             double x = puppet.getX();
             double z = puppet.getZ();
             Display.BlockDisplay tnt = createDisplay(Blocks.TNT, new Vec3(x, center.getY() + 0.05D, z),
                     new Vector3f(1.1F, 1.1F, 1.1F), new Quaternionf());
             if (tnt != null) TNT_MARKS.add(new TntMark(tnt, x, z, 35));
+        }
+        if (attackTicks <= 1) {
+            if (snatchDisplay != null) snatchDisplay.discard();
+            snatchDisplay = null;
+            puppet.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         }
 
     }
