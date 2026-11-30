@@ -451,24 +451,30 @@ public final class SkyblockAbilityHandler {
             return;
         }
 
-        // Necron's Scythe scans the full line from the player to the slash endpoint.
-        // Each target is hit once for 500 damage plus 500 per digit of its maximum health.
-        for (double distance = 0.15D; distance <= 3.0D; distance += 0.15D) {
-            Vec3 center = origin.add(direction.scale(distance));
-            AABB area = new AABB(center, center).inflate(1.5D);
-            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
-                    entity -> isValidScytheTarget(entity, player)
-                            && entity.distanceToSqr(center) <= 2.25D)) {
-                if (hitTargets.add(target.getUUID())) {
-                    double maximumHealth = scytheMaximumHealth(target);
-                    int healthDigits = Long.toString(
-                            Math.max(1L, (long) Math.ceil(maximumHealth))).length();
-                    float damage = 250.0F * (2.0F * healthDigits);
-                    // Apply the scythe's computed ability damage directly. Routing
-                    // this through the normal melee conversion rewrites it to the
-                    // held weapon's hit and can suppress the ability damage popup.
-                    applyScytheTrueDamage(level, target, source, damage);
-                }
+        // Treat the whole three-block reach as one continuous swept volume.
+        // The previous point-by-point scan tested entity positions against small
+        // spheres, which could miss targets whose hitboxes crossed the slash path.
+        Vec3 slashEnd = origin.add(direction.scale(3.0D));
+        AABB corridor = new AABB(origin, slashEnd).inflate(1.5D);
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, corridor,
+                entity -> isValidScytheTarget(entity, player))) {
+            // Find the closest point on the player-to-slash segment to the target's
+            // position, then test that point against the target's expanded hitbox.
+            Vec3 toTarget = target.position().subtract(origin);
+            double along = Math.max(0.0D, Math.min(3.0D, toTarget.dot(direction)));
+            Vec3 closestPoint = origin.add(direction.scale(along));
+            if (!target.getBoundingBox().inflate(1.5D).contains(closestPoint)) {
+                continue;
+            }
+            if (hitTargets.add(target.getUUID())) {
+                double maximumHealth = scytheMaximumHealth(target);
+                int healthDigits = Long.toString(
+                        Math.max(1L, (long) Math.ceil(maximumHealth))).length();
+                float damage = 250.0F * (2.0F * healthDigits);
+                // Apply the scythe's computed ability damage directly. Routing
+                // this through the normal melee conversion rewrites it to the
+                // held weapon's hit and can suppress the ability damage popup.
+                applyScytheTrueDamage(level, target, source, damage);
             }
         }
 
