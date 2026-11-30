@@ -394,7 +394,8 @@ public final class DatapackItems {
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(name, ItemFormatting.rarityColor(path)))
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
-                .component(DataComponents.PROFILE, profile);
+                .component(DataComponents.PROFILE, profile)
+                .component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
         if (loreLines.length > 0) {
             List<Component> lore = Arrays.stream(loreLines).<Component>map(ItemFormatting::lore).toList();
             properties.component(DataComponents.LORE, new ItemLore(lore));
