@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "hypixel:knight"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "hypixel:knight_leggings"
+      }
+    ]
+  }
+}
