@@ -338,6 +338,14 @@ public final class ModArmorItems {
             if (scaled.critDamage != 0) {
                 lore.add(ItemFormatting.lore("Crit Damage: " + scaled.critDamage + "%"));
             }
+            if (set.id.equals("knight")) {
+                lore.add(ItemFormatting.lore("Full Set Bonus: Knight's Resolve"));
+                lore.add(ItemFormatting.lore("2 Pieces: Every 10th hit taken reduces damage by 5%."));
+                lore.add(ItemFormatting.lore("3 Pieces: Every 6th hit taken reduces damage by 10% and reflects 10%."));
+                lore.add(ItemFormatting.lore("4 Pieces: Every 3rd hit taken reduces damage by 15% and reflects 15%."));
+                lore.add(ItemFormatting.lore("Full Set Bonus: Shield Mastery"));
+                lore.add(ItemFormatting.lore("4 Pieces: You can attack while blocking, but deal 50% less damage."));
+            }
             if (set.necronBonus) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Necron's Guards"));
                 lore.add(ItemFormatting.lore("When hit, summons two armored wither skeletons."));
@@ -351,12 +359,17 @@ public final class ModArmorItems {
             Item.Properties properties = new Item.Properties()
                     .setId(key)
                     .stacksTo(1);
-            if (type == ArmorType.HELMET) {
-                // Keep the helmet's player-head rendering/profile instead of applying a leather helmet layer.
+            if (type == ArmorType.HELMET && !set.id.equals("knight")) {
+                // Existing dragon/Necron helmets intentionally use player-head rendering.
                 properties.component(DataComponents.EQUIPPABLE,
                         Equippable.builder(EquipmentSlot.HEAD).setEquipSound(SoundEvents.ARMOR_EQUIP_LEATHER).build());
             } else {
+                // Knight uses its own equipment asset for every armor slot, including the helmet.
                 properties.humanoidArmor(set.id.equals("knight") ? KNIGHT_MATERIAL : MATERIAL, type);
+            }
+            if (set.id.equals("knight")) {
+                properties.component(DataComponents.ITEM_MODEL,
+                        Identifier.fromNamespaceAndPath(NAMESPACE, "knight_" + slotId));
             }
             properties.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
                     .component(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, new LinkedHashSet<>(Set.of(DataComponents.UNBREAKABLE))))
@@ -375,6 +388,10 @@ public final class ModArmorItems {
                     var profile = stack.get(DataComponents.PROFILE);
                     if (profile != null) {
                         out.set(DataComponents.PROFILE, profile);
+                    }
+                    if (set.id.equals("knight")) {
+                        out.set(DataComponents.ITEM_MODEL,
+                                Identifier.fromNamespaceAndPath(NAMESPACE, "knight_" + slotId));
                     }
                     var dyedColor = stack.get(DataComponents.DYED_COLOR);
                     if (dyedColor != null) {
@@ -417,7 +434,7 @@ public final class ModArmorItems {
                 0.0f,
                 0.0f,
                 repairTag,
-                EquipmentAssets.LEATHER
+                assetKey
         );
     }
 
