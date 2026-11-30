@@ -236,7 +236,8 @@ public final class DatapackItems {
                 .stacksTo(64)
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(name, ItemFormatting.rarityColor(path)))
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !isMiningTool(path))
-                .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
+                .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
+                .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(fallback));
         if (loreLines.length > 0) {
             List<Component> lore = Arrays.stream(loreLines)
                     .<Component>map(ItemFormatting::lore)
@@ -278,7 +279,8 @@ public final class DatapackItems {
                 .stacksTo(1)
                 .component(DataComponents.CUSTOM_NAME, displayName)
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !isMiningTool(path))
-                .component(DataComponents.ATTRIBUTE_MODIFIERS, fallbackAttributeModifiers(fallback));
+                .component(DataComponents.ATTRIBUTE_MODIFIERS, fallbackAttributeModifiers(fallback))
+                .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(fallback));
         if (isGemstoneDrill(path)) {
             properties.enchantable(15);
         }
