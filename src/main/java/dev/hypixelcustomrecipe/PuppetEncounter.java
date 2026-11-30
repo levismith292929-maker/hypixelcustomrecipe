@@ -269,11 +269,13 @@ public final class PuppetEncounter {
         if (attackTicks <= 45) {
             slamWaveTicks++;
             slamWaveRadius = slamWaveTicks * 0.55D;
-            for (int i = 0; i < 48; i++) {
-                double a = Math.PI * 2.0D * i / 48.0D;
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM,
-                        puppet.getX() + Math.cos(a) * slamWaveRadius, center.getY() + 0.12D,
-                        puppet.getZ() + Math.sin(a) * slamWaveRadius, 1, 0, 0, 0, 0);
+            if (slamWaveTicks % 4 == 0) {
+                for (int i = 0; i < 32; i++) {
+                    double a = Math.PI * 2.0D * i / 32.0D;
+                    level.sendParticles(net.minecraft.core.particles.ParticleTypes.SONIC_BOOM,
+                            puppet.getX() + Math.cos(a) * slamWaveRadius, center.getY() + 0.12D,
+                            puppet.getZ() + Math.sin(a) * slamWaveRadius, 1, 0, 0, 0, 0);
+                }
             }
             for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
                     new net.minecraft.world.phys.AABB(center).inflate(24.0D))) {
@@ -284,11 +286,8 @@ public final class PuppetEncounter {
                 if (player.getY() > center.getY() + 1.75D) continue;
                 SkyblockPlayerState state = SkyblockPlayerState.get(player);
                 state.addPuppetSlamStack();
-                boolean dead = state.applyTrueDamage(state.maximumHealth() * 0.10F);
-                DamageNumberHandler.show(level, player, state.maximumHealth() * 0.10F, false);
                 player.sendSystemMessage(Component.literal("The shockwave halved your maximum Health!")
                         .withStyle(ChatFormatting.RED));
-                if (dead) killPlayer(player);
             }
         }
     }
