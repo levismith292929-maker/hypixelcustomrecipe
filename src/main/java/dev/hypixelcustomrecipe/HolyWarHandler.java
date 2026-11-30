@@ -95,9 +95,16 @@ public final class HolyWarHandler {
     private static Item registerWarHorn() {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("hypixel", "war_horn"));
         Item item = new eu.pb4.polymer.core.api.item.SimplePolymerItem(new Item.Properties().setId(key).stacksTo(1)
+                .component(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("hypixel", "war_horn"))
                 .component(DataComponents.CUSTOM_NAME, Component.literal("War Horn").withStyle(s -> s.withColor(ChatFormatting.GOLD).withItalic(false)))
                 .component(DataComponents.LORE, new ItemLore(List.of(Component.literal("Right-click to begin a Holy War.").withStyle(ChatFormatting.GRAY)))),
                 Items.GOAT_HORN) {
+            @Override public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack,
+                    net.fabricmc.fabric.api.networking.v1.context.PacketContext context,
+                    net.minecraft.core.HolderLookup.Provider lookup) {
+                super.modifyBasePolymerItemStack(out, stack, context, lookup);
+                out.set(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath("hypixel", "war_horn"));
+            }
             @Override public InteractionResult use(Level level,
                     net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
                 ItemStack stack = player.getItemInHand(hand);
