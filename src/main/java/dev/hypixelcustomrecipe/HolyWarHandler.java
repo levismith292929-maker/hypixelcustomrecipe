@@ -22,7 +22,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -44,7 +47,7 @@ public final class HolyWarHandler {
     private static final class WarState {
         final ServerPlayer caller;
         final ServerBossEvent bar = new ServerBossEvent(
-                Component.literal("Holy War").withStyle(ChatFormatting.GOLD),
+                UUID.randomUUID(), Component.literal("Holy War").withStyle(ChatFormatting.GOLD),
                 BossEvent.BossBarColor.YELLOW, BossEvent.BossBarOverlay.PROGRESS);
         int wave = 0;
         int delay = 0;
@@ -78,17 +81,17 @@ public final class HolyWarHandler {
     private static Item registerWarHorn() {
         ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("hypixel", "war_horn"));
         Item item = new eu.pb4.polymer.core.api.item.SimplePolymerItem(new Item.Properties().setId(key).stacksTo(1)
-                .component(DataComponents.CUSTOM_NAME, Component.literal("War Horn").withStyle(ChatFormatting.GOLD).withItalic(false))
+                .component(DataComponents.CUSTOM_NAME, Component.literal("War Horn").withStyle(s -> s.withColor(ChatFormatting.GOLD).withItalic(false)))
                 .component(DataComponents.LORE, new ItemLore(List.of(Component.literal("Right-click to begin a Holy War.").withStyle(ChatFormatting.GRAY)))),
                 Items.GOAT_HORN) {
-            @Override public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level,
+            @Override public InteractionResult use(Level level,
                     net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
                 ItemStack stack = player.getItemInHand(hand);
                 if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
                     start(serverPlayer);
                     if (!serverPlayer.getAbilities().instabuild) stack.shrink(1);
                 }
-                return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+                return InteractionResult.SUCCESS;
             }
         };
         return Registry.register(BuiltInRegistries.ITEM, key, item);
@@ -122,13 +125,13 @@ public final class HolyWarHandler {
     private static void start(ServerPlayer player) {
         ServerLevel level = (ServerLevel) player.level();
         if (ACTIVE.containsKey(level)) {
-            player.displayClientMessage(Component.literal("A Holy War is already active in this dimension.").withStyle(ChatFormatting.RED), true);
+            player.sendSystemMessage(Component.literal("A Holy War is already active in this dimension.").withStyle(ChatFormatting.RED), true);
             return;
         }
         WarState state = new WarState(player);
         ACTIVE.put(level, state);
         player.displayClientMessage(Component.literal("The Holy War has begun!").withStyle(ChatFormatting.GOLD), false);
-        level.playSound(null, player.blockPosition(), SoundEvents.RAID_HORN, SoundSource.PLAYERS, 1.0F, 1.0F);
+        level.playSound(null, player.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
         spawnWave(level, state, 1);
     }
 
@@ -150,13 +153,13 @@ public final class HolyWarHandler {
                         (float) (maxHealth * 0.10D));
                 victim.displayClientMessage(Component.literal("A Holy Crusader hurled an iron sword at you!")
                         .withStyle(ChatFormatting.RED), true);
-                level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THROW,
+                level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THROW.value(),
                         SoundSource.HOSTILE, 0.45F, 1.35F);
             }
             if (state.enemies.isEmpty()) {
                 if (state.wave >= 4) {
                     state.bar.removeAllPlayers();
-                    if (state.caller.isAlive()) state.caller.displayClientMessage(
+                    if (state.caller.isAlive()) state.caller.sendSystemMessage(
                             Component.literal("Holy War complete!").withStyle(ChatFormatting.GREEN), false);
                     iterator.remove();
                     continue;
@@ -177,10 +180,10 @@ public final class HolyWarHandler {
         state.wave = wave;
         int count = switch (wave) { case 1 -> 5; case 2 -> 10; case 3 -> 25; default -> 1; };
         for (int i = 0; i < count; i++) {
-            Zombie mob = EntityType.ZOMBIE.create(level, EntitySpawnReason.EVENT);
+            Zombie mob = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.EVENT);
             if (mob == null) continue;
             double angle = (Math.PI * 2.0 * i / count) + level.getRandom().nextDouble() * 0.2;
-            double radius = 7.0 + level.random.nextDouble() * 5.0;
+            double radius = 7.0 + level.getRandom().nextDouble() * 5.0;
             mob.setPos(state.caller.getX() + Math.cos(angle) * radius, state.caller.getY(),
                     state.caller.getZ() + Math.sin(angle) * radius);
             boolean tribute = wave == 4;
