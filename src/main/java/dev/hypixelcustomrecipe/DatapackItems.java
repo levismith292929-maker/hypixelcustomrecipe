@@ -293,10 +293,7 @@ public final class DatapackItems {
                     .toList();
             properties.component(DataComponents.LORE, new ItemLore(lore));
         }
-        Item item = isTexturedWeapon(path)
-                ? new TexturedPolymerItem(properties, fallback,
-                        Identifier.fromNamespaceAndPath(NAMESPACE, path))
-                : new eu.pb4.polymer.core.api.item.SimplePolymerItem(properties, fallback);
+        Item item = new Item(properties);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
