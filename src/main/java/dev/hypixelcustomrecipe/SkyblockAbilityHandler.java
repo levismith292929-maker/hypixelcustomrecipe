@@ -464,7 +464,10 @@ public final class SkyblockAbilityHandler {
                     int healthDigits = Long.toString(
                             Math.max(1L, (long) Math.ceil(maximumHealth))).length();
                     float damage = 250.0F * (2.0F * healthDigits);
-                    target.hurtServer(level, source, damage);
+                    // Apply the scythe's computed ability damage directly. Routing
+                    // this through the normal melee conversion rewrites it to the
+                    // held weapon's hit and can suppress the ability damage popup.
+                    applyScytheTrueDamage(level, target, source, damage);
                 }
             }
         }
