@@ -23,8 +23,6 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
-import eu.pb4.polymer.core.api.item.SimplePolymerItem;
-import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -68,14 +66,7 @@ public final class PuppetEncounter {
                         Component.literal("www.minecraft-heads.com").withStyle(s -> s.withColor(ChatFormatting.BLUE).withItalic(false)),
                         Component.literal("Right-click to summon the Puppeteer.").withStyle(ChatFormatting.DARK_PURPLE))))
                 .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
-        Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
-            @Override
-            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context,
-                                                   net.minecraft.core.HolderLookup.Provider lookup) {
-                ResolvableProfile p = stack.get(DataComponents.PROFILE);
-                if (p != null) out.set(DataComponents.PROFILE, p);
-            }
-
+        Item item = new net.minecraft.world.item.PlayerHeadItem(itemProperties) {
             @Override
             public InteractionResult use(net.minecraft.world.level.Level world, Player player,
                                           net.minecraft.world.InteractionHand hand) {
