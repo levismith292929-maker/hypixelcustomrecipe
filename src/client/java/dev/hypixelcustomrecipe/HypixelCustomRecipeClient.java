@@ -8,6 +8,7 @@ public final class HypixelCustomRecipeClient implements ClientModInitializer {
         // Damage numbers are rendered by vanilla text display entities.
         VoidriddenMobRenderers.initialize();
         HolyWarRenderers.initialize();
+        PuppetRenderer.initialize();
         VoidEffectOverlay.initialize();
     }
 }
