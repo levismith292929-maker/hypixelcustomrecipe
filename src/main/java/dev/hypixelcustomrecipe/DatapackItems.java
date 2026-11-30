@@ -238,6 +238,9 @@ public final class DatapackItems {
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !isMiningTool(path))
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
                 .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(fallback));
+        if (isTexturedWeapon(path)) {
+            properties.component(DataComponents.ITEM_MODEL, Identifier.fromNamespaceAndPath(NAMESPACE, path));
+        }
         if (loreLines.length > 0) {
             List<Component> lore = Arrays.stream(loreLines)
                     .<Component>map(ItemFormatting::lore)
