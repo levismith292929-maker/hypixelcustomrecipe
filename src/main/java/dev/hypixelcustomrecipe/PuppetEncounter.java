@@ -99,7 +99,7 @@ public final class PuppetEncounter {
     private static final int HALF_ARENA = 18;
     private static final int ARENA_HEIGHT = 20;
     private static final ServerBossEvent BAR = new ServerBossEvent(UUID.randomUUID(),
-            Component.literal("The Puppet"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+            Component.literal("Puppeteer"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
 
     private static PuppetEntity puppet;
     private static ServerLevel level;
@@ -164,7 +164,7 @@ public final class PuppetEncounter {
         PuppetEntity created = PuppetEntities.PUPPET.create(level, EntitySpawnReason.MOB_SUMMONED);
         if (created == null) { PuppetArena.restore(); clear(); return false; }
         created.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
-        created.setCustomName(Component.literal("THE PUPPET").withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
+        created.setCustomName(Component.literal("THE PUPPETEER").withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
         created.setCustomNameVisible(true);
         created.setNoAi(true);
         created.setNoGravity(true);
@@ -180,7 +180,7 @@ public final class PuppetEncounter {
         laserAngle = 0.0D;
         BAR.removeAllPlayers();
         BAR.setProgress(1.0F);
-        BAR.setName(Component.literal("The Puppet: " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth)
+        BAR.setName(Component.literal("Puppeteer: " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth)
                 + " / " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth) + " HP"));
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers())
             if (PARTICIPANTS.contains(player.getUUID())) BAR.addPlayer(player);
@@ -218,7 +218,7 @@ public final class PuppetEncounter {
         float progress = Math.max(0.0F, Math.min(1.0F, puppet.getHealth() / (float) ENTITY_HEALTH));
         BAR.setProgress(progress);
         double shown = logicalMaxHealth * progress;
-        BAR.setName(Component.literal("The Puppet: " + String.format(Locale.ROOT, "%,.0f", shown)
+        BAR.setName(Component.literal("Puppeteer: " + String.format(Locale.ROOT, "%,.0f", shown)
                 + " / " + String.format(Locale.ROOT, "%,.0f", logicalMaxHealth) + " HP"));
     }
 
@@ -487,7 +487,7 @@ public final class PuppetEncounter {
             ServerLevel destination = server.getLevel(point.level.dimension());
             if (player != null && destination != null) {
                 player.teleportTo(destination, point.x, point.y, point.z, Set.of(), point.yaw, point.pitch, false);
-                player.sendSystemMessage(Component.literal("The Puppet's grip has released you.")
+                player.sendSystemMessage(Component.literal("The Puppeteer's grip has released you.")
                         .withStyle(ChatFormatting.LIGHT_PURPLE));
             }
         }
