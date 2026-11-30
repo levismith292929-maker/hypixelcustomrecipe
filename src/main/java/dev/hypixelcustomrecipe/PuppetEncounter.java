@@ -346,8 +346,6 @@ public final class PuppetEncounter {
             snatchDisplay.setPos(x, center.getY() + 11.0D, z);
         }
         if (elapsed % 7 == 0) {
-            double x = puppet.getX();
-            double z = puppet.getZ();
             Display.BlockDisplay tnt = createDisplay(Blocks.TNT, new Vec3(x, center.getY() + 0.05D, z),
                     new Vector3f(1.1F, 1.1F, 1.1F), new Quaternionf());
             if (tnt != null) TNT_MARKS.add(new TntMark(tnt, x, z, 35));
