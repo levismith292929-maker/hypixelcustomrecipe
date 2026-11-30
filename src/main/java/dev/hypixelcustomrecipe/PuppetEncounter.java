@@ -23,6 +23,25 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
+import eu.pb4.polymer.core.api.item.SimplePolymerItem;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.ResolvableProfile;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
+import com.google.common.collect.ImmutableMultimap;
+import java.nio.charset.StandardCharsets;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
@@ -31,6 +50,50 @@ import org.joml.Vector3f;
 import java.util.*;
 
 public final class PuppetEncounter {
+    private static final String PUPPETEER_TEXTURE = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZGM1YWZmNjlhNjk5ODkyOTQ3OTY5YzczNWY3MzA2ZDE4YWNiMDYxNzUxNWNjN2I0NDkxNGNkMTZkODgyMGQ1MiJ9fX0=";
+    public static final Item PUPPETEER_SUMMON = registerPuppeteerSummon();
+
+    private static Item registerPuppeteerSummon() {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath("hypixel", "puppeteer_summon"));
+        Property texture = new Property("textures", PUPPETEER_TEXTURE);
+        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", texture));
+        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes("hypixel:puppeteer_summon".getBytes(StandardCharsets.UTF_8)),
+                "Puppeteer", properties);
+        Item.Properties itemProperties = new Item.Properties().setId(key).stacksTo(1)
+                .component(DataComponents.CUSTOM_NAME, Component.literal("Voodoo Doll").withStyle(s -> s
+                        .withColor(ChatFormatting.GOLD).withUnderlined(true).withBold(true).withItalic(false)))
+                .component(DataComponents.LORE, new ItemLore(List.of(
+                        Component.literal("Custom Head ID: 23599").withStyle(s -> s.withColor(ChatFormatting.GRAY).withItalic(false)),
+                        Component.literal("www.minecraft-heads.com").withStyle(s -> s.withColor(ChatFormatting.BLUE).withItalic(false)),
+                        Component.literal("Right-click to summon the Puppeteer.").withStyle(ChatFormatting.DARK_PURPLE))))
+                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+        Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
+            @Override
+            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context,
+                                                   net.minecraft.core.HolderLookup.Provider lookup) {
+                ResolvableProfile p = stack.get(DataComponents.PROFILE);
+                if (p != null) out.set(DataComponents.PROFILE, p);
+            }
+
+            @Override
+            public InteractionResult use(net.minecraft.world.level.Level world, Player player,
+                                          net.minecraft.world.InteractionHand hand) {
+                if (!world.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+                    if (summonForTesting(serverPlayer)) {
+                        if (!serverPlayer.getAbilities().instabuild) serverPlayer.getItemInHand(hand).shrink(1);
+                    } else {
+                        serverPlayer.sendSystemMessage(Component.literal(
+                                "The Puppeteer cannot be summoned while another boss encounter is active.")
+                                .withStyle(ChatFormatting.RED));
+                    }
+                }
+                return InteractionResult.SUCCESS;
+            }
+        };
+        return Registry.register(BuiltInRegistries.ITEM, key, item);
+    }
+
     private static final double BASE_LOGICAL_HEALTH = 20_000_000.0D;
     private static final double ENTITY_HEALTH = 1024.0D;
     private static final int HALF_ARENA = 18;
