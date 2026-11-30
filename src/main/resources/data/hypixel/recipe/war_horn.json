@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "misc",
+  "pattern": [
+    " s ",
+    "sGs",
+    " s "
+  ],
+  "key": {
+    "G": "minecraft:goat_horn",
+    "s": "#minecraft:swords"
+  },
+  "result": {
+    "id": "hypixel:war_horn",
+    "count": 1
+  }
+}
