@@ -265,12 +265,11 @@ public final class ModItems {
                 Registries.ITEM,
                 Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path)
         );
-        Item item = new SimplePolymerItem(
+        Item item = new Item(
                 new Item.Properties()
                         .setId(key)
                         .stacksTo(maxStackSize)
-                        .component(DataComponents.CUSTOM_NAME, Component.literal(displayName)),
-                vanillaFallback
+                        .component(DataComponents.CUSTOM_NAME, Component.literal(displayName))
         );
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
