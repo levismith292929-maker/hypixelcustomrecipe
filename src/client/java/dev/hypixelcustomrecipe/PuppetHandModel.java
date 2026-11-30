@@ -1,63 +1,172 @@
 package dev.hypixelcustomrecipe;
-
+import java.util.HashMap;import java.util.Map;
 import net.minecraft.client.model.monster.enderman.EndermanModel;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.model.geom.builders.CubeDeformation;
-import net.minecraft.client.model.geom.builders.CubeListBuilder;
-import net.minecraft.client.model.geom.builders.LayerDefinition;
-import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.ModelPart;import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;import net.minecraft.client.model.geom.builders.MeshDefinition;import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.client.renderer.entity.state.EndermanRenderState;
-
-public final class PuppetHandModel extends EndermanModel {
-    private final ModelPart customRoot;
-    public PuppetHandModel() { this(createRoot()); }
-    private PuppetHandModel(ModelPart root) { super(root); this.customRoot = root; }
-    private static ModelPart createRoot() {
-        MeshDefinition mesh = new MeshDefinition();
-        PartDefinition root = mesh.getRoot();
-        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
-        head.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("blockbench_hand", CubeListBuilder.create()
-        .texOffs(0,0).addBox(-4, -16, -2, 8, 7, 4)
-        .texOffs(24,0).addBox(-3, -18.5F, -2.5F, 6, 3, 5)
-        .texOffs(32,12).addBox(-4.1F,-9.8F,-1,2,1.6F,2,new CubeDeformation(0.05F))
-        .texOffs(0,12).addBox(-4.1F,-9,-1,2,4,2)
-        .texOffs(32,12).addBox(-4,-5.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F))
-        .texOffs(8,12).addBox(-4.05F,-5,-0.95F,1.9F,4,1.9F)
-        .texOffs(32,12).addBox(-2.05F,-9.8F,-1,2,1.6F,2,new CubeDeformation(0.05F))
-        .texOffs(0,12).addBox(-2.05F,-9,-1,2,4,2)
-        .texOffs(32,12).addBox(-2,-5.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F))
-        .texOffs(8,12).addBox(-2.05F,-5,-0.95F,1.9F,4,1.9F)
-        .texOffs(32,12).addBox(-1.05F,-9.8F,-1,2,1.6F,2,new CubeDeformation(0.05F))
-        .texOffs(0,12).addBox(-1.05F,-9,-1,2,4,2)
-        .texOffs(32,12).addBox(-1,-5.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F))
-        .texOffs(8,12).addBox(-1.05F,-5,-0.95F,1.9F,4,1.9F)
-        .texOffs(32,12).addBox(0.05F,-9.8F,-1,2,1.6F,2,new CubeDeformation(0.05F))
-        .texOffs(0,12).addBox(0.05F,-9,-1,2,4,2)
-        .texOffs(32,12).addBox(0.1F,-5.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F))
-        .texOffs(8,12).addBox(0.05F,-5,-0.95F,1.9F,4,1.9F)
-        .texOffs(32,12).addBox(3,-12.8F,-1,1.8F,1.8F,1.8F,new CubeDeformation(0.05F))
-        .texOffs(16,12).addBox(3,-12,-1,2,3,2)
-        .texOffs(32,12).addBox(3,-9.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F))
-        .texOffs(24,12).addBox(3.1F,-9,-0.9F,1.8F,3,1.8F), PartPose.ZERO);
-        root.addOrReplaceChild("green_strings", CubeListBuilder.create()
-        .texOffs(56,0).addBox(-2.65F,-62,-0.45F,0.9F,44,0.9F)
-        .texOffs(56,0).addBox(1.75F,-62,-0.45F,0.9F,44,0.9F)
-        .texOffs(56,0).addBox(-3.55F,-53.2F,1.05F,0.9F,44,0.9F)
-        .texOffs(56,0).addBox(2.65F,-53.2F,1.05F,0.9F,44,0.9F)
-        .texOffs(56,0).addBox(-4.45F,-56.2F,-1.45F,0.9F,44,0.9F), PartPose.ZERO);
-        return LayerDefinition.create(mesh, 64, 64).bakeRoot();
-    }
-    @Override
-    public void setupAnim(EndermanRenderState state) {
-        float progress = Math.min(1.0F, state.ageInTicks / 23.0F);
-        customRoot.y = (1.0F - progress) * -0.4F;
-    }
+public final class PuppetHandModel extends EndermanModel{
+ private final Map<String,ModelPart> parts=new HashMap<>();private final Map<String,Pose> base=new HashMap<>();
+ private static final Map<String,Map<String,Keyframe[]>> SNATCH=new HashMap<>();
+ public PuppetHandModel(){this(createRoot());}
+ private PuppetHandModel(ModelPart root){super(root);registerPart("fb235e55-3ac8-450b-91ed-fc7b4c1b7b05",root.getChild("bb_root"));
+registerPart("396b4d96-d588-44f0-b574-299ed2a67bb3",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3"));
+registerPart("b8e26df9-5a4f-4494-b726-9248b3247eb6",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_b8e26df9_5a4f_4494_b726_9248b3247eb6"));
+registerPart("26fb6329-fa8e-4374-9438-0d56cb7de1be",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_b8e26df9_5a4f_4494_b726_9248b3247eb6").getChild("g_26fb6329_fa8e_4374_9438_0d56cb7de1be"));
+registerPart("f05a5ee9-4569-4fe6-ad2e-d53899b65a87",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_f05a5ee9_4569_4fe6_ad2e_d53899b65a87"));
+registerPart("e792605b-5791-4d5a-a718-b75427c8a8c4",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_f05a5ee9_4569_4fe6_ad2e_d53899b65a87").getChild("g_e792605b_5791_4d5a_a718_b75427c8a8c4"));
+registerPart("77f6f9e9-4792-4cc8-845e-d91b665e49b4",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_77f6f9e9_4792_4cc8_845e_d91b665e49b4"));
+registerPart("bc20b74e-a17b-4fd0-82c0-57c32abe2752",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_77f6f9e9_4792_4cc8_845e_d91b665e49b4").getChild("g_bc20b74e_a17b_4fd0_82c0_57c32abe2752"));
+registerPart("9294e8a1-af11-4044-ac28-8e06a3b1cca3",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_9294e8a1_af11_4044_ac28_8e06a3b1cca3"));
+registerPart("0ca806c8-883b-49f9-9b6e-33ba60365c54",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_9294e8a1_af11_4044_ac28_8e06a3b1cca3").getChild("g_0ca806c8_883b_49f9_9b6e_33ba60365c54"));
+registerPart("e69b85ae-49f3-455f-b4e6-598f55296726",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_e69b85ae_49f3_455f_b4e6_598f55296726"));
+registerPart("e7798275-8370-465f-9f9c-9ed141431b2d",root.getChild("bb_root").getChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3").getChild("g_e69b85ae_49f3_455f_b4e6_598f55296726").getChild("g_e7798275_8370_465f_9f9c_9ed141431b2d"));
+registerPart("7773b96d-daaf-4705-a216-3b29ef149839",root.getChild("bb_root").getChild("g_7773b96d_daaf_4705_a216_3b29ef149839"));
+  for(var e:parts.entrySet()){ModelPart p=e.getValue();base.put(e.getKey(),new Pose(p.x,p.y,p.z,p.xRot,p.yRot,p.zRot));}
+ }
+ private void registerPart(String id,ModelPart p){parts.put(id,p);}
+ private static ModelPart createRoot(){MeshDefinition mesh=new MeshDefinition();PartDefinition root=mesh.getRoot();
+  PartDefinition head=root.addOrReplaceChild("head",CubeListBuilder.create(),PartPose.ZERO);head.addOrReplaceChild("hat",CubeListBuilder.create(),PartPose.ZERO);
+  root.addOrReplaceChild("body",CubeListBuilder.create(),PartPose.ZERO);root.addOrReplaceChild("right_arm",CubeListBuilder.create(),PartPose.ZERO);root.addOrReplaceChild("left_arm",CubeListBuilder.create(),PartPose.ZERO);root.addOrReplaceChild("right_leg",CubeListBuilder.create(),PartPose.ZERO);root.addOrReplaceChild("left_leg",CubeListBuilder.create(),PartPose.ZERO);
+  PartDefinition part_fb235e55_3ac8_450b_91ed_fc7b4c1b7b05=root.addOrReplaceChild("bb_root",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,18F,0F,0F,0F,0F));
+  PartDefinition part_396b4d96_d588_44f0_b574_299ed2a67bb3=part_fb235e55_3ac8_450b_91ed_fc7b4c1b7b05.addOrReplaceChild("g_396b4d96_d588_44f0_b574_299ed2a67bb3",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,-16F,0F,0F,0F,0F));
+  PartDefinition cp_549f88ca_7cbd_464a_8410_c7bac93627cd=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("c_549f88ca_7cbd_464a_8410_c7bac93627cd",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_549f88ca_7cbd_464a_8410_c7bac93627cd.addOrReplaceChild("box",CubeListBuilder.create().texOffs(0,0).addBox(-4F,0F,-2F,8F,7F,4F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition cp_f6017f46_97d2_4e97_aca4_3510a48c595d=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("c_f6017f46_97d2_4e97_aca4_3510a48c595d",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_f6017f46_97d2_4e97_aca4_3510a48c595d.addOrReplaceChild("box",CubeListBuilder.create().texOffs(24,0).addBox(-3F,-2.5F,-2.5F,6F,3F,5F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_b8e26df9_5a4f_4494_b726_9248b3247eb6=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("g_b8e26df9_5a4f_4494_b726_9248b3247eb6",CubeListBuilder.create(),PartPose.offsetAndRotation(-3.1F,7F,0F,0F,0F,0F));
+  PartDefinition cp_670bf939_b499_4b88_997e_4c74f2fa86a5=part_b8e26df9_5a4f_4494_b726_9248b3247eb6.addOrReplaceChild("c_670bf939_b499_4b88_997e_4c74f2fa86a5",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_670bf939_b499_4b88_997e_4c74f2fa86a5.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-1F,-0.8F,-1F,2F,1.6F,2F,new CubeDeformation(0.05F)),PartPose.ZERO);
+  PartDefinition cp_bd9939d8_9318_4845_8c3e_d81f84ae6107=part_b8e26df9_5a4f_4494_b726_9248b3247eb6.addOrReplaceChild("c_bd9939d8_9318_4845_8c3e_d81f84ae6107",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_bd9939d8_9318_4845_8c3e_d81f84ae6107.addOrReplaceChild("box",CubeListBuilder.create().texOffs(0,12).addBox(-1F,0F,-1F,2F,4F,2F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_26fb6329_fa8e_4374_9438_0d56cb7de1be=part_b8e26df9_5a4f_4494_b726_9248b3247eb6.addOrReplaceChild("g_26fb6329_fa8e_4374_9438_0d56cb7de1be",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,4F,0F,0F,0F,0F));
+  PartDefinition cp_23afef27_1d39_482f_8bdd_c53ecf0076b9=part_26fb6329_fa8e_4374_9438_0d56cb7de1be.addOrReplaceChild("c_23afef27_1d39_482f_8bdd_c53ecf0076b9",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_23afef27_1d39_482f_8bdd_c53ecf0076b9.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-0.9F,-0.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F)),PartPose.ZERO);
+  PartDefinition cp_83861a20_31a5_4e81_b2ae_246344bfab8e=part_26fb6329_fa8e_4374_9438_0d56cb7de1be.addOrReplaceChild("c_83861a20_31a5_4e81_b2ae_246344bfab8e",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_83861a20_31a5_4e81_b2ae_246344bfab8e.addOrReplaceChild("box",CubeListBuilder.create().texOffs(8,12).addBox(-0.95F,0F,-0.95F,1.9F,4F,1.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_f05a5ee9_4569_4fe6_ad2e_d53899b65a87=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("g_f05a5ee9_4569_4fe6_ad2e_d53899b65a87",CubeListBuilder.create(),PartPose.offsetAndRotation(-1.05F,7F,0F,0F,0F,0F));
+  PartDefinition cp_8a01556a_c666_4be5_b3c5_4820e45997fd=part_f05a5ee9_4569_4fe6_ad2e_d53899b65a87.addOrReplaceChild("c_8a01556a_c666_4be5_b3c5_4820e45997fd",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_8a01556a_c666_4be5_b3c5_4820e45997fd.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-1F,-0.8F,-1F,2F,1.6F,2F,new CubeDeformation(0.05F)),PartPose.ZERO);
+  PartDefinition cp_ec325883_9763_4a9f_abab_4aff89e2ccc3=part_f05a5ee9_4569_4fe6_ad2e_d53899b65a87.addOrReplaceChild("c_ec325883_9763_4a9f_abab_4aff89e2ccc3",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_ec325883_9763_4a9f_abab_4aff89e2ccc3.addOrReplaceChild("box",CubeListBuilder.create().texOffs(0,12).addBox(-1F,0F,-1F,2F,4F,2F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_e792605b_5791_4d5a_a718_b75427c8a8c4=part_f05a5ee9_4569_4fe6_ad2e_d53899b65a87.addOrReplaceChild("g_e792605b_5791_4d5a_a718_b75427c8a8c4",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,4F,0F,0F,0F,0F));
+  PartDefinition cp_be40d4ff_223d_4292_854e_1c0f33062adc=part_e792605b_5791_4d5a_a718_b75427c8a8c4.addOrReplaceChild("c_be40d4ff_223d_4292_854e_1c0f33062adc",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_be40d4ff_223d_4292_854e_1c0f33062adc.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-0.9F,-0.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F)),PartPose.ZERO);
+  PartDefinition cp_b92aec27_f76d_419c_a3cc_03c9f30799c2=part_e792605b_5791_4d5a_a718_b75427c8a8c4.addOrReplaceChild("c_b92aec27_f76d_419c_a3cc_03c9f30799c2",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_b92aec27_f76d_419c_a3cc_03c9f30799c2.addOrReplaceChild("box",CubeListBuilder.create().texOffs(8,12).addBox(-0.95F,0F,-0.95F,1.9F,4F,1.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_77f6f9e9_4792_4cc8_845e_d91b665e49b4=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("g_77f6f9e9_4792_4cc8_845e_d91b665e49b4",CubeListBuilder.create(),PartPose.offsetAndRotation(1.05F,7F,0F,0F,0F,0F));
+  PartDefinition cp_3ee8fdd1_21e4_4701_a694_9c22cc87403c=part_77f6f9e9_4792_4cc8_845e_d91b665e49b4.addOrReplaceChild("c_3ee8fdd1_21e4_4701_a694_9c22cc87403c",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_3ee8fdd1_21e4_4701_a694_9c22cc87403c.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-1F,-0.8F,-1F,2F,1.6F,2F,new CubeDeformation(0.05F)),PartPose.ZERO);
+  PartDefinition cp_29fca6e4_a653_478a_90eb_5a98845def14=part_77f6f9e9_4792_4cc8_845e_d91b665e49b4.addOrReplaceChild("c_29fca6e4_a653_478a_90eb_5a98845def14",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_29fca6e4_a653_478a_90eb_5a98845def14.addOrReplaceChild("box",CubeListBuilder.create().texOffs(0,12).addBox(-1F,0F,-1F,2F,4F,2F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_bc20b74e_a17b_4fd0_82c0_57c32abe2752=part_77f6f9e9_4792_4cc8_845e_d91b665e49b4.addOrReplaceChild("g_bc20b74e_a17b_4fd0_82c0_57c32abe2752",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,4F,0F,0F,0F,0F));
+  PartDefinition cp_b08eb78c_378a_463c_817e_8604f5a88415=part_bc20b74e_a17b_4fd0_82c0_57c32abe2752.addOrReplaceChild("c_b08eb78c_378a_463c_817e_8604f5a88415",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_b08eb78c_378a_463c_817e_8604f5a88415.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-0.9F,-0.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F)),PartPose.ZERO);
+  PartDefinition cp_1155f590_540b_4104_8d4a_3abcd7052029=part_bc20b74e_a17b_4fd0_82c0_57c32abe2752.addOrReplaceChild("c_1155f590_540b_4104_8d4a_3abcd7052029",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_1155f590_540b_4104_8d4a_3abcd7052029.addOrReplaceChild("box",CubeListBuilder.create().texOffs(8,12).addBox(-0.95F,0F,-0.95F,1.9F,4F,1.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_9294e8a1_af11_4044_ac28_8e06a3b1cca3=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("g_9294e8a1_af11_4044_ac28_8e06a3b1cca3",CubeListBuilder.create(),PartPose.offsetAndRotation(3.1F,7F,0F,0F,0F,0F));
+  PartDefinition cp_c93afeca_517f_463c_b51e_7da739fdf2f6=part_9294e8a1_af11_4044_ac28_8e06a3b1cca3.addOrReplaceChild("c_c93afeca_517f_463c_b51e_7da739fdf2f6",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_c93afeca_517f_463c_b51e_7da739fdf2f6.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-1F,-0.8F,-1F,2F,1.6F,2F,new CubeDeformation(0.05F)),PartPose.ZERO);
+  PartDefinition cp_4a481d62_f63d_4625_b4bc_bdf39a787a0c=part_9294e8a1_af11_4044_ac28_8e06a3b1cca3.addOrReplaceChild("c_4a481d62_f63d_4625_b4bc_bdf39a787a0c",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_4a481d62_f63d_4625_b4bc_bdf39a787a0c.addOrReplaceChild("box",CubeListBuilder.create().texOffs(0,12).addBox(-1F,0F,-1F,2F,4F,2F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_0ca806c8_883b_49f9_9b6e_33ba60365c54=part_9294e8a1_af11_4044_ac28_8e06a3b1cca3.addOrReplaceChild("g_0ca806c8_883b_49f9_9b6e_33ba60365c54",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,4F,0F,0F,0F,0F));
+  PartDefinition cp_e9bfd53f_b411_41de_9eb4_a930f0f2228d=part_0ca806c8_883b_49f9_9b6e_33ba60365c54.addOrReplaceChild("c_e9bfd53f_b411_41de_9eb4_a930f0f2228d",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_e9bfd53f_b411_41de_9eb4_a930f0f2228d.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-0.9F,-0.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F)),PartPose.ZERO);
+  PartDefinition cp_ef5fc883_03a0_4502_a325_eedc8138baa6=part_0ca806c8_883b_49f9_9b6e_33ba60365c54.addOrReplaceChild("c_ef5fc883_03a0_4502_a325_eedc8138baa6",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_ef5fc883_03a0_4502_a325_eedc8138baa6.addOrReplaceChild("box",CubeListBuilder.create().texOffs(8,12).addBox(-0.95F,0F,-0.95F,1.9F,4F,1.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_e69b85ae_49f3_455f_b4e6_598f55296726=part_396b4d96_d588_44f0_b574_299ed2a67bb3.addOrReplaceChild("g_e69b85ae_49f3_455f_b4e6_598f55296726",CubeListBuilder.create(),PartPose.offsetAndRotation(-4F,4F,-1F,0F,0F,0F));
+  PartDefinition cp_af6f6253_e4be_475a_8d3f_8a21315b7edd=part_e69b85ae_49f3_455f_b4e6_598f55296726.addOrReplaceChild("c_af6f6253_e4be_475a_8d3f_8a21315b7edd",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_af6f6253_e4be_475a_8d3f_8a21315b7edd.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-1F,-0.8F,-1F,1.8F,1.8F,1.8F,new CubeDeformation(0.05F)),PartPose.ZERO);
+  PartDefinition cp_393c1691_270e_41e3_a97f_c2efa3f11d8a=part_e69b85ae_49f3_455f_b4e6_598f55296726.addOrReplaceChild("c_393c1691_270e_41e3_a97f_c2efa3f11d8a",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_393c1691_270e_41e3_a97f_c2efa3f11d8a.addOrReplaceChild("box",CubeListBuilder.create().texOffs(16,12).addBox(-1F,0F,-1F,2F,3F,2F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_e7798275_8370_465f_9f9c_9ed141431b2d=part_e69b85ae_49f3_455f_b4e6_598f55296726.addOrReplaceChild("g_e7798275_8370_465f_9f9c_9ed141431b2d",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,3F,0F,0F,0F,0F));
+  PartDefinition cp_bf52702d_1301_44f0_bf04_0d25c08f0e3e=part_e7798275_8370_465f_9f9c_9ed141431b2d.addOrReplaceChild("c_bf52702d_1301_44f0_bf04_0d25c08f0e3e",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_bf52702d_1301_44f0_bf04_0d25c08f0e3e.addOrReplaceChild("box",CubeListBuilder.create().texOffs(32,12).addBox(-0.9F,-0.8F,-0.9F,1.8F,1.6F,1.8F,new CubeDeformation(0.02F)),PartPose.ZERO);
+  PartDefinition cp_3665843e_9956_4ab3_9d2c_876237063a3c=part_e7798275_8370_465f_9f9c_9ed141431b2d.addOrReplaceChild("c_3665843e_9956_4ab3_9d2c_876237063a3c",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,0F,0F,0F,0F,0F));
+  cp_3665843e_9956_4ab3_9d2c_876237063a3c.addOrReplaceChild("box",CubeListBuilder.create().texOffs(24,12).addBox(-0.9F,0F,-0.9F,1.8F,3F,1.8F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition part_7773b96d_daaf_4705_a216_3b29ef149839=part_fb235e55_3ac8_450b_91ed_fc7b4c1b7b05.addOrReplaceChild("g_7773b96d_daaf_4705_a216_3b29ef149839",CubeListBuilder.create(),PartPose.offsetAndRotation(0F,-16F,0F,0F,0F,0F));
+  PartDefinition cp_1b2f1716_5fff_44f2_a05a_54ecc913b230=part_7773b96d_daaf_4705_a216_3b29ef149839.addOrReplaceChild("c_1b2f1716_5fff_44f2_a05a_54ecc913b230",CubeListBuilder.create(),PartPose.offsetAndRotation(-2.2F,-2F,0F,0F,0F,0F));
+  cp_1b2f1716_5fff_44f2_a05a_54ecc913b230.addOrReplaceChild("box",CubeListBuilder.create().texOffs(56,0).addBox(-0.45F,-44F,-0.45F,0.9F,44F,0.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition cp_17833204_a12d_445b_a9ef_ac3a391fee21=part_7773b96d_daaf_4705_a216_3b29ef149839.addOrReplaceChild("c_17833204_a12d_445b_a9ef_ac3a391fee21",CubeListBuilder.create(),PartPose.offsetAndRotation(2.2F,-2F,0F,0F,0F,0F));
+  cp_17833204_a12d_445b_a9ef_ac3a391fee21.addOrReplaceChild("box",CubeListBuilder.create().texOffs(56,0).addBox(-0.45F,-44F,-0.45F,0.9F,44F,0.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition cp_de077b53_b496_47a9_88f6_99dad6dc7c5e=part_7773b96d_daaf_4705_a216_3b29ef149839.addOrReplaceChild("c_de077b53_b496_47a9_88f6_99dad6dc7c5e",CubeListBuilder.create(),PartPose.offsetAndRotation(-3.1F,6.8F,1.5F,0F,0F,0F));
+  cp_de077b53_b496_47a9_88f6_99dad6dc7c5e.addOrReplaceChild("box",CubeListBuilder.create().texOffs(56,0).addBox(-0.45F,-44F,-0.45F,0.9F,44F,0.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition cp_339493b9_0119_4288_acda_df55cb1785b6=part_7773b96d_daaf_4705_a216_3b29ef149839.addOrReplaceChild("c_339493b9_0119_4288_acda_df55cb1785b6",CubeListBuilder.create(),PartPose.offsetAndRotation(3.1F,6.8F,1.5F,0F,0F,0F));
+  cp_339493b9_0119_4288_acda_df55cb1785b6.addOrReplaceChild("box",CubeListBuilder.create().texOffs(56,0).addBox(-0.45F,-44F,-0.45F,0.9F,44F,0.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  PartDefinition cp_7648dee3_dcd0_4e1a_a179_1b9aeec8cb13=part_7773b96d_daaf_4705_a216_3b29ef149839.addOrReplaceChild("c_7648dee3_dcd0_4e1a_a179_1b9aeec8cb13",CubeListBuilder.create(),PartPose.offsetAndRotation(-4F,3.8F,-1F,0F,0F,0F));
+  cp_7648dee3_dcd0_4e1a_a179_1b9aeec8cb13.addOrReplaceChild("box",CubeListBuilder.create().texOffs(56,0).addBox(-0.45F,-44F,-0.45F,0.9F,44F,0.9F,new CubeDeformation(0F)),PartPose.ZERO);
+  return LayerDefinition.create(mesh,64,64).bakeRoot();}
+ static{add(SNATCH,"undefined","position",0F,0F,22F,0F);
+add(SNATCH,"undefined","position",0.24F,0F,-0.5F,0F);
+add(SNATCH,"undefined","position",0.32F,0F,0F,0F);
+add(SNATCH,"undefined","position",0.58F,0F,0F,0F);
+add(SNATCH,"undefined","position",0.68F,0F,3F,0F);
+add(SNATCH,"undefined","position",0.95F,0F,30F,0F);
+add(SNATCH,"undefined","position",1.15F,0F,30F,0F);
+add(SNATCH,"undefined","rotation",0F,-18F,0F,0F);
+add(SNATCH,"undefined","position",0F,0F,0F,0F);
+add(SNATCH,"undefined","rotation",0.24F,-8F,0F,0F);
+add(SNATCH,"undefined","rotation",0.42F,4F,0F,0F);
+add(SNATCH,"undefined","rotation",0.58F,4F,0F,0F);
+add(SNATCH,"undefined","rotation",0.95F,-10F,0F,0F);
+add(SNATCH,"undefined","position",0F,0F,0F,0F);
+add(SNATCH,"undefined","position",0.24F,0F,0F,0F);
+add(SNATCH,"undefined","position",0.42F,0F,0F,0F);
+add(SNATCH,"undefined","position",0.95F,0F,0F,0F);
+add(SNATCH,"undefined","rotation",0F,-38F,0F,-16F);
+add(SNATCH,"undefined","rotation",0.24F,-42F,0F,-16F);
+add(SNATCH,"undefined","rotation",0.4F,48F,0F,10F);
+add(SNATCH,"undefined","rotation",0.58F,52F,0F,10F);
+add(SNATCH,"undefined","rotation",0.95F,52F,0F,10F);
+add(SNATCH,"undefined","rotation",0F,-25F,0F,0F);
+add(SNATCH,"undefined","rotation",0.24F,-30F,0F,0F);
+add(SNATCH,"undefined","rotation",0.42F,68F,0F,0F);
+add(SNATCH,"undefined","rotation",0.58F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0.95F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0F,-38F,0F,-5F);
+add(SNATCH,"undefined","rotation",0.24F,-42F,0F,-5F);
+add(SNATCH,"undefined","rotation",0.4F,48F,0F,3F);
+add(SNATCH,"undefined","rotation",0.58F,52F,0F,3F);
+add(SNATCH,"undefined","rotation",0.95F,52F,0F,3F);
+add(SNATCH,"undefined","rotation",0F,-25F,0F,0F);
+add(SNATCH,"undefined","rotation",0.24F,-30F,0F,0F);
+add(SNATCH,"undefined","rotation",0.42F,68F,0F,0F);
+add(SNATCH,"undefined","rotation",0.58F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0.95F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0F,-38F,0F,5F);
+add(SNATCH,"undefined","rotation",0.24F,-42F,0F,5F);
+add(SNATCH,"undefined","rotation",0.4F,48F,0F,-3F);
+add(SNATCH,"undefined","rotation",0.58F,52F,0F,-3F);
+add(SNATCH,"undefined","rotation",0.95F,52F,0F,-3F);
+add(SNATCH,"undefined","rotation",0F,-25F,0F,0F);
+add(SNATCH,"undefined","rotation",0.24F,-30F,0F,0F);
+add(SNATCH,"undefined","rotation",0.42F,68F,0F,0F);
+add(SNATCH,"undefined","rotation",0.58F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0.95F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0F,-38F,0F,16F);
+add(SNATCH,"undefined","rotation",0.24F,-42F,0F,16F);
+add(SNATCH,"undefined","rotation",0.4F,48F,0F,-10F);
+add(SNATCH,"undefined","rotation",0.58F,52F,0F,-10F);
+add(SNATCH,"undefined","rotation",0.95F,52F,0F,-10F);
+add(SNATCH,"undefined","rotation",0F,-25F,0F,0F);
+add(SNATCH,"undefined","rotation",0.24F,-30F,0F,0F);
+add(SNATCH,"undefined","rotation",0.42F,68F,0F,0F);
+add(SNATCH,"undefined","rotation",0.58F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0.95F,72F,0F,0F);
+add(SNATCH,"undefined","rotation",0F,15F,0F,-35F);
+add(SNATCH,"undefined","rotation",0.24F,15F,0F,-40F);
+add(SNATCH,"undefined","rotation",0.4F,32F,0F,45F);
+add(SNATCH,"undefined","rotation",0.58F,35F,0F,50F);
+add(SNATCH,"undefined","rotation",0.95F,35F,0F,50F);
+add(SNATCH,"undefined","rotation",0F,0F,0F,-20F);
+add(SNATCH,"undefined","rotation",0.24F,0F,0F,-25F);
+add(SNATCH,"undefined","rotation",0.42F,0F,0F,55F);
+add(SNATCH,"undefined","rotation",0.58F,0F,0F,60F);
+add(SNATCH,"undefined","rotation",0.95F,0F,0F,60F);}
+ private static void add(Map<String,Map<String,Keyframe[]>> a,String bone,String channel,float t,float x,float y,float z){Map<String,Keyframe[]> c=a.computeIfAbsent(bone,k->new HashMap<>());Keyframe[] old=c.getOrDefault(channel,new Keyframe[0]),next=java.util.Arrays.copyOf(old,old.length+1);next[old.length]=new Keyframe(t,x,y,z);java.util.Arrays.sort(next,java.util.Comparator.comparingDouble(Keyframe::time));c.put(channel,next);}
+ private void reset(){for(var e:parts.entrySet()){ModelPart p=e.getValue();Pose b=base.get(e.getKey());p.x=b.x;p.y=b.y;p.z=b.z;p.xRot=b.rx;p.yRot=b.ry;p.zRot=b.rz;}}
+ private void apply(float time){for(var e:SNATCH.entrySet()){ModelPart p=parts.get(e.getKey());Pose b=base.get(e.getKey());if(p==null||b==null)continue;Keyframe[] pos=e.getValue().get("position");if(pos!=null){Keyframe v=sample(pos,time);p.x=b.x+v.x;p.y=b.y-v.y;p.z=b.z+v.z;}Keyframe[] rot=e.getValue().get("rotation");if(rot!=null){Keyframe v=sample(rot,time);p.xRot=b.rx-(float)Math.toRadians(v.x);p.yRot=b.ry+(float)Math.toRadians(v.y);p.zRot=b.rz-(float)Math.toRadians(v.z);}Keyframe[] sc=e.getValue().get("scale");if(sc!=null){Keyframe v=sample(sc,time);p.xScale=v.x;p.yScale=v.y;p.zScale=v.z;}}}
+ private static Keyframe sample(Keyframe[] a,float t){if(t<=a[0].time)return a[0];if(t>=a[a.length-1].time)return a[a.length-1];for(int i=0;i<a.length-1;i++){Keyframe x=a[i],y=a[i+1];if(t>=x.time&&t<=y.time){float f=(t-x.time)/(y.time-x.time);return new Keyframe(t,x.x+(y.x-x.x)*f,x.y+(y.y-x.y)*f,x.z+(y.z-x.z)*f);}}return a[a.length-1];}
+ @Override public void setupAnim(EndermanRenderState state){super.setupAnim(state);reset();apply(Math.min(1.15F,state.ageInTicks/20.0F));}
+ private record Pose(float x,float y,float z,float rx,float ry,float rz){}private record Keyframe(float time,float x,float y,float z){}
 }
