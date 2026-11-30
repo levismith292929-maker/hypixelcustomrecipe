@@ -1,24 +1,100 @@
 package dev.hypixelcustomrecipe;
 
-import net.minecraft.server.level.ServerLevel;
+import com.mojang.serialization.Codec;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Scales ordinary hostile mob health to the average progression of players
- * online when the mob spawns. The multiplier is applied once per mob.
+ * World-wide enemy progression. Player damage is sampled every ten seconds,
+ * persisted in the Overworld, and deliberately decays at only 1/25 of its
+ * increase rate. Mob health is fixed when each mob first spawns.
  */
 public final class EnemyHealthScaling {
-    private static final double MAX_MULTIPLIER = 12.0D;
+    private static final int REFRESH_TICKS = 200;
+    private static final double TWIN_THRESHOLD = 750.0D;
+    private static volatile double cachedWorldDamage;
+    private static boolean initialized;
 
     private EnemyHealthScaling() {}
+
+    public static void initialize() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % REFRESH_TICKS == 0) refreshWorldDamage(server);
+        });
+    }
+
+    private static void refreshWorldDamage(MinecraftServer server) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        if (players.isEmpty()) return;
+        double total = 0.0D;
+        for (ServerPlayer player : players) total += effectiveDamage(player);
+        double measuredAverage = total / players.size();
+
+        WorldProgression data = WorldProgression.get(server.overworld());
+        if (!data.initialized) {
+            data.progression = measuredAverage;
+            data.lastMeasured = measuredAverage;
+            data.initialized = true;
+            data.setDirty();
+        } else {
+            double change = measuredAverage - data.lastMeasured;
+            if (change > 0.0D) data.progression += change;
+            else if (change < 0.0D) data.progression += change / 25.0D;
+            data.progression = Math.max(0.0D, data.progression);
+            data.lastMeasured = measuredAverage;
+            data.setDirty();
+        }
+        cachedWorldDamage = data.progression;
+        initialized = true;
+    }
+
+    /** Uses the same full stat snapshot as combat, including armor, accessories,
+     * gemstones, player/category levels, pets and active buffs. */
+    private static double effectiveDamage(ServerPlayer player) {
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        SkyblockStats stats = VengenceHandler.applyActiveBuff(player, state.stats());
+
+        double melee = stats.calculateWeaponDamage(false)
+                * state.activePet().damageMultiplier()
+                * AccessoryBag.damageBonusMultiplier(player);
+        int critChance = Math.max(0, Math.min(100, stats.critChance()));
+        melee *= 1.0D + (critChance / 100.0D) * (stats.criticalMultiplier() - 1.0D);
+
+        double ability = SkyblockAbilityHandler.estimateAbilityDamage(player, 200.0D);
+        return Math.max(0.0D, Math.max(melee, ability));
+    }
+
+    public static double getWorldAverageDamage(ServerLevel level) {
+        if (!initialized) {
+            WorldProgression data = WorldProgression.get(level.getServer().overworld());
+            cachedWorldDamage = data.progression;
+            initialized = true;
+        }
+        return cachedWorldDamage;
+    }
+
+    public static boolean twinsUnlocked(ServerLevel level) {
+        return getWorldAverageDamage(level) >= TWIN_THRESHOLD;
+    }
 
     public static void applyOnFirstTick(LivingEntity entity) {
         if (!(entity.level() instanceof ServerLevel level)
@@ -26,20 +102,70 @@ public final class EnemyHealthScaling {
                 || mob.getType().getCategory() != MobCategory.MONSTER
                 || isExcluded(entity)) return;
 
+        double damage = getWorldAverageDamage(level);
+        if (damage <= 0.0D) return;
+
         AttributeInstance maxHealth = entity.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth == null) return;
-        double multiplier = averagePlayerMultiplier(level);
-        if (multiplier <= 1.001D) return;
-
         double originalMaximum = maxHealth.getBaseValue();
         if (originalMaximum <= 0.0D) return;
-        double newMaximum = Math.min(2048.0D, originalMaximum * multiplier);
-        maxHealth.setBaseValue(newMaximum);
-        // Newly spawned vanilla mobs are at full health. Preserve their
-        // current-health percentage if a mod spawned one partially damaged.
+
+        double targetHealth = desiredHealth(entity, originalMaximum, damage, level);
+        if (targetHealth <= originalMaximum) return;
+
+        maxHealth.setBaseValue(Math.min(1.0E9D, targetHealth));
         float current = entity.getHealth();
-        float scaledCurrent = (float) (current * (newMaximum / originalMaximum));
-        entity.setHealth(Math.min((float) newMaximum, scaledCurrent));
+        double scaledCurrent = current * (targetHealth / originalMaximum);
+        entity.setHealth((float) Math.min(targetHealth, scaledCurrent));
+    }
+
+    private static double desiredHealth(LivingEntity entity, double baseHealth,
+                                        double damage, ServerLevel level) {
+        if (entity instanceof Warden) return Math.max(baseHealth, damage * 10.0D);
+        if (entity instanceof WitherBoss) return Math.max(baseHealth, damage * 15.0D);
+        if (entity instanceof EnderDragon) return Math.max(baseHealth, damage * 25.0D);
+
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
+        if (isCommonMob(id)) {
+            // Around 35 damage, ordinary mobs land near 40 HP (usually 1-2 hits).
+            double hits = 1.15D + Math.max(0.0D, damage - 250.0D) / 500.0D;
+            return Math.max(baseHealth, damage * hits);
+        }
+
+        if (level.dimension().equals(Level.NETHER)) {
+            // Nether enemies become increasingly durable once players reach
+            // the hundreds of damage, rather than remaining common-mob fodder.
+            double hits = 2.0D + Math.max(0.0D, damage - 100.0D) / 100.0D;
+            return Math.max(baseHealth, damage * hits);
+        }
+
+        if (isToughMob(id)) {
+            double hits = 2.0D + Math.max(0.0D, damage - 50.0D) / 100.0D;
+            return Math.max(baseHealth, damage * hits);
+        }
+
+        // Other hostile families scale between ordinary and elite mobs.
+        double hits = 1.5D + Math.max(0.0D, damage - 100.0D) / 200.0D;
+        return Math.max(baseHealth, damage * hits);
+    }
+
+    private static boolean isCommonMob(String id) {
+        return switch (id) {
+            case "zombie", "skeleton", "spider", "creeper", "stray", "husk",
+                    "drowned", "cave_spider", "silverfish", "endermite",
+                    "witch", "pillager", "phantom" -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean isToughMob(String id) {
+        return switch (id) {
+            case "ravager", "vex", "evoker", "vindicator", "illusioner",
+                    "shulker", "elder_guardian", "guardian", "piglin_brute",
+                    "hoglin", "zoglin", "wither_skeleton", "blaze",
+                    "ghast", "magma_cube", "breeze", "bogged" -> true;
+            default -> false;
+        };
     }
 
     private static boolean isExcluded(LivingEntity entity) {
@@ -50,60 +176,37 @@ public final class EnemyHealthScaling {
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSpider
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager
-                || entity instanceof net.minecraft.world.entity.boss.wither.WitherBoss
-                || entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
-                || entity instanceof net.minecraft.world.entity.monster.warden.Warden) return true;
-        String id = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
-                .getKey(entity.getType()).getPath();
-        return id.startsWith("voidridden_") || id.equals("maxor") || id.equals("storm")
+                || entity instanceof WitherBoss || entity instanceof EnderDragon
+                || entity instanceof Warden) return true;
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
+        return id.startsWith("voidridden_") || id.startsWith("twin_")
+                || id.equals("maxor") || id.equals("storm")
                 || id.equals("goldor") || id.equals("necron");
     }
 
-    private static int armorSlotIndex(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return -1;
-        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (path.endsWith("_helmet")) return 0;
-        if (path.endsWith("_chestplate")) return 1;
-        if (path.endsWith("_leggings")) return 2;
-        if (path.endsWith("_boots")) return 3;
-        return -1;
-    }
+    private static final class WorldProgression extends SavedData {
+        private static final Codec<WorldProgression> CODEC = Codec.DOUBLE.listOf().xmap(
+                values -> new WorldProgression(
+                        values.size() > 0 ? values.get(0) : 0.0D,
+                        values.size() > 1 ? values.get(1) : 0.0D,
+                        values.size() > 2 && values.get(2) > 0.0D),
+                data -> List.of(data.progression, data.lastMeasured, data.initialized ? 1.0D : 0.0D));
+        private static final SavedDataType<WorldProgression> TYPE = new SavedDataType<>(
+                Identifier.fromNamespaceAndPath(HypixelCustomRecipe.MOD_ID, "enemy_world_progression"),
+                WorldProgression::new, CODEC, null);
 
-    private static double averagePlayerMultiplier(ServerLevel level) {
-        var players = level.getServer().getPlayerList().getPlayers();
-        if (players.isEmpty()) return 1.0D;
-        double total = 0.0D;
-        int count = 0;
-        for (ServerPlayer player : players) {
-            int[] bestArmorPieces = new int[4]; // helmet, chestplate, leggings, boots
-            int bestWeapon = 0;
-            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-                ItemStack stack = player.getInventory().getItem(slot);
-                int armorSlot = armorSlotIndex(stack);
-                if (armorSlot >= 0) {
-                    bestArmorPieces[armorSlot] = Math.max(bestArmorPieces[armorSlot],
-                            ModArmorItems.getProgressionArmorScore(stack));
-                }
-                VanillaWeaponStats.WeaponStats weapon = VanillaWeaponStats.get(stack);
-                bestWeapon = Math.max(bestWeapon, weapon.damage()
-                        + weapon.strength() * 2 + weapon.critDamage() / 2);
-            }
-            EquipmentSlot[] armorSlots = {
-                    EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
-            };
-            for (int i = 0; i < armorSlots.length; i++) {
-                bestArmorPieces[i] = Math.max(bestArmorPieces[i],
-                        ModArmorItems.getProgressionArmorScore(player.getItemBySlot(armorSlots[i])));
-            }
-            int bestArmor = bestArmorPieces[0] + bestArmorPieces[1]
-                    + bestArmorPieces[2] + bestArmorPieces[3];
-            bestWeapon = Math.max(bestWeapon, VanillaWeaponStats.get(player.getOffhandItem()).damage()
-                    + VanillaWeaponStats.get(player.getOffhandItem()).strength() * 2);
-            double playerMultiplier = 1.0D + SkyblockPlayerState.get(player).level() * 0.015D
-                    + bestWeapon / 700.0D + bestArmor / 4000.0D;
-            total += Math.min(MAX_MULTIPLIER, Math.max(1.0D, playerMultiplier));
-            count++;
+        private double progression;
+        private double lastMeasured;
+        private boolean initialized;
+
+        private WorldProgression() {}
+        private WorldProgression(double progression, double lastMeasured, boolean initialized) {
+            this.progression = Math.max(0.0D, progression);
+            this.lastMeasured = Math.max(0.0D, lastMeasured);
+            this.initialized = initialized;
         }
-        return Math.min(MAX_MULTIPLIER, Math.max(1.0D, total / Math.max(1, count)));
+        private static WorldProgression get(ServerLevel overworld) {
+            return overworld.getDataStorage().computeIfAbsent(TYPE);
+        }
     }
 }
