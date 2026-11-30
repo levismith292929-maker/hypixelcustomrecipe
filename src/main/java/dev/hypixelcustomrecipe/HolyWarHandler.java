@@ -139,6 +139,20 @@ public final class HolyWarHandler {
             ServerLevel level = entry.getKey();
             WarState state = entry.getValue();
             state.enemies.removeIf(id -> level.getEntity(id) == null || !level.getEntity(id).isAlive());
+            // Crusaders periodically hurl an iron sword at their current player target.
+            for (UUID enemyId : state.enemies) {
+                Entity found = level.getEntity(enemyId);
+                if (!(found instanceof Zombie crusader) || crusader.tickCount % 100 != 0
+                        || !(crusader.getTarget() instanceof ServerPlayer victim)
+                        || !victim.isAlive() || crusader.distanceToSqr(victim) > 24.0D * 24.0D) continue;
+                double maxHealth = SkyblockPlayerState.get(victim).maximumHealth();
+                victim.hurtServer(level, level.damageSources().mobAttack(crusader),
+                        (float) (maxHealth * 0.10D));
+                victim.displayClientMessage(Component.literal("A Holy Crusader hurled an iron sword at you!")
+                        .withStyle(ChatFormatting.RED), true);
+                level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THROW,
+                        SoundSource.HOSTILE, 0.45F, 1.35F);
+            }
             if (state.enemies.isEmpty()) {
                 if (state.wave >= 4) {
                     state.bar.removeAllPlayers();
