@@ -228,10 +228,11 @@ public final class PuppetEncounter {
         attackCooldown = 180 + level.getRandom().nextInt(101);
         switch (attack) {
             case 0 -> {
-                attackTicks = 23;
+                // 40-tick warning, followed by the 23-tick snatch animation.
+                attackTicks = 63;
                 spawnMarker(block("purple_stained_glass"), puppet.position().add(0.0D, 1.0D, 0.0D), 2.2F);
                 snatchDisplay = LAST_MARKER;
-                broadcast("THE PUPPET REACHES FOR A PLAYER!");
+                warnPlayers("YOINK! THE PUPPET IS ABOUT TO SNATCH SOMEONE!");
             }
             case 1 -> {
                 attackTicks = 70;
@@ -250,11 +251,12 @@ public final class PuppetEncounter {
                 broadcast("A BEAM OF LIGHT IS SWEEPING THE ARENA!");
             }
             default -> {
-                attackTicks = 120;
+                // Give players two full seconds to react before the TNT carpet begins.
+                attackTicks = 160;
                 puppet.setNoGravity(true);
                 spawnMarker(block("purple_stained_glass"), puppet.position(), 2.2F);
                 snatchDisplay = LAST_MARKER;
-                broadcast("THE PUPPET RISES! FOLLOW THE HAND — TNT IS COMING!");
+                warnPlayers("BOMBS AWAY! THE PUPPET IS PREPARING A TNT CARPET!");
             }
         }
     }
@@ -293,6 +295,8 @@ public final class PuppetEncounter {
 
     /** The hand sweeps in, catches one target, and banishes them until this boss dies. */
     private static void tickSnatch() {
+        // The opening 40 ticks are a warning window; the hand moves only afterward.
+        if (attackTicks > 23) return;
         if (snatchDisplay != null && snatchDisplay.isAlive()) {
             double t = 1.0D - attackTicks / 23.0D;
             snatchDisplay.setPos(puppet.getX() + Math.sin(t * Math.PI) * 2.0D,
@@ -353,8 +357,16 @@ public final class PuppetEncounter {
                         || BANISHED.contains(player.getUUID()) || !player.isAlive()) continue;
                 double distance = Math.hypot(player.getX() - (center.getX() + 0.5D),
                         player.getZ() - (center.getZ() + 0.5D));
-                if (Math.abs(distance - slamWaveRadius) > 0.65D) continue;
-                if (player.getY() > center.getY() + 1.75D) continue;
+                // Compare the player's feet to the local floor, not to the boss center.
+                int floorX = net.minecraft.util.Mth.floor(player.getX());
+                int floorZ = net.minecraft.util.Mth.floor(player.getZ());
+                double floorY = level.getHeight(
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        floorX, floorZ);
+                double playerFeet = player.getBoundingBox().minY;
+                if (playerFeet > floorY + 0.85D) continue;
+                // Include the player's horizontal width so collision matches the visible ring.
+                if (Math.abs(distance - slamWaveRadius) > 0.85D) continue;
                 if (!SLAM_HIT_PLAYERS.add(player.getUUID())) continue;
                 SkyblockPlayerState state = SkyblockPlayerState.get(player);
                 state.addPuppetSlamStack();
@@ -398,6 +410,8 @@ public final class PuppetEncounter {
 
     /** The boss rises and circles the arena, laying harmless-to-terrain TNT markers. */
     private static void tickTntCarpet() {
+        // No TNT markers are created during the 40-tick warning window.
+        if (attackTicks > 120) return;
         int elapsed = 120 - attackTicks;
         double angle = -elapsed * (Math.PI * 2.0D / 120.0D);
         double radius = 13.0D;
@@ -468,6 +482,18 @@ public final class PuppetEncounter {
             ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
             if (player != null && !BANISHED.contains(id))
                 player.sendSystemMessage(Component.literal(message).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+    }
+
+    /** Prominent actionbar warning shown only to active participants. */
+    private static void warnPlayers(String message) {
+        Component warning = Component.literal(message)
+                .withStyle(style -> style.withColor(ChatFormatting.GOLD).withBold(true));
+        for (UUID id : PARTICIPANTS) {
+            ServerPlayer player = level.getServer().getPlayerList().getPlayer(id);
+            if (player != null && !BANISHED.contains(id)) {
+                player.displayClientMessage(warning, true);
+            }
         }
     }
 
