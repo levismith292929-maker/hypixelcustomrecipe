@@ -437,7 +437,7 @@ public final class PuppetEncounter {
         if (elapsed % 7 == 0) {
             // The danger zone is exactly 7x7 blocks, matching the 3.5-block damage radius.
             // A bright floor overlay makes the landing area readable against the arena carpet.
-            Display.BlockDisplay dangerZone = createDisplay(Blocks.ORANGE_STAINED_GLASS,
+            Display.BlockDisplay dangerZone = createDisplay(Blocks.RED_STAINED_GLASS,
                     new Vec3(x - 3.5D, center.getY() + 0.025D, z - 3.5D),
                     new Vector3f(7.0F, 0.10F, 7.0F), new Quaternionf());
             Display.BlockDisplay tnt = createDisplay(Blocks.TNT,
