@@ -28,6 +28,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         GemstoneOreMiningHandler.initialize();
         MiningExperienceHandler.initialize();
         IronAlloyDropHandler.initialize();
+        HolyWarHandler.initialize();
         ModArmorItems.initialize();
         ModCreativeTab.initialize();
         RecipeUnlocker.initialize();
