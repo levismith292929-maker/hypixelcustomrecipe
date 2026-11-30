@@ -132,7 +132,7 @@ public final class HolyWarHandler {
         }
         WarState state = new WarState(player);
         ACTIVE.put(level, state);
-        player.displayClientMessage(Component.literal("The Holy War has begun!").withStyle(ChatFormatting.GOLD), false);
+        player.sendSystemMessage(Component.literal("The Holy War has begun!").withStyle(ChatFormatting.GOLD), false);
         level.playSound(null, player.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 1.0F, 1.0F);
         spawnWave(level, state, 1);
     }
@@ -153,7 +153,7 @@ public final class HolyWarHandler {
                 double maxHealth = SkyblockPlayerState.get(victim).maximumHealth();
                 victim.hurtServer(level, level.damageSources().mobAttack(crusader),
                         (float) (maxHealth * 0.10D));
-                victim.displayClientMessage(Component.literal("A Holy Crusader hurled an iron sword at you!")
+                victim.sendSystemMessage(Component.literal("A Holy Crusader hurled an iron sword at you!")
                         .withStyle(ChatFormatting.RED), true);
                 level.playSound(null, victim.blockPosition(), SoundEvents.TRIDENT_THROW.value(),
                         SoundSource.HOSTILE, 0.45F, 1.35F);
