@@ -101,9 +101,11 @@ public final class HolyWarHandler {
         ServerTickEvents.END_SERVER_TICK.register(HolyWarHandler::tick);
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             UUID id = entity.getUUID();
-            if (CRUSADERS.remove(id) || TRIBUTES.remove(id)) {
+            boolean crusader = CRUSADERS.remove(id);
+            boolean tribute = TRIBUTES.remove(id);
+            if (crusader || tribute) {
                 for (WarState state : ACTIVE.values()) state.enemies.remove(id);
-                if (entity instanceof Zombie && entity.level() instanceof ServerLevel level
+                if (crusader && entity.level() instanceof ServerLevel level
                         && level.getRandom().nextFloat() < 0.10F) {
                     level.addFreshEntity(new ItemEntity(level, entity.getX(), entity.getY() + 0.4,
                             entity.getZ(), new ItemStack(HOLY_ALLOY)));
