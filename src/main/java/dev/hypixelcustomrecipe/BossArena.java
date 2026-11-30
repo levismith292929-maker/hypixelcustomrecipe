@@ -15,6 +15,7 @@ import java.util.Map;
 public final class BossArena {
     private static final int HALF_SIZE = 50;
     private static final int WALL_HEIGHT = 12;
+    private static final int ROOF_OFFSET = WALL_HEIGHT + 1;
 
     private static ServerLevel level;
     private static BlockPos center;
@@ -98,6 +99,15 @@ public final class BossArena {
                         }
                     }
                 }
+            }
+        }
+        // A barrier ceiling seals every shared Wither Trial arena against elytra escapes.
+        for (int x = minX; x <= maxX; x++) {
+            for (int z = minZ; z <= maxZ; z++) {
+                BlockPos roof = new BlockPos(x, center.getY() + ROOF_OFFSET, z);
+                BlockPos immutable = roof.immutable();
+                ORIGINAL_BLOCKS.putIfAbsent(immutable, level.getBlockState(immutable));
+                level.setBlock(immutable, Blocks.BARRIER.defaultBlockState(), 3);
             }
         }
     }
