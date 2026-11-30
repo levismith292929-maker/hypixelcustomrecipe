@@ -293,20 +293,42 @@ public final class PuppetEncounter {
         }
     }
 
-    /** The hand sweeps in, catches one target, and banishes them until this boss dies. */
+    /** The hand sweeps through a real dodgeable grab area; only players it touches are snatched. */
     private static void tickSnatch() {
         // The opening 40 ticks are a warning window; the hand moves only afterward.
         if (attackTicks > 23) return;
+
+        double t = 1.0D - attackTicks / 23.0D;
+        double handX = puppet.getX() + Math.sin(t * Math.PI) * 2.0D;
+        double handY = puppet.getY() + 1.0D + t * 1.5D;
+        double handZ = puppet.getZ() + Math.cos(t * Math.PI) * 2.0D;
         if (snatchDisplay != null && snatchDisplay.isAlive()) {
-            double t = 1.0D - attackTicks / 23.0D;
-            snatchDisplay.setPos(puppet.getX() + Math.sin(t * Math.PI) * 2.0D,
-                    puppet.getY() + 1.0D + t * 1.5D, puppet.getZ() + Math.cos(t * Math.PI) * 2.0D);
+            snatchDisplay.setPos(handX, handY, handZ);
         }
+
+        // Check the moving hand every tick, rather than automatically choosing the nearest player.
+        // Moving clear of this small area avoids the grab entirely.
+        for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class,
+                new net.minecraft.world.phys.AABB(handX - 1.35D, handY - 0.25D, handZ - 1.35D,
+                        handX + 1.35D, handY + 2.0D, handZ + 1.35D))) {
+            if (player.level() != level || !player.isAlive()
+                    || !PARTICIPANTS.contains(player.getUUID())
+                    || BANISHED.contains(player.getUUID())) continue;
+            if (Math.abs(player.getX() - handX) > 1.35D
+                    || Math.abs(player.getZ() - handZ) > 1.35D
+                    || player.getBoundingBox().maxY < handY - 0.25D
+                    || player.getBoundingBox().minY > handY + 2.0D) continue;
+
+            if (snatchDisplay != null) snatchDisplay.discard();
+            snatchDisplay = null;
+            banish(player);
+            return;
+        }
+
         if (attackTicks == 0) {
             if (snatchDisplay != null) snatchDisplay.discard();
             snatchDisplay = null;
-            ServerPlayer target = nearestPlayer();
-            if (target != null) banish(target);
+            // Nobody was inside the hand's grab area: the attack was successfully dodged.
         }
     }
 
