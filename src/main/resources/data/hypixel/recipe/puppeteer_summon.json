@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "misc",
+  "pattern": [
+    "sss",
+    "s s",
+    "sss"
+  ],
+  "key": {
+    "s": "minecraft:string"
+  },
+  "result": {
+    "id": "hypixel:puppeteer_summon",
+    "count": 1
+  }
+}
