@@ -214,6 +214,9 @@ public final class SkyblockPlayerState {
     /** Puppet shockwaves permanently halve maximum Health for each hit during its encounter. */
     public void addPuppetSlamStack() { puppetSlamStacks++; }
     public void clearPuppetSlamStacks() { puppetSlamStacks = 0; }
+    public static void clearPuppetSlamStacksForAllPlayers() {
+        for (SkyblockPlayerState state : PLAYERS.values()) state.clearPuppetSlamStacks();
+    }
     public int necronHealingCap() { return Math.max(0, maximumHealth - necronCorruptDamage); }
     public void clearNecronEncounterEffects() {
         necronCorruptDamage = 0;
@@ -696,7 +699,8 @@ public final class SkyblockPlayerState {
         }
 
         int recalculatedMaximum = Math.max(1, (int) Math.floor(stats.health()
-                * Math.pow(0.98D, maxorLaserStacks) * Math.pow(0.90D, necronFlameWallStacks)));
+                * Math.pow(0.98D, maxorLaserStacks) * Math.pow(0.90D, necronFlameWallStacks)
+                * Math.pow(0.50D, puppetSlamStacks)));
         if (!healthInitialized) {
             maximumHealth = recalculatedMaximum;
             currentHealth = maximumHealth;
