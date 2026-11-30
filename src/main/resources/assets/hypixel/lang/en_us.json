@@ -90,5 +90,11 @@
   "item.hypixel.gem_tank": "Gem Tank",
   "item.hypixel.nature_gem": "Nature Gem",
   "item.hypixel.rainbow_gemstone_ore": "Rainbow",
-  "block.hypixel.rainbow_gemstone_ore": "Rainbow"
+  "block.hypixel.rainbow_gemstone_ore": "Rainbow",
+  "item.hypixel.war_horn": "War Horn",
+  "item.hypixel.holy_alloy": "Ironblock with Golden Rim",
+  "item.hypixel.knight_helmet": "Knight Helmet",
+  "item.hypixel.knight_chestplate": "Knight Chestplate",
+  "item.hypixel.knight_leggings": "Knight Leggings",
+  "item.hypixel.knight_boots": "Knight Boots"
 }
