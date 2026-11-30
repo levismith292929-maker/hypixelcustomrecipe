@@ -161,7 +161,7 @@ public final class PuppetEncounter {
         switch (attack) {
             case 0 -> {
                 attackTicks = 23;
-                spawnMarker(Blocks.PURPLE_STAINED_GLASS, puppet.position().add(0.0D, 1.0D, 0.0D), 2.2F);
+                spawnMarker(block("purple_stained_glass"), puppet.position().add(0.0D, 1.0D, 0.0D), 2.2F);
                 snatchDisplay = LAST_MARKER;
                 broadcast("THE PUPPET REACHES FOR A PLAYER!");
             }
@@ -175,7 +175,7 @@ public final class PuppetEncounter {
             case 2 -> {
                 attackTicks = 100;
                 laserAngle = 0.0D;
-                laserDisplay = createDisplay(Blocks.LIGHT_BLUE_STAINED_GLASS,
+                laserDisplay = createDisplay(block("light_blue_stained_glass"),
                         new Vec3(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D),
                         new Vector3f(0.45F, 0.45F, 36.0F), new Quaternionf());
                 broadcast("A BEAM OF LIGHT IS SWEEPING THE ARENA!");
@@ -191,6 +191,11 @@ public final class PuppetEncounter {
     private static Display.BlockDisplay LAST_MARKER;
     private static void spawnMarker(net.minecraft.world.level.block.Block block, Vec3 pos, float scale) {
         LAST_MARKER = createDisplay(block, pos, new Vector3f(scale, scale, scale), new Quaternionf());
+    }
+
+    private static net.minecraft.world.level.block.Block block(String path) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(
+                net.minecraft.resources.Identifier.withDefaultNamespace(path));
     }
 
     private static Display.BlockDisplay createDisplay(net.minecraft.world.level.block.Block block, Vec3 pos,
@@ -234,7 +239,7 @@ public final class PuppetEncounter {
         List<ServerLevel> destinations = new ArrayList<>();
         for (ResourceKey<Level> key : List.of(Level.OVERWORLD, Level.NETHER, Level.END)) {
             if (player.level().dimension() == key) continue;
-            ServerLevel destination = player.getServer().getLevel(key);
+            ServerLevel destination = level.getServer().getLevel(key);
             if (destination != null) destinations.add(destination);
         }
         if (destinations.isEmpty()) return;
@@ -243,10 +248,11 @@ public final class PuppetEncounter {
                 player.getYRot(), player.getXRot()));
         BANISHED.add(player.getUUID());
         BAR.removePlayer(player);
-        double x = destination.getSharedSpawnPos().getX() + 0.5D;
-        double y = destination.getSharedSpawnPos().getY() + 1.0D;
-        double z = destination.getSharedSpawnPos().getZ() + 0.5D;
-        player.teleportTo(destination, x, y, z, Set.of(), player.getYRot(), player.getXRot());
+        double x = 0.5D;
+        double z = 0.5D;
+        double y = destination.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,
+                0, 0) + 1.0D;
+        player.teleportTo(destination, x, y, z, Set.of(), player.getYRot(), player.getXRot(), false);
         player.sendSystemMessage(Component.literal("THE PUPPET HAS SNATCHED YOU. You are banished until it dies; you will receive no reward.")
                 .withStyle(s -> s.withColor(0xAA55FF).withBold(true)));
     }
@@ -397,7 +403,7 @@ public final class PuppetEncounter {
             ReturnPoint point = entry.getValue();
             ServerLevel destination = server.getLevel(point.level.dimension());
             if (player != null && destination != null) {
-                player.teleportTo(destination, point.x, point.y, point.z, Set.of(), point.yaw, point.pitch);
+                player.teleportTo(destination, point.x, point.y, point.z, Set.of(), point.yaw, point.pitch, false);
                 player.sendSystemMessage(Component.literal("The Puppet's grip has released you.")
                         .withStyle(ChatFormatting.LIGHT_PURPLE));
             }
