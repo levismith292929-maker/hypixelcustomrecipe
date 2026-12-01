@@ -4,6 +4,9 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import eu.pb4.polymer.core.api.item.SimplePolymerItem;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -120,9 +123,8 @@ public final class ModItems {
                 Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path));
         Item.Properties properties = new Item.Properties().setId(key).stacksTo(64)
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(displayName, ItemFormatting.rarityColor(path)))
-                .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint)
-                .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(fallback));
-        Item item = new Item(properties);
+                .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
+        Item item = new SimplePolymerItem(properties, fallback);
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
@@ -199,15 +201,22 @@ public final class ModItems {
                                         .withUnderlined(true)
                                         .withItalic(false))
                                 : ItemFormatting.name(displayName, ItemFormatting.rarityColor(path)))
-                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile))
-                .component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
+                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
         if (isVoidMaterial(path)) {
             // Void materials intentionally have no lore.
         } else if (description != null) {
             itemProperties.component(DataComponents.LORE, new ItemLore(java.util.List.of(
                     ItemFormatting.lore(description))));
         }
-        Item item = new net.minecraft.world.item.PlayerHeadItem(net.minecraft.world.level.block.Blocks.PLAYER_HEAD, net.minecraft.world.level.block.Blocks.PLAYER_WALL_HEAD, itemProperties);
+        Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
+            @Override
+            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context, HolderLookup.Provider lookup) {
+                ResolvableProfile skullProfile = stack.get(DataComponents.PROFILE);
+                if (skullProfile != null) {
+                    out.set(DataComponents.PROFILE, skullProfile);
+                }
+            }
+        };
 
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
@@ -258,7 +267,11 @@ public final class ModItems {
                     .<Component>map(ItemFormatting::lore).toList());
             properties.component(DataComponents.LORE, lore);
         }
-        Item item = new Item(properties);
+        Item item = new TexturedPolymerItem(
+                properties,
+                vanillaFallback,
+                Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path)
+        );
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
@@ -267,12 +280,12 @@ public final class ModItems {
                 Registries.ITEM,
                 Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path)
         );
-        Item item = new Item(
+        Item item = new SimplePolymerItem(
                 new Item.Properties()
                         .setId(key)
                         .stacksTo(maxStackSize)
-                        .component(DataComponents.CUSTOM_NAME, Component.literal(displayName))
-                        .component(DataComponents.ITEM_MODEL, BuiltInRegistries.ITEM.getKey(vanillaFallback))
+                        .component(DataComponents.CUSTOM_NAME, Component.literal(displayName)),
+                vanillaFallback
         );
         return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
