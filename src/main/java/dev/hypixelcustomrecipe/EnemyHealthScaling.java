@@ -88,6 +88,10 @@ public final class EnemyHealthScaling {
         return Math.max(0.0D, Math.max(melee, ability));
     }
 
+    public static double getTwinMaxHealth(ServerLevel level) {
+        return Math.max(1.0D, getWorldAverageDamage(level) * 20.0D);
+    }
+
     public static double getWorldAverageDamage(ServerLevel level) {
         if (!initialized) {
             WorldProgression data = WorldProgression.get(level.getServer().overworld());
@@ -201,8 +205,7 @@ public final class EnemyHealthScaling {
             // effective best-weapon damage estimate, not the vanilla mob's
             // base health. Keep the same cached 10-second world progression
             // used by the enemy scaling system.
-            double worldAverageDamage = getWorldAverageDamage(level);
-            double targetHealth = Math.max(1.0D, worldAverageDamage * 20.0D);
+            double targetHealth = getTwinMaxHealth(level);
             twinHealth.setBaseValue(targetHealth);
             twin.setHealth((float) Math.min(targetHealth, Float.MAX_VALUE));
         }
