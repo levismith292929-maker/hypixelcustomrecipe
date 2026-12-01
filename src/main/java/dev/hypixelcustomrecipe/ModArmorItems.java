@@ -161,6 +161,16 @@ public final class ModArmorItems {
                 new Stats(1800,100,40,30,0,30), new Stats(2600,140,40,10,0,30), new Stats(2300,125,40,10,0,30), new Stats(1450,85,40,10,0,30),
                 new int[]{15155516,15162428,15162428,15167036}, true
         ));
+        // Roaring is forged from fully Void-upgraded Necron armor. Its stats match
+        // the existing 3-star VOID Necron tier, while its set bonus adds the movement trail.
+        registerSet(new ArmorSet(
+                "roaring", "Roaring", 0xFFFFFF, 0x090710,
+                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmJiYjJmYTdhNmNhMDg3MjgwZWEwY2I1NjRiNDFlZjFhZTQwNGExOWY3YTgxMjhkM2QyOGM1MTlhODVlMDYzZiJ9fX0=",
+                new Stats(15660,870,348,484,0,264),
+                new Stats(22620,1218,348,165,0,264),
+                new Stats(20010,1086,348,165,0,264),
+                new Stats(12618,738,348,165,0,264)
+        ));
     }
 
 
@@ -261,6 +271,14 @@ public final class ModArmorItems {
         );
     }
 
+    /** True only when all four Roaring armor pieces are equipped. */
+    public static boolean isWearingFullRoaringSet(net.minecraft.world.entity.player.Player player) {
+        return isSetPiece(player, EquipmentSlot.HEAD, "roaring_helmet")
+                && isSetPiece(player, EquipmentSlot.CHEST, "roaring_chestplate")
+                && isSetPiece(player, EquipmentSlot.LEGS, "roaring_leggings")
+                && isSetPiece(player, EquipmentSlot.FEET, "roaring_boots");
+    }
+
     /** True only when all four Necron armor slots are equipped. */
     public static boolean isWearingFullNecronSet(net.minecraft.world.entity.player.Player player) {
         return isSetPiece(player, EquipmentSlot.HEAD, "necron_helmet")
@@ -345,6 +363,10 @@ public final class ModArmorItems {
                 lore.add(ItemFormatting.lore("4 Pieces: Every 3rd hit taken reduces damage by 15% and reflects 15%."));
                 lore.add(ItemFormatting.lore("Full Set Bonus: Shield Mastery"));
                 lore.add(ItemFormatting.lore("4 Pieces: You can attack while blocking, but deal 50% less damage."));
+            }
+            if (set.id.equals("roaring")) {
+                lore.add(ItemFormatting.lore("Full Set Bonus: Roaring Momentum"));
+                lore.add(ItemFormatting.lore("Full Set: Leaves a white and purple afterimage trail while moving."));
             }
             if (set.necronBonus) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Necron's Guards"));
