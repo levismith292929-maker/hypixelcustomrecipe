@@ -57,8 +57,7 @@ public final class SkyblockAbilityHandler {
                 if (expectedTarget != null) {
                     if (target.getUUID().equals(expectedTarget)
                             && target.level() instanceof ServerLevel level) {
-                        applyScytheTrueDamage(level, target, source,
-                                (float) (scytheMaximumHealth(target) * 0.33D));
+                        applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
                     }
                     return false;
                 }
@@ -467,14 +466,9 @@ public final class SkyblockAbilityHandler {
                 continue;
             }
             if (hitTargets.add(target.getUUID())) {
-                double maximumHealth = scytheMaximumHealth(target);
-                int healthDigits = Long.toString(
-                        Math.max(1L, (long) Math.ceil(maximumHealth))).length();
-                float damage = 250.0F * (2.0F * healthDigits);
-                // Apply the scythe's computed ability damage directly. Routing
-                // this through the normal melee conversion rewrites it to the
-                // held weapon's hit and can suppress the ability damage popup.
-                applyScytheTrueDamage(level, target, source, damage);
+                // Necron's Scythe removes a percentage of current HP, with an
+                // execution threshold based on the target's maximum HP.
+                applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
             }
         }
 
@@ -489,6 +483,32 @@ public final class SkyblockAbilityHandler {
         if (right.lengthSqr() < 1.0E-6) right = new Vec3(1.0, 0.0, 0.0);
         ACTIVE_SLASHES.put(player.getUUID(), new SlashState(slashCenter, right.normalize()));
         playSound(player, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+    }
+
+    /**
+     * Necron's Scythe deals 33% of current health to ordinary enemies and
+     * 10% of current health to vanilla bosses. Targets already below 8% of
+     * their maximum health are executed. Custom bosses are immune.
+     */
+    private static float necronScytheDamage(LivingEntity target) {
+        if (MaxorEncounter.isMaxor(target) || StormEncounter.isStorm(target)
+                || GoldorEncounter.isGoldor(target) || NecronEncounter.isNecron(target)
+                || target instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyCrusader
+                || target instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyTribute) {
+            return 0.0F;
+        }
+
+        double maximumHealth = scytheMaximumHealth(target);
+        double currentHealth = target instanceof ServerPlayer player
+                ? SkyblockPlayerState.get(player).currentHealth()
+                : target.getHealth();
+        if (maximumHealth <= 0.0D || currentHealth <= 0.0D) return 0.0F;
+        if (currentHealth <= maximumHealth * 0.08D) return (float) currentHealth;
+
+        boolean vanillaBoss = target instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+                || target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+                || target instanceof net.minecraft.world.entity.monster.warden.Warden;
+        return (float) (currentHealth * (vanillaBoss ? 0.10D : 0.33D));
     }
 
     private static double scytheMaximumHealth(LivingEntity target) {
