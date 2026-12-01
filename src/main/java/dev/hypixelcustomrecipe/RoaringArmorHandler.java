@@ -32,7 +32,7 @@ public final class RoaringArmorHandler {
             Iterator<ArmorStand> iterator = ECHOES.iterator();
             while (iterator.hasNext()) {
                 ArmorStand echo = iterator.next();
-                if (!echo.isAlive() || echo.tickCount >= 7) {
+                if (!echo.isAlive() || echo.tickCount >= 27) {
                     echo.discard();
                     iterator.remove();
                 }
@@ -58,8 +58,10 @@ public final class RoaringArmorHandler {
                     double backZ = -movement.z / horizontalLength;
                     // Three offset copies produce the layered, dragged-out afterimage in the reference.
                     for (int echoIndex = 0; echoIndex < 3; echoIndex++) {
-                        double distance = 0.22D + echoIndex * 0.34D;
-                        double side = (echoIndex - 1) * 0.075D;
+                        double distance = 0.38D + echoIndex * 0.34D;
+                        // Shift the whole trail off-center so it sweeps diagonally past the player
+                        // instead of beginning as a stack directly behind their back.
+                        double side = 0.42D + echoIndex * 0.16D;
                         double sideX = -backZ * side;
                         double sideZ = backX * side;
                         Vec3 position = new Vec3(
@@ -87,6 +89,7 @@ public final class RoaringArmorHandler {
         echo.setInvulnerable(true);
         echo.setSilent(true);
         echo.setGlowingTag(true);
+        echo.setCustomName(net.minecraft.network.chat.Component.literal("hypixel_roaring_echo"));
         echo.setCustomNameVisible(false);
 
         // Keep the silhouette close to the player's current movement pose.
