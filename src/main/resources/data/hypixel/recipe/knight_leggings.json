@@ -3,9 +3,9 @@
   "show_notification": true,
   "category": "equipment",
   "pattern": [
-    " h ",
+    "hhh",
     "hah",
-    " h "
+    "hhh"
   ],
   "key": {
     "h": "hypixel:holy_alloy",
