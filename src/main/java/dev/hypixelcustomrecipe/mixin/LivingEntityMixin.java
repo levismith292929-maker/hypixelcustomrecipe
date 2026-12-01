@@ -83,6 +83,19 @@ public abstract class LivingEntityMixin {
     }
 
     @Inject(method = "getMaxHealth", at = @At("RETURN"), cancellable = true)
+    private void hypixelcustomrecipe$useTwinMaxHealth(CallbackInfoReturnable<Float> cir) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ")
+                && entity.level() instanceof ServerLevel level) {
+            // MAX_HEALTH's vanilla attribute range caps at 1024. Twins use a
+            // larger logical max-health value so multi-thousand SkyBlock hits
+            // subtract from their full 20x world-average durability.
+            double twinHealth = EnemyHealthScaling.getTwinMaxHealth(level);
+            cir.setReturnValue((float) Math.min(twinHealth, Float.MAX_VALUE));
+        }
+    }
+
+    @Inject(method = "getMaxHealth", at = @At("RETURN"), cancellable = true)
     private void hypixelcustomrecipe$useVoidriddenMaxHealth(
             CallbackInfoReturnable<Float> cir
     ) {
