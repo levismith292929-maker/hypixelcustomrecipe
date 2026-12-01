@@ -5,7 +5,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Rotations;
 
@@ -77,7 +76,7 @@ public final class RoaringArmorHandler {
 
     private static void spawnEcho(ServerLevel level, ServerPlayer player, Vec3 position,
                                   double backX, double backZ, int echoIndex) {
-        ArmorStand echo = new ArmorStand(EntityType.ARMOR_STAND, level);
+        ArmorStand echo = new ArmorStand(level, position.x, position.y, position.z);
         echo.setPos(position.x, position.y, position.z);
         echo.setYRot(player.getYRot());
         echo.setYHeadRot(player.getYHeadRot());
