@@ -686,6 +686,12 @@ public final class SkyblockPlayerState {
         stripVanillaArmorAttributes(player);
         stats = applyPetStatBonuses(SkyblockLevelBonuses.apply(AccessoryBag.applyGemstoneAccessories(player, AccessoryBag.applyAdminRing(player, applyCategoryBonuses(
                 VanillaWeaponStats.applyHeldWeapon(ModArmorItems.getSkyblockStats(player), player.getMainHandItem())))), skyblockLevel));
+        // DARK Roaring overrides every other mana source while the complete tier is worn.
+        if (ModArmorItems.isWearingFullDarkRoaringSet(player)) {
+            stats = new SkyblockStats(stats.health(), stats.defense(), stats.strength(),
+                    stats.armorStrength(), stats.weaponStrength(), stats.critChance(), stats.critDamage(),
+                    stats.intelligence(), 10000, 100, stats.weaponDamage());
+        }
         if (astraeaDefenseTicks > 0) {
             stats = stats.add(0, 500, 0, 0, 0, 0, 0, 0, 0);
             astraeaDefenseTicks--;
@@ -721,8 +727,12 @@ public final class SkyblockPlayerState {
                     MobEffects.RESISTANCE, Integer.MAX_VALUE, 0, false, false, true));
         }
         tickHealthRegeneration(player);
-        mana.configure(AccessoryBag.applyManaMaximumMultiplier(player, maximumManaFor(activePet)),
-                manaRegenerationFor(activePet));
+        if (ModArmorItems.isWearingFullDarkRoaringSet(player)) {
+            mana.configure(10000, 100); // 5 mana/tick = 100 mana/second.
+        } else {
+            mana.configure(AccessoryBag.applyManaMaximumMultiplier(player, maximumManaFor(activePet)),
+                    manaRegenerationFor(activePet));
+        }
         mana.tick();
         renderAotvPreview(player);
         if (!manaBossBar.getPlayers().contains(player)) manaBossBar.addPlayer(player);
