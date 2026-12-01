@@ -3,6 +3,7 @@ package dev.hypixelcustomrecipe;
 import dev.hypixelcustomrecipe.entity.voidridden.VoidriddenEffects;
 import dev.hypixelcustomrecipe.entity.voidridden.VoidriddenMobs;
 import dev.hypixelcustomrecipe.entity.voidridden.VoidTrailManager;
+import eu.pb4.polymer.resourcepack.api.PolymerResourcePackUtils;
 import net.fabricmc.api.ModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,6 +11,9 @@ import org.slf4j.LoggerFactory;
 public final class HypixelCustomRecipe implements ModInitializer {
     public static final String MOD_ID = "hypixelcustomrecipe";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+        // Register that namespace so Polymer includes them in its generated pack.
+        PolymerResourcePackUtils.addModAssets("hypixel");
 
     @Override
     public void onInitialize() {
