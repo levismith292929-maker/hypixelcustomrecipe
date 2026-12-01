@@ -397,7 +397,7 @@ public final class ModArmorItems {
                 if (darkUpgraded) {
                     lore.add(ItemFormatting.lore("Ability: CHARGE"));
                     lore.add(ItemFormatting.lore("Hold Shift + Alt + Right Click to drain all Mana."));
-                    lore.add(ItemFormatting.lore("Drains 100 Mana per second (5 per tick)."));
+                    lore.add(ItemFormatting.lore("Drains 400 Mana per second (20 per tick)."));
                     lore.add(ItemFormatting.lore("Release Right Click at 0 Mana to fire the instant-kill beam."));
                 }
             }
