@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Server-authoritative mana drain and beam for the DARK Roaring armor set. */
 public final class RoaringChargeHandler {
-    private static final int MANA_PER_TICK = 5;
+    private static final int MANA_PER_TICK = 20;
     private static final double BEAM_RANGE = 64.0D;
     private static final double BEAM_RADIUS = 0.8D;
     private static final Map<UUID, ChargeState> CHARGING = new ConcurrentHashMap<>();
@@ -71,7 +71,7 @@ public final class RoaringChargeHandler {
                 return;
             }
             CHARGING.put(id, new ChargeState());
-            player.sendSystemMessage(Component.literal("Charging... 5 Mana/tick")
+            player.sendSystemMessage(Component.literal("Charging... 20 Mana/tick")
                     .withStyle(style -> style.withColor(0xAA55FF)));
             return;
         }
