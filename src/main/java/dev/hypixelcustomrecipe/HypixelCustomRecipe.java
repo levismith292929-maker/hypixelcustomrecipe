@@ -12,11 +12,10 @@ public final class HypixelCustomRecipe implements ModInitializer {
     public static final String MOD_ID = "hypixelcustomrecipe";
     public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
-        // Register that namespace so Polymer includes them in its generated pack.
-        PolymerResourcePackUtils.addModAssets("hypixel");
-
     @Override
     public void onInitialize() {
+        // Register that namespace so Polymer includes them in its generated pack.
+        PolymerResourcePackUtils.addModAssets("hypixel");
         ModItems.initialize();
         DatapackItems.initialize();
         GemstoneItems.initialize();
