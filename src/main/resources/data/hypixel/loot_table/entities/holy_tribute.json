@@ -10,10 +10,7 @@
     {
       "rolls": 1,
       "entries": [{ "type": "minecraft:item", "name": "hypixel:holy_alloy" }],
-      "conditions": [
-        { "condition": "minecraft:killed_by_player" },
-        { "condition": "minecraft:random_chance", "chance": 0.1 }
-      ]
+      "conditions": [{ "condition": "minecraft:killed_by_player" }]
     }
   ]
 }
