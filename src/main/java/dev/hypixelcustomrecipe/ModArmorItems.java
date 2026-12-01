@@ -165,7 +165,7 @@ public final class ModArmorItems {
         // the existing 3-star VOID Necron tier, while its set bonus adds the movement trail.
         registerSet(new ArmorSet(
                 "roaring", "Roaring", 0xFFFFFF, 0x090710,
-                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvMmJiYjJmYTdhNmNhMDg3MjgwZWEwY2I1NjRiNDFlZjFhZTQwNGExOWY3YTgxMjhkM2QyOGM1MTlhODVlMDYzZiJ9fX0=",
+                "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNWExN2QzNmQxNWM2Yjk5N2FiZDdkYTAwYTA2ZTliMjVmNDBjY2FmMzBiMTBhYzQzYTM5MzYyY2VlM2Q2NTMyYiJ9fX0=",
                 new Stats(15660,870,348,484,0,264),
                 new Stats(22620,1218,348,165,0,264),
                 new Stats(20010,1086,348,165,0,264),
