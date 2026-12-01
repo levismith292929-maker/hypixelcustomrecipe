@@ -1,23 +1,44 @@
 package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Rotations;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Cosmetic movement afterimages for players wearing the complete Roaring set. */
+/**
+ * Creates short-lived, player-shaped armor echoes behind players wearing the
+ * complete Roaring set. These are actual humanoid armor-stand silhouettes,
+ * not particle bursts.
+ */
 public final class RoaringArmorHandler {
     private static final Map<UUID, Vec3> LAST_POSITIONS = new HashMap<>();
+    private static final List<ArmorStand> ECHOES = new ArrayList<>();
 
     private RoaringArmorHandler() {}
 
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            // Fade old silhouettes quickly so the trail remains a streak, not a crowd.
+            Iterator<ArmorStand> iterator = ECHOES.iterator();
+            while (iterator.hasNext()) {
+                ArmorStand echo = iterator.next();
+                if (!echo.isAlive() || echo.tickCount >= 7) {
+                    echo.discard();
+                    iterator.remove();
+                }
+            }
+
             for (ServerLevel level : server.getAllLevels()) {
                 for (ServerPlayer player : level.players()) {
                     UUID id = player.getUUID();
@@ -32,31 +53,58 @@ public final class RoaringArmorHandler {
 
                     Vec3 movement = current.subtract(previous);
                     double horizontalLength = Math.sqrt(movement.x * movement.x + movement.z * movement.z);
-                    if (horizontalLength < 0.035D) continue;
+                    if (horizontalLength < 0.055D) continue;
 
-                    // Three offset echoes make the trail look like the layered streaks in the reference.
-                    double perpendicularX = -movement.z / horizontalLength;
-                    double perpendicularZ = movement.x / horizontalLength;
-                    int samples = Math.min(8, Math.max(2, (int) Math.ceil(movement.length() / 0.20D)));
-                    for (int sample = 0; sample <= samples; sample++) {
-                        double t = sample / (double) samples;
-                        double x = previous.x + movement.x * t;
-                        double y = previous.y + movement.y * t;
-                        double z = previous.z + movement.z * t;
-                        for (int echo = -1; echo <= 1; echo++) {
-                            double offset = echo * 0.19D;
-                            double px = x + perpendicularX * offset;
-                            double pz = z + perpendicularZ * offset;
-                            level.sendParticles(ParticleTypes.END_ROD, px, y + 0.85D, pz,
-                                    1, 0.015D, 0.16D, 0.015D, 0.0D);
-                            if ((sample + echo) % 2 == 0) {
-                                level.sendParticles(ParticleTypes.PORTAL, px, y + 1.35D, pz,
-                                        1, 0.035D, 0.20D, 0.035D, 0.01D);
-                            }
-                        }
+                    double backX = -movement.x / horizontalLength;
+                    double backZ = -movement.z / horizontalLength;
+                    // Three offset copies produce the layered, dragged-out afterimage in the reference.
+                    for (int echoIndex = 0; echoIndex < 3; echoIndex++) {
+                        double distance = 0.22D + echoIndex * 0.34D;
+                        double side = (echoIndex - 1) * 0.075D;
+                        double sideX = -backZ * side;
+                        double sideZ = backX * side;
+                        Vec3 position = new Vec3(
+                                previous.x + backX * distance + sideX,
+                                previous.y + (echoIndex * 0.025D),
+                                previous.z + backZ * distance + sideZ
+                        );
+                        spawnEcho(level, player, position, backX, backZ, echoIndex);
                     }
                 }
             }
         });
+    }
+
+    private static void spawnEcho(ServerLevel level, ServerPlayer player, Vec3 position,
+                                  double backX, double backZ, int echoIndex) {
+        ArmorStand echo = new ArmorStand(EntityType.ARMOR_STAND, level);
+        echo.setPos(position.x, position.y, position.z);
+        echo.setYRot(player.getYRot());
+        echo.setYHeadRot(player.getYHeadRot());
+        echo.setNoGravity(true);
+        echo.setInvisible(true);
+        echo.setNoBasePlate(true);
+        echo.setShowArms(true);
+        echo.setInvulnerable(true);
+        echo.setSilent(true);
+        echo.setGlowingTag(true);
+        echo.setCustomNameVisible(false);
+
+        // Keep the silhouette close to the player's current movement pose.
+        float lean = (float) Math.min(22.0D, Math.sqrt(backX * backX + backZ * backZ) * 12.0D);
+        echo.setBodyPose(new Rotations(lean, 0.0F, 0.0F));
+        echo.setLeftArmPose(new Rotations(-12.0F, 0.0F, -8.0F));
+        echo.setRightArmPose(new Rotations(12.0F, 0.0F, 8.0F));
+        echo.setLeftLegPose(new Rotations(8.0F + echoIndex * 5.0F, 0.0F, 0.0F));
+        echo.setRightLegPose(new Rotations(-8.0F - echoIndex * 5.0F, 0.0F, 0.0F));
+
+        for (EquipmentSlot slot : new EquipmentSlot[]{
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        }) {
+            echo.setItemSlot(slot, player.getItemBySlot(slot).copy());
+        }
+
+        level.addFreshEntity(echo);
+        ECHOES.add(echo);
     }
 }
