@@ -2,7 +2,6 @@ package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
@@ -13,7 +12,6 @@ public final class RoaringChargeClient {
     private RoaringChargeClient() {}
 
     public static void initialize() {
-        PayloadTypeRegistry.serverboundPlay().register(RoaringChargePayload.TYPE, RoaringChargePayload.CODEC);
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.getWindow() == null) {
                 if (wasCharging && ClientPlayNetworking.canSend(RoaringChargePayload.TYPE)) {
