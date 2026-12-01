@@ -43,14 +43,6 @@ public final class BossTestCommand {
                                     }
                                     return Command.SINGLE_SUCCESS;
                                 }))
-                                .then(Commands.literal("puppet").executes(context -> {
-                                    ServerPlayer player = context.getSource().getPlayerOrException();
-                                    if (!PuppetEncounter.summonForTesting(player)) {
-                                        context.getSource().sendFailure(Component.literal("Could not summon The Puppet. Another boss encounter may already be active."));
-                                        return 0;
-                                    }
-                                    return Command.SINGLE_SUCCESS;
-                                }))
                                 .then(Commands.literal("storm").executes(context -> {
                                     ServerPlayer player = context.getSource().getPlayerOrException();
                                     if (!StormEncounter.summonForTesting(player)) {
