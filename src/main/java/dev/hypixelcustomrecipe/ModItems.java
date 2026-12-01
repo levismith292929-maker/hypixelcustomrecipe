@@ -76,6 +76,9 @@ public final class ModItems {
             "pure_void_shard", "Pure Void Shard",
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZjcyYWM2YTM0YWU1NWRhNjk2MGI4ZWRmZDAzYmJiNTliOTY5ZTkxZjVmMWJlOTRmMDVlZTFlZDU5YjEwZjBlOSJ9fX0=", 98860
     );
+    public static final Item DARKNESS = registerDarkness(
+            "darkness", "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZmE1N2Y1NTAzMmI1OTJlMGJmY2MyNTI1NzJiZDI1MzU4MjhkYzlkNTQwMWY4Njk1MTVmZWJhYzNhNmFmMjY2OCJ9fX0="
+    );
     public static final Item SOUL_SHARD = registerTexturedHeadFromValue(
             "soul_shard", "Soul Shard",
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTRiOGYzZGJlYTA4YjM2NDA1NTU3MjljMzJkNzQ2MWFhNDllZTIyOWI5ZDZiYjliYTNjOTA3ZmRjNDVmYTk1MiJ9fX0=", 64,
@@ -116,6 +119,30 @@ public final class ModItems {
             "Cooldown: 2 ticks");
 
     private ModItems() {
+    }
+
+    private static Item registerDarkness(String path, String textureValue) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path));
+        Property texture = new Property("textures", textureValue);
+        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", texture));
+        GameProfile profile = new GameProfile(
+                UUID.nameUUIDFromBytes(("hypixel:" + path).getBytes(StandardCharsets.UTF_8)),
+                "Hypixel", properties);
+        Item.Properties itemProperties = new Item.Properties().setId(key).stacksTo(64)
+                .component(DataComponents.CUSTOM_NAME, Component.literal("Darkness").withStyle(style -> style
+                        .withColor(net.minecraft.ChatFormatting.GOLD).withUnderlined(true)
+                        .withBold(true).withItalic(false)))
+                .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
+        Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
+            @Override
+            public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context,
+                                                    HolderLookup.Provider lookup) {
+                var skullProfile = stack.get(DataComponents.PROFILE);
+                if (skullProfile != null) out.set(DataComponents.PROFILE, skullProfile);
+            }
+        };
+        return Registry.register(BuiltInRegistries.ITEM, key, item);
     }
 
     private static Item registerMaterialItem(String path, String displayName, Item fallback, boolean glint) {
