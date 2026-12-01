@@ -12,7 +12,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.ClipContext;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -30,9 +30,9 @@ public final class RoaringChargeHandler {
     private RoaringChargeHandler() {}
 
     public static void initialize() {
-        PayloadTypeRegistry.playC2S().register(RoaringChargePayload.TYPE, RoaringChargePayload.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(RoaringChargePayload.TYPE, (payload, context) ->
-                context.server().execute(() -> handleInput(context.player(), payload.charging())));
+        PayloadTypeRegistry.serverboundPlay().register(RoaringChargePayload.TYPE, RoaringChargePayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RoaringChargePayload.TYPE,
+                (payload, context) -> handleInput(context.player(), payload.charging()));
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -50,7 +50,8 @@ public final class RoaringChargeHandler {
                         state.fullyCharged = true;
                         player.sendSystemMessage(Component.literal("CHARGE FULL — release Right Click to fire!")
                                 .withStyle(style -> style.withColor(0xAA55FF).withBold(true)));
-                        player.playNotifySound(SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.0F, 0.7F);
+                        ((ServerLevel) player.level()).playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE,
+                                SoundSource.PLAYERS, 1.0F, 0.7F);
                     }
                 }
             }
