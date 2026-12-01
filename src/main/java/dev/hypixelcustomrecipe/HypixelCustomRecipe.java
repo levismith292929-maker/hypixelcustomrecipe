@@ -42,6 +42,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         VoidriddenEffects.initialize();
         VoidriddenMobs.initialize();
         VoidTrailManager.initialize();
+        RoaringArmorHandler.initialize();
         BossMusicManager.initialize();
         BossArena.initialize();
         MaxorEncounter.initialize();
