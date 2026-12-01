@@ -197,10 +197,14 @@ public final class EnemyHealthScaling {
         }
         AttributeInstance twinHealth = twin.getAttribute(Attributes.MAX_HEALTH);
         if (twinHealth != null) {
-            double base = original.getAttribute(Attributes.MAX_HEALTH) == null
-                    ? original.getMaxHealth() : original.getAttribute(Attributes.MAX_HEALTH).getBaseValue();
-            twinHealth.setBaseValue(Math.max(1.0D, Math.min(1.0E9D, base * 100.0D)));
-            twin.setHealth((float) twinHealth.getBaseValue());
+            // Twin durability is tied directly to the current world-wide
+            // effective best-weapon damage estimate, not the vanilla mob's
+            // base health. Keep the same cached 10-second world progression
+            // used by the enemy scaling system.
+            double worldAverageDamage = getWorldAverageDamage(level);
+            double targetHealth = Math.max(1.0D, worldAverageDamage * 20.0D);
+            twinHealth.setBaseValue(targetHealth);
+            twin.setHealth((float) Math.min(targetHealth, Float.MAX_VALUE));
         }
         AttributeInstance scale = twin.getAttribute(Attributes.SCALE);
         if (scale != null) scale.setBaseValue(1.5D);
