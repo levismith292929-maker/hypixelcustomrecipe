@@ -4,7 +4,10 @@ import com.google.common.collect.ImmutableMultimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
+import eu.pb4.polymer.core.api.item.SimplePolymerItem;
+import net.fabricmc.fabric.api.networking.v1.context.PacketContext;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -367,18 +370,6 @@ public final class ModArmorItems {
             if (set.id.equals("knight")) {
                 properties.component(DataComponents.ITEM_MODEL,
                         Identifier.fromNamespaceAndPath(NAMESPACE, "knight_" + slotId));
-            } else if (type == ArmorType.HELMET) {
-                // Profile-textured helmets use the vanilla player-head item model.
-                properties.component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace("player_head"));
-            } else {
-                // Custom armor IDs must still point at a valid vanilla inventory model.
-                String vanillaArmorModel = switch (type) {
-                    case CHESTPLATE -> "leather_chestplate";
-                    case LEGGINGS -> "leather_leggings";
-                    case BOOTS -> "leather_boots";
-                    default -> "leather_helmet";
-                };
-                properties.component(DataComponents.ITEM_MODEL, Identifier.withDefaultNamespace(vanillaArmorModel));
             }
             properties.component(DataComponents.UNBREAKABLE, Unit.INSTANCE)
                     .component(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, new LinkedHashSet<>(Set.of(DataComponents.UNBREAKABLE))))
@@ -391,7 +382,29 @@ public final class ModArmorItems {
                 properties.component(DataComponents.PROFILE, createProfile(profileTexture, itemId));
             }
 
-            Item item = new Item(properties);
+            Item item = new SimplePolymerItem(properties, fallback) {
+                @Override
+                public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context, HolderLookup.Provider lookup) {
+                    var profile = stack.get(DataComponents.PROFILE);
+                    if (profile != null) {
+                        out.set(DataComponents.PROFILE, profile);
+                    }
+                    if (set.id.equals("knight")) {
+                        out.set(DataComponents.ITEM_MODEL,
+                                Identifier.fromNamespaceAndPath(NAMESPACE, "knight_" + slotId));
+                        // Polymer's leather fallback must retain the custom equipment asset
+                        // so the client renders the Knight armor layer instead of a missing texture.
+                        var equippable = stack.get(DataComponents.EQUIPPABLE);
+                        if (equippable != null) {
+                            out.set(DataComponents.EQUIPPABLE, equippable);
+                        }
+                    }
+                    var dyedColor = stack.get(DataComponents.DYED_COLOR);
+                    if (dyedColor != null) {
+                        out.set(DataComponents.DYED_COLOR, dyedColor);
+                    }
+                }
+            };
             Registry.register(BuiltInRegistries.ITEM, key, item);
             REGISTERED.put(itemId, item);
             REGISTERED_STATS.put(itemId, scaled);
