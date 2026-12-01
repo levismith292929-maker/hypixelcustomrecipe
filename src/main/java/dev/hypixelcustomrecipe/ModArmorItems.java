@@ -264,19 +264,42 @@ public final class ModArmorItems {
             }
         }
 
+        boolean darkRoaring = isWearingFullDarkRoaringSet(player);
         return new SkyblockStats(
                 health, defense, strength, armorStrength, 0, critChance, critDamage,
-                intelligence, SkyblockStats.BASE.manaMaximum() + intelligence,
-                SkyblockStats.BASE.manaRegeneration() + (intelligence + 2) / 4, 1.0
+                intelligence, darkRoaring ? 10000 : SkyblockStats.BASE.manaMaximum() + intelligence,
+                darkRoaring ? 100 : SkyblockStats.BASE.manaRegeneration() + (intelligence + 2) / 4, 1.0
         );
     }
 
     /** True only when all four Roaring armor pieces are equipped. */
     public static boolean isWearingFullRoaringSet(net.minecraft.world.entity.player.Player player) {
-        return isSetPiece(player, EquipmentSlot.HEAD, "roaring_helmet")
-                && isSetPiece(player, EquipmentSlot.CHEST, "roaring_chestplate")
-                && isSetPiece(player, EquipmentSlot.LEGS, "roaring_leggings")
-                && isSetPiece(player, EquipmentSlot.FEET, "roaring_boots");
+        return isRoaringPiece(player, EquipmentSlot.HEAD, "roaring_helmet")
+                && isRoaringPiece(player, EquipmentSlot.CHEST, "roaring_chestplate")
+                && isRoaringPiece(player, EquipmentSlot.LEGS, "roaring_leggings")
+                && isRoaringPiece(player, EquipmentSlot.FEET, "roaring_boots");
+    }
+
+    /** True only when every piece of the DARK Roaring tier is equipped. */
+    public static boolean isWearingFullDarkRoaringSet(net.minecraft.world.entity.player.Player player) {
+        return isDarkPiece(player, EquipmentSlot.HEAD, "roaring_helmet")
+                && isDarkPiece(player, EquipmentSlot.CHEST, "roaring_chestplate")
+                && isDarkPiece(player, EquipmentSlot.LEGS, "roaring_leggings")
+                && isDarkPiece(player, EquipmentSlot.FEET, "roaring_boots");
+    }
+
+    private static boolean isRoaringPiece(net.minecraft.world.entity.player.Player player,
+                                          EquipmentSlot slot, String baseId) {
+        String path = BuiltInRegistries.ITEM.getKey(player.getItemBySlot(slot).getItem()).getPath();
+        return path.equals(baseId) || path.equals(baseId + "_dark")
+                || (path.startsWith(baseId + "_")
+                && path.substring((baseId + "_").length()).matches("(?:[0-9]+star|3star_void)"));
+    }
+
+    private static boolean isDarkPiece(net.minecraft.world.entity.player.Player player,
+                                       EquipmentSlot slot, String baseId) {
+        return BuiltInRegistries.ITEM.getKey(player.getItemBySlot(slot).getItem()).getPath()
+                .equals(baseId + "_dark");
     }
 
     /** True only when all four Necron armor slots are equipped. */
@@ -319,14 +342,18 @@ public final class ModArmorItems {
     private static void registerPiece(ArmorSet set, String slotId, String slotName, ArmorType type,
                                       Item fallback, String profileTexture, Stats baseStats, int dye) {
         String baseId = set.id + "_" + slotId;
-        for (int stars = 0; stars <= 4; stars++) {
+        for (int stars = 0; stars <= (set.id.equals("roaring") ? 5 : 4); stars++) {
             boolean voidUpgraded = stars == 4;
-            String itemId = voidUpgraded ? baseId + "_3star_void"
+            boolean darkUpgraded = stars == 5;
+            String itemId = darkUpgraded ? baseId + "_dark" : voidUpgraded ? baseId + "_3star_void"
                     : (stars == 0 ? baseId : baseId + "_" + stars + "star");
             String displayName = set.displayName + " " + slotName
-                    + (voidUpgraded ? " VOID" : (stars == 0 ? "" : " " + "★".repeat(stars)));
+                    + (darkUpgraded ? " DARK" : voidUpgraded ? " VOID" : (stars == 0 ? "" : " " + "★".repeat(stars)));
             Stats scaled;
-            if (voidUpgraded) {
+            if (darkUpgraded) {
+                // DARK Roaring doubles the established Roaring/VOID stat line.
+                scaled = baseStats.scale(2);
+            } else if (voidUpgraded) {
                 Stats threeStar = baseStats.scale(3);
                 // Void armor keeps the existing +500% bonus to its other stats,
                 // while Intelligence receives a +1000% bonus (11x total).
@@ -367,6 +394,12 @@ public final class ModArmorItems {
             if (set.id.equals("roaring")) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Roaring Momentum"));
                 lore.add(ItemFormatting.lore("Full Set: Leaves a white and purple afterimage trail while moving."));
+                if (darkUpgraded) {
+                    lore.add(ItemFormatting.lore("Ability: CHARGE"));
+                    lore.add(ItemFormatting.lore("Hold Shift + Alt + Right Click to drain all Mana."));
+                    lore.add(ItemFormatting.lore("Drains 100 Mana per second (5 per tick)."));
+                    lore.add(ItemFormatting.lore("Release Right Click at 0 Mana to fire the instant-kill beam."));
+                }
             }
             if (set.necronBonus) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Necron's Guards"));
