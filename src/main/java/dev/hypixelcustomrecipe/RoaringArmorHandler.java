@@ -56,18 +56,17 @@ public final class RoaringArmorHandler {
 
                     double backX = -movement.x / horizontalLength;
                     double backZ = -movement.z / horizontalLength;
-                    // Three offset copies produce the layered, dragged-out afterimage in the reference.
+                    // Anchor the first afterimage exactly at the player's current position.
+                    // The remaining silhouettes trail backward with a subtle sideways drift.
                     for (int echoIndex = 0; echoIndex < 3; echoIndex++) {
-                        double distance = 0.38D + echoIndex * 0.34D;
-                        // Shift the whole trail off-center so it sweeps diagonally past the player
-                        // instead of beginning as a stack directly behind their back.
-                        double side = 0.42D + echoIndex * 0.16D;
+                        double distance = echoIndex * 0.34D;
+                        double side = echoIndex * 0.16D;
                         double sideX = -backZ * side;
                         double sideZ = backX * side;
                         Vec3 position = new Vec3(
-                                previous.x + backX * distance + sideX,
-                                previous.y + (echoIndex * 0.025D),
-                                previous.z + backZ * distance + sideZ
+                                current.x + backX * distance + sideX,
+                                current.y + (echoIndex * 0.025D),
+                                current.z + backZ * distance + sideZ
                         );
                         spawnEcho(level, player, position, backX, backZ, echoIndex);
                     }
