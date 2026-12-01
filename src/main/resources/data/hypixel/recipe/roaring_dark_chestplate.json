@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "rd"
+  ],
+  "key": {
+    "r": [
+      "hypixel:roaring_chestplate"
+    ],
+    "d": [
+      "hypixel:darkness"
+    ]
+  },
+  "result": {
+    "id": "hypixel:roaring_chestplate_dark",
+    "count": 1
+  }
+}
