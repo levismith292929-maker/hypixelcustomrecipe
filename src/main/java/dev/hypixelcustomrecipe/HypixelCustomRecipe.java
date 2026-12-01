@@ -24,8 +24,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         MiningExperienceHandler.initialize();
         IronAlloyDropHandler.initialize();
         dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.initialize();
-        dev.hypixelcustomrecipe.entity.puppet.PuppetEntities.initialize();
-        PuppetEncounter.initialize();
+
         HolyWarHandler.initialize();
         ModArmorItems.initialize();
         ModCreativeTab.initialize();
