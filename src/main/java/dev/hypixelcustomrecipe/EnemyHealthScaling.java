@@ -192,7 +192,7 @@ public final class EnemyHealthScaling {
         }
         twin.snapTo(position.x, position.y, position.z, original.getYRot(), original.getXRot());
         twin.setCustomName(Component.literal("Twin ").append(original.getDisplayName()));
-        twin.setCustomNameVisible(true);
+        twin.setCustomNameVisible(false);
         twin.setPersistenceRequired();
         twin.setSilent(original.isSilent());
         twin.setNoAi(original.isNoAi());
