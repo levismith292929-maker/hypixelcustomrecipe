@@ -17,6 +17,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -89,11 +91,29 @@ public abstract class LivingEntityMixin {
         }
     }
 
+    @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
+    private void hypixelcustomrecipe$saveExtendedMobHealth(ValueOutput output, CallbackInfo ci) {
+        EnemyGearProgression.saveExtendedMobHealth((LivingEntity) (Object) this, output);
+    }
+
+    @Inject(method = "readAdditionalSaveData", at = @At("HEAD"))
+    private void hypixelcustomrecipe$loadExtendedMobHealth(ValueInput input, CallbackInfo ci) {
+        // Load the extended maximum before vanilla reads and clamps the saved Health value.
+        EnemyGearProgression.loadExtendedMobHealth((LivingEntity) (Object) this, input);
+    }
+
     @Inject(method = "getMaxHealth", at = @At("RETURN"), cancellable = true)
     private void hypixelcustomrecipe$useVoidriddenMaxHealth(
             CallbackInfoReturnable<Float> cir
     ) {
         LivingEntity entity = (LivingEntity) (Object) this;
+        if (entity instanceof Mob mob && EnemyGearProgression.isManagedMob(mob)) {
+            double extendedMaximum = EnemyGearProgression.getExtendedMobMaxHealth(mob);
+            if (extendedMaximum > 0.0D) {
+                cir.setReturnValue((float) extendedMaximum);
+                return;
+            }
+        }
         if (entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper) {
