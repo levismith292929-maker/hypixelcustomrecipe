@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "X X",
+    "X X"
+  ],
+  "key": {
+    "X": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "hypixel:lapis_boots",
+    "count": 1
+  }
+}
