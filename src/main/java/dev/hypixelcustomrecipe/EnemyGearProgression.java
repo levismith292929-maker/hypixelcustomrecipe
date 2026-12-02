@@ -46,6 +46,7 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
+    private static final Map<UUID, List<Long>> REAPER_KILLS = new ConcurrentHashMap<>();
     private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
@@ -177,8 +178,13 @@ public final class EnemyGearProgression {
             if (!(source.getEntity() instanceof Mob killer) || !isEligibleMob(killer)) return;
             ItemStack accessory = killer.getOffhandItem();
             String id = itemPath(accessory);
-            if (id.equals("devour_ring")) killer.heal(Math.max(1.0F, killer.getMaxHealth() * 0.10F));
-            if (id.equals("reaper_orb")) killer.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 100, 0));
+            if (id.equals("devour_ring")) killer.heal(5.0F);
+            if (id.equals("reaper_orb")) {
+                List<Long> kills = REAPER_KILLS.computeIfAbsent(killer.getUUID(), ignored -> new ArrayList<>());
+                long now = killer.level().getGameTime();
+                kills.removeIf(tick -> now - tick > 100L);
+                kills.add(now);
+            }
             if (itemPath(killer.getMainHandItem()).equals("vengence")) {
                 long now = killer.level().getGameTime();
                 Bloodlust previous = BLOODLUST.get(killer.getUUID());
@@ -861,10 +867,19 @@ public final class EnemyGearProgression {
         if (accessory.equals("nature_gem")) { health += 0.02D; defense += 0.02D; }
         int redClawCritDamage = accessory.equals("red_claw_artifact") ? 5
                 : accessory.equals("red_claw_ring") ? 3 : accessory.equals("red_claw_talisman") ? 1 : 0;
+        int reaperStrength = 0;
+        if (accessory.equals("reaper_orb")) {
+            List<Long> kills = REAPER_KILLS.get(mob.getUUID());
+            if (kills != null) {
+                long now = mob.level().getGameTime();
+                kills.removeIf(tick -> now - tick > 100L);
+                reaperStrength = kills.size() * 2;
+            }
+        }
         return new SkyblockStats(
                 (int) Math.round(base.health() * health),
                 (int) Math.round(base.defense() * defense),
-                (int) Math.round(base.strength() * strength),
+                (int) Math.round(base.strength() * strength) + reaperStrength,
                 base.armorStrength(), base.weaponStrength(),
                 (int) Math.round(base.critChance() * critChance),
                 (int) Math.round(base.critDamage() * critDamage) + redClawCritDamage,
