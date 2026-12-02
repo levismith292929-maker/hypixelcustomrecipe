@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "XXX",
+    "X X",
+    "X X"
+  ],
+  "key": {
+    "X": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "hypixel:lapis_leggings",
+    "count": 1
+  }
+}
