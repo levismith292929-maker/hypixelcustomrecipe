@@ -595,21 +595,21 @@ public final class SkyblockAbilityHandler {
     }
 
     /** Fires a Wither Skull toward the nearest living non-player target. */
-    private static void fireNecronScytheSpecial(ServerPlayer player, ServerLevel level) {
+    public static void fireNecronScytheSpecial(LivingEntity owner, ServerLevel level) {
         LivingEntity target = level.getEntitiesOfClass(LivingEntity.class,
-                        player.getBoundingBox().inflate(64.0D),
-                        entity -> !(entity instanceof Player) && entity.isAlive())
+                        owner.getBoundingBox().inflate(64.0D),
+                        entity -> entity != owner && !(entity instanceof Player) && entity.isAlive())
                 .stream()
-                .min(java.util.Comparator.comparingDouble(player::distanceToSqr))
+                .min(java.util.Comparator.comparingDouble(owner::distanceToSqr))
                 .orElse(null);
         if (target == null) return;
 
         WitherSkull skull = EntityTypes.WITHER_SKULL.create(level, EntitySpawnReason.TRIGGERED);
         if (skull == null) return;
         Vec3 aim = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D)
-                .subtract(player.getEyePosition()).normalize();
-        skull.setOwner(player);
-        skull.setPos(player.getEyePosition());
+                .subtract(owner.getEyePosition()).normalize();
+        skull.setOwner(owner);
+        skull.setPos(owner.getEyePosition());
         skull.setDeltaMovement(aim.scale(1.5D));
         NECRON_SCYTHE_SKULL_TARGETS.put(skull.getUUID(), target.getUUID());
         if (!level.addFreshEntity(skull)) {
