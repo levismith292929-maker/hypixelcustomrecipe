@@ -91,7 +91,7 @@ public final class VoidriddenMobs {
                 VOIDRIDDEN_CREEPER, Creeper.createAttributes().add(Attributes.MAX_HEALTH, 6000.0)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_RAVAGER, Ravager.createAttributes()
+                VOIDRIDDEN_RAVAGER, Ravager.createAttributes().add(Attributes.MAX_HEALTH, 1000000.0)
         );
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
