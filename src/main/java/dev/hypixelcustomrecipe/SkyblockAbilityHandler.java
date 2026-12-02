@@ -124,17 +124,6 @@ public final class SkyblockAbilityHandler {
             }
 
             if (stack.isEmpty()) {
-                if (serverPlayer.isCrouching() && AccessoryBag.hasSpeedTalisman(serverPlayer)) {
-                    useSpeedTalismanDash(serverPlayer);
-                    return InteractionResult.SUCCESS;
-                }
-                if (!serverPlayer.isCrouching()) {
-                    int pieces = ModArmorItems.dashPieceCount(serverPlayer);
-                    if (pieces > 0) {
-                        useDashArmor(serverPlayer, pieces);
-                        return InteractionResult.SUCCESS;
-                    }
-                }
                 return InteractionResult.PASS;
             } else if (stack.is(ModItems.AOTE)) {
                 useAote(serverPlayer);
@@ -208,6 +197,21 @@ public final class SkyblockAbilityHandler {
         return true;
     }
 
+    /** Called from the server's raw use-item packet handler because empty-hand use
+     * does not reliably pass through Fabric's UseItemCallback. */
+    public static boolean tryDashWithEmptyHand(ServerPlayer player) {
+        if (!player.getMainHandItem().isEmpty()) return false;
+        if (player.isCrouching()) {
+            if (!AccessoryBag.hasSpeedTalisman(player)) return false;
+            useSpeedTalismanDash(player);
+            return true;
+        }
+        int pieces = ModArmorItems.dashPieceCount(player);
+        if (pieces <= 0) return false;
+        useDashArmor(player, pieces);
+        return true;
+    }
+
     private static void useDashArmor(ServerPlayer player, int pieces) {
         int costPercent = switch (pieces) {
             case 1 -> 5;
@@ -229,7 +233,10 @@ public final class SkyblockAbilityHandler {
 
     private static void dash(ServerPlayer player, String abilityId, int cost, int distance) {
         SkyblockManaState mana = mana(player);
-        if (mana.isOnCooldown(abilityId)) return;
+        if (mana.isOnCooldown(abilityId)) {
+            player.sendSystemMessage(Component.literal("Dash is on cooldown!"));
+            return;
+        }
         int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, cost);
         if (!mana.spend(adjustedCost)) {
             player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
