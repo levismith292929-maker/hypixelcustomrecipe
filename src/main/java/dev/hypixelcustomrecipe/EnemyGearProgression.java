@@ -45,6 +45,7 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Long> LAST_DODGE = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
     private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
@@ -627,8 +628,20 @@ public final class EnemyGearProgression {
             case "aotd" -> {
                 if (distanceSq <= 144.0D && mob.hasLineOfSight(target)) {
                     DamageSource source = level.damageSources().mobAttack(mob);
-                    target.hurtServer(level, source,
-                            (float) Math.max(15.0D, VanillaWeaponStats.get(held).damage() * 0.20D));
+                    Vec3 origin = mob.position().add(0.0D, mob.getBbHeight() * 0.55D, 0.0D);
+                    Vec3 direction = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D)
+                            .subtract(origin).normalize();
+                    java.util.Set<UUID> hit = new java.util.HashSet<>();
+                    for (int step = 1; step <= 5; step++) {
+                        Vec3 sample = origin.add(direction.scale(step));
+                        for (LivingEntity victim : level.getEntitiesOfClass(LivingEntity.class,
+                                new AABB(sample, sample).inflate(0.85D),
+                                e -> e != mob && e.isAlive() && e instanceof net.minecraft.world.entity.player.Player)) {
+                            if (!hit.add(victim.getUUID())) continue;
+                            victim.hurtServer(level, source, 100.0F);
+                            victim.setRemainingFireTicks(Math.max(victim.getRemainingFireTicks(), 60));
+                        }
+                    }
                     NEXT_ABILITY.put(mob.getUUID(), now + 12L);
                 }
             }
@@ -691,6 +704,11 @@ public final class EnemyGearProgression {
                     if (damage > 0.0F) {
                         SkyblockAbilityHandler.applyScytheTrueDamage(level, target,
                                 level.damageSources().mobAttack(mob), damage);
+                        int uses = SCYTHE_USES.merge(mob.getUUID(), 1, Integer::sum);
+                        if (uses >= 50) {
+                            SCYTHE_USES.put(mob.getUUID(), 0);
+                            SkyblockAbilityHandler.fireNecronScytheSpecial(mob, level);
+                        }
                         NEXT_ABILITY.put(mob.getUUID(), now + 5L);
                     }
                 }
