@@ -56,7 +56,8 @@ public final class AccessoryBag {
                 || stack.is(DatapackItems.RED_CLAW_ARTIFACT)
                 || stack.is(DatapackItems.HUNTER_TALISMAN)
                 || stack.is(DatapackItems.HUNTER_RING)
-                || stack.is(DatapackItems.MANA_AMPLIFIER));
+                || stack.is(DatapackItems.MANA_AMPLIFIER)
+                || stack.is(DatapackItems.SPEED_TALISMAN));
     }
 
     public static SkyblockStats applyAdminRing(ServerPlayer player, SkyblockStats stats) {
@@ -217,6 +218,10 @@ public final class AccessoryBag {
 
     private static boolean has(ServerPlayer player, Item item) {
         return contents(player).stream().anyMatch(stack -> stack.is(item));
+    }
+
+    public static boolean hasSpeedTalisman(ServerPlayer player) {
+        return has(player, DatapackItems.SPEED_TALISMAN);
     }
 
     public static double damageBonusMultiplier(ServerPlayer player) {
