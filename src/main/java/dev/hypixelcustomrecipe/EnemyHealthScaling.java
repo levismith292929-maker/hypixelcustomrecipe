@@ -97,9 +97,10 @@ public final class EnemyHealthScaling {
         for (ServerPlayer player : players) totalDamage += effectiveDamage(player);
         double currentAverageDamage = totalDamage / players.size();
 
-        // Three hits of current best-attack damage is a durable Twin without
-        // allowing historical progression to inflate it into millions of HP.
-        return Math.max(1.0D, currentAverageDamage * 3.0D);
+        // Give Twins enough durability to survive several strong hits,
+        // while keeping their health tied to current damage rather than
+        // accumulated historical progression.
+        return Math.max(1.0D, currentAverageDamage * 10.0D);
     }
 
     public static double getWorldAverageDamage(ServerLevel level) {
