@@ -252,7 +252,7 @@ public final class ModArmorItems {
         if (hit % interval != 0) return damage;
         float reduction = pieces == 4 ? 0.15F : pieces == 3 ? 0.10F : 0.05F;
         float reduced = damage * (1.0F - reduction);
-        if (defender instanceof ServerPlayer && pieces >= 3 && source.getEntity() instanceof LivingEntity attacker && attacker != defender
+        if (pieces >= 3 && source.getEntity() instanceof LivingEntity attacker && attacker != defender
                 && defender.level() instanceof ServerLevel level) {
             float reflect = damage * (pieces == 4 ? 0.15F : 0.10F);
             try {
