@@ -93,14 +93,23 @@ public final class EnemyHealthScaling {
         // the accumulated world progression value (which can grow for months).
         List<ServerPlayer> players = level.getServer().getPlayerList().getPlayers();
         if (players.isEmpty()) return 1.0D;
-        double totalDamage = 0.0D;
-        for (ServerPlayer player : players) totalDamage += effectiveDamage(player);
-        double currentAverageDamage = totalDamage / players.size();
+        double totalMeleeDamage = 0.0D;
+        for (ServerPlayer player : players) {
+            SkyblockPlayerState state = SkyblockPlayerState.get(player);
+            SkyblockStats stats = VengenceHandler.applyActiveBuff(player, state.stats());
+            double melee = stats.calculateWeaponDamage(false)
+                    * state.activePet().damageMultiplier()
+                    * AccessoryBag.damageBonusMultiplier(player);
+            int critChance = Math.max(0, Math.min(100, stats.critChance()));
+            melee *= 1.0D + (critChance / 100.0D) * (stats.criticalMultiplier() - 1.0D);
+            totalMeleeDamage += Math.max(0.0D, melee);
+        }
+        double currentAverageMeleeDamage = totalMeleeDamage / players.size();
 
-        // Give Twins enough durability to survive several strong hits,
-        // while keeping their health tied to current damage rather than
-        // accumulated historical progression.
-        return Math.max(1.0D, currentAverageDamage * 10.0D);
+        // Twin health uses melee damage only. Ability estimates can be far
+        // higher than actual melee hits and were inflating Twins into the
+        // millions of HP. Keep the durability target at ten melee hits.
+        return Math.max(1.0D, currentAverageMeleeDamage * 10.0D);
     }
 
     public static double getWorldAverageDamage(ServerLevel level) {
