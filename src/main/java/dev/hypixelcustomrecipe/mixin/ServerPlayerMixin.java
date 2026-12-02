@@ -1,6 +1,7 @@
 package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.SkyblockPlayerState;
+import dev.hypixelcustomrecipe.EnemyGearProgression;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
