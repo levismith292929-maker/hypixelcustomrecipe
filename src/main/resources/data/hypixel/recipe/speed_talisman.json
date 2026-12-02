@@ -4,7 +4,7 @@
   "category": "equipment",
   "pattern": [
     "HDC",
-    "DBD",
+    "DMD",
     "LDB"
   ],
   "key": {
@@ -13,7 +13,7 @@
     "L": "hypixel:dash_leggings",
     "B": "hypixel:dash_boots",
     "D": "minecraft:diamond",
-    "B2": "minecraft:diamond_block"
+    "M": "minecraft:diamond_block"
   },
   "result": {
     "id": "hypixel:speed_talisman",
