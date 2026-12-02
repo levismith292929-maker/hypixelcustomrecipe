@@ -204,18 +204,30 @@ public final class SkyblockAbilityHandler {
         return true;
     }
 
-    /** Called from the server's raw use-item packet handler because empty-hand use
-     * does not reliably pass through Fabric's UseItemCallback. */
+    /** Handles an empty-hand right-click and selects the longest available dash. */
     public static boolean tryDashWithEmptyHand(ServerPlayer player) {
         if (!player.getMainHandItem().isEmpty()) return false;
-        if (player.isCrouching()) {
-            if (!AccessoryBag.hasSpeedTalisman(player)) return false;
-            useSpeedTalismanDash(player);
-            return true;
-        }
+
         int pieces = ModArmorItems.dashPieceCount(player);
-        if (pieces <= 0) return false;
-        useDashArmor(player, pieces);
+        boolean hasTalisman = AccessoryBag.hasSpeedTalisman(player);
+        if (pieces <= 0 && !hasTalisman) return false;
+
+        int armorDistance = switch (pieces) {
+            case 1 -> 1;
+            case 2 -> 3;
+            case 3 -> 5;
+            case 4 -> 10;
+            default -> 0;
+        };
+        int talismanDistance = hasTalisman ? 6 : 0;
+
+        // If both are available, use whichever provides the longer dash.
+        // Armor wins an exact tie so its set ability is not masked by the talisman.
+        if (armorDistance >= talismanDistance && pieces > 0) {
+            useDashArmor(player, pieces);
+        } else if (hasTalisman) {
+            useSpeedTalismanDash(player);
+        }
         return true;
     }
 
