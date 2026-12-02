@@ -228,7 +228,7 @@ public final class ModArmorItems {
         return count;
     }
 
-    public static int knightPieceCount(net.minecraft.world.entity.player.Player player) {
+    public static int knightPieceCount(LivingEntity player) {
         int count = 0;
         if (isSetPiece(player, EquipmentSlot.HEAD, "knight_helmet")) count++;
         if (isSetPiece(player, EquipmentSlot.CHEST, "knight_chestplate")) count++;
@@ -237,12 +237,12 @@ public final class ModArmorItems {
         return count;
     }
 
-    public static boolean isWearingFullKnightSet(net.minecraft.world.entity.player.Player player) {
+    public static boolean isWearingFullKnightSet(LivingEntity player) {
         return knightPieceCount(player) == 4;
     }
 
     /** Applies the Knight set's every-Nth-hit reduction and reflection. */
-    public static float applyKnightHitBonus(ServerPlayer defender, net.minecraft.world.damagesource.DamageSource source,
+    public static float applyKnightHitBonus(LivingEntity defender, net.minecraft.world.damagesource.DamageSource source,
                                              float damage) {
         if (KNIGHT_REFLECTING.get()) return damage;
         int pieces = knightPieceCount(defender);
@@ -252,7 +252,7 @@ public final class ModArmorItems {
         if (hit % interval != 0) return damage;
         float reduction = pieces == 4 ? 0.15F : pieces == 3 ? 0.10F : 0.05F;
         float reduced = damage * (1.0F - reduction);
-        if (pieces >= 3 && source.getEntity() instanceof LivingEntity attacker && attacker != defender
+        if (defender instanceof ServerPlayer && pieces >= 3 && source.getEntity() instanceof LivingEntity attacker && attacker != defender
                 && defender.level() instanceof ServerLevel level) {
             float reflect = damage * (pieces == 4 ? 0.15F : 0.10F);
             try {
