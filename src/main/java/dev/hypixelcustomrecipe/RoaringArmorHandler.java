@@ -13,6 +13,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 
 /**
@@ -23,6 +25,7 @@ import java.util.UUID;
 public final class RoaringArmorHandler {
     private static final Map<UUID, Vec3> LAST_POSITIONS = new HashMap<>();
     private static final List<ArmorStand> ECHOES = new ArrayList<>();
+    private static final Map<UUID, UUID> ECHO_OWNERS = new HashMap<>();
 
     private RoaringArmorHandler() {}
 
@@ -34,7 +37,32 @@ public final class RoaringArmorHandler {
                 ArmorStand echo = iterator.next();
                 if (!echo.isAlive() || echo.tickCount >= 27) {
                     echo.discard();
+                    ECHO_OWNERS.remove(echo.getUUID());
                     iterator.remove();
+                }
+            }
+
+            // A victim can only be hit once per server tick, even when several
+            // overlapping afterimages from the same trail touch them.
+            Set<UUID> damagedThisTick = new HashSet<>();
+            for (ArmorStand echo : ECHOES) {
+                if (!(echo.level() instanceof ServerLevel echoLevel)) continue;
+                UUID ownerId = ECHO_OWNERS.get(echo.getUUID());
+                if (ownerId == null) continue;
+                for (ServerPlayer victim : echoLevel.getEntitiesOfClass(
+                        ServerPlayer.class, echo.getBoundingBox().inflate(0.08D),
+                        candidate -> candidate.isAlive()
+                                && !candidate.getUUID().equals(ownerId)
+                                && !damagedThisTick.contains(candidate.getUUID()))) {
+                    SkyblockPlayerState state = SkyblockPlayerState.get(victim);
+                    int maximumHealth = state.maximumHealth();
+                    if (maximumHealth <= 0) continue;
+                    // applyTrueDamage accepts vanilla-heart units; custom Health
+                    // is measured in tenths of those units.
+                    boolean killed = state.applyTrueDamage(maximumHealth * 0.001F);
+                    state.markCombat();
+                    damagedThisTick.add(victim.getUUID());
+                    if (killed) victim.die(victim.damageSources().generic());
                 }
             }
 
@@ -107,5 +135,6 @@ public final class RoaringArmorHandler {
 
         level.addFreshEntity(echo);
         ECHOES.add(echo);
+        ECHO_OWNERS.put(echo.getUUID(), player.getUUID());
     }
 }
