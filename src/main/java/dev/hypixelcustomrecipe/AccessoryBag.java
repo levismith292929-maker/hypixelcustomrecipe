@@ -242,6 +242,12 @@ public final class AccessoryBag {
                 NonNullList.withSize(SIZE, ItemStack.EMPTY));
     }
 
+    /** Returns copies of stored accessories so permanent progression can inspect owned items. */
+    public static List<ItemStack> progressionStacks(ServerPlayer player) {
+        return contents(player).stream().filter(stack -> !stack.isEmpty())
+                .map(ItemStack::copy).toList();
+    }
+
     public static void clear(ServerPlayer player) {
         NonNullList<ItemStack> items = contents(player);
         for (int i = 0; i < SIZE; i++) items.set(i, ItemStack.EMPTY);
