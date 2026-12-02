@@ -204,7 +204,7 @@ public final class SkyblockAbilityHandler {
         return true;
     }
 
-    /** Handles an empty-hand right-click and selects the longest available dash. */
+    /** Handles an empty-hand right-click and selects the strongest available dash. */
     public static boolean tryDashWithEmptyHand(ServerPlayer player) {
         if (!player.getMainHandItem().isEmpty()) return false;
 
@@ -213,41 +213,32 @@ public final class SkyblockAbilityHandler {
         if (pieces <= 0 && !hasTalisman) return false;
 
         int armorDistance = switch (pieces) {
-            case 1 -> 1;
-            case 2 -> 3;
-            case 3 -> 5;
-            case 4 -> 10;
+            case 1 -> 3;
+            case 2 -> 5;
+            case 3 -> 8;
+            case 4 -> 11;
             default -> 0;
         };
-        int talismanDistance = hasTalisman ? 6 : 0;
+        int armorCostPercent = pieces * 2;
+        int talismanDistance = hasTalisman ? 5 : 0;
 
-        // If both are available, use whichever provides the longer dash.
-        // Armor wins an exact tie so its set ability is not masked by the talisman.
-        if (armorDistance >= talismanDistance && pieces > 0) {
-            useDashArmor(player, pieces);
+        // The talisman supplies a 5-block, 6%-mana dash. When armor exceeds
+        // that distance, its dash gains 3 blocks and costs one extra percentage point.
+        if (hasTalisman && armorDistance > talismanDistance) {
+            int distance = armorDistance + 3;
+            int costPercent = armorCostPercent + 1;
+            useDash(player, "dash_armor", costPercent, distance);
         } else if (hasTalisman) {
-            useSpeedTalismanDash(player);
+            useDash(player, "speed_talisman", 6, 5);
+        } else {
+            useDash(player, "dash_armor", armorCostPercent, armorDistance);
         }
         return true;
     }
 
-    private static void useDashArmor(ServerPlayer player, int pieces) {
-        int costPercent = switch (pieces) {
-            case 1 -> 5;
-            case 2 -> 8; // 7.5%, rounded to the nearest whole percent for the displayed tier.
-            case 3 -> 10;
-            default -> 15;
-        };
-        // The two-piece tier is exactly 7.5%; calculate the fractional percentage directly.
-        double exactPercent = pieces == 2 ? 0.075D : costPercent / 100.0D;
-        int cost = (int) Math.round(mana(player).maximumMana() * exactPercent);
-        int distance = switch (pieces) { case 1 -> 1; case 2 -> 3; case 3 -> 5; default -> 10; };
-        dash(player, "dash_armor", cost, distance);
-    }
-
-    private static void useSpeedTalismanDash(ServerPlayer player) {
-        int cost = (int) Math.round(mana(player).maximumMana() * 0.125D);
-        dash(player, "speed_talisman", cost, 6);
+    private static void useDash(ServerPlayer player, String abilityId, int costPercent, int distance) {
+        int cost = (int) Math.round(mana(player).maximumMana() * (costPercent / 100.0D));
+        dash(player, abilityId, cost, distance);
     }
 
     private static void dash(ServerPlayer player, String abilityId, int cost, int distance) {
