@@ -25,12 +25,25 @@ import java.util.UUID;
 public final class RoaringArmorHandler {
     private static final Map<UUID, Vec3> LAST_POSITIONS = new HashMap<>();
     private static final List<ArmorStand> ECHOES = new ArrayList<>();
+    private static final List<PendingEcho> PENDING_ECHOES = new ArrayList<>();
+    private static final int SPAWN_DELAY_TICKS = 2;
     private static final Map<UUID, UUID> ECHO_OWNERS = new HashMap<>();
 
     private RoaringArmorHandler() {}
 
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            // Spawn afterimages two ticks after the player passes, keeping them out of the camera.
+            Iterator<PendingEcho> pendingIterator = PENDING_ECHOES.iterator();
+            while (pendingIterator.hasNext()) {
+                PendingEcho pending = pendingIterator.next();
+                if (--pending.ticksRemaining <= 0) {
+                    spawnEcho(pending.level, pending.player, pending.position,
+                            pending.backX, pending.backZ, pending.echoIndex);
+                    pendingIterator.remove();
+                }
+            }
+
             // Fade old silhouettes quickly so the trail remains a streak, not a crowd.
             Iterator<ArmorStand> iterator = ECHOES.iterator();
             while (iterator.hasNext()) {
@@ -57,8 +70,8 @@ public final class RoaringArmorHandler {
                     SkyblockPlayerState state = SkyblockPlayerState.get(victim);
                     int maximumHealth = state.maximumHealth();
                     if (maximumHealth <= 0) continue;
-                    // applyTrueDamage accepts vanilla-heart units; custom Health
-                    // is measured in tenths of those units.
+                    // applyTrueDamage converts 1 damage unit into 10 custom Health.
+                    // maximumHealth * 0.001 therefore removes exactly 1% of max Health.
                     boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
                     state.markCombat();
                     damagedThisTick.add(victim.getUUID());
@@ -71,6 +84,7 @@ public final class RoaringArmorHandler {
                     UUID id = player.getUUID();
                     if (!ModArmorItems.isWearingFullRoaringSet(player) || !player.isAlive()) {
                         LAST_POSITIONS.remove(id);
+                        PENDING_ECHOES.removeIf(pending -> pending.player.getUUID().equals(id));
                         continue;
                     }
 
@@ -96,11 +110,33 @@ public final class RoaringArmorHandler {
                                 current.y + (echoIndex * 0.025D),
                                 current.z + backZ * distance + sideZ
                         );
-                        spawnEcho(level, player, position, backX, backZ, echoIndex);
+                        PENDING_ECHOES.add(new PendingEcho(level, player, position,
+                                backX, backZ, echoIndex, SPAWN_DELAY_TICKS));
                     }
                 }
             }
         });
+    }
+
+    private static final class PendingEcho {
+        private final ServerLevel level;
+        private final ServerPlayer player;
+        private final Vec3 position;
+        private final double backX;
+        private final double backZ;
+        private final int echoIndex;
+        private int ticksRemaining;
+
+        private PendingEcho(ServerLevel level, ServerPlayer player, Vec3 position,
+                            double backX, double backZ, int echoIndex, int ticksRemaining) {
+            this.level = level;
+            this.player = player;
+            this.position = position;
+            this.backX = backX;
+            this.backZ = backZ;
+            this.echoIndex = echoIndex;
+            this.ticksRemaining = ticksRemaining;
+        }
     }
 
     private static void spawnEcho(ServerLevel level, ServerPlayer player, Vec3 position,
