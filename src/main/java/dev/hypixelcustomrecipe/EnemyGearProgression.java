@@ -1,0 +1,629 @@
+package dev.hypixelcustomrecipe;
+
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.warden.Warden;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Permanent player gear records and the non-Voidridden enemy gear/AI progression.
+ * Scores are progression gates, not damage values.
+ */
+public final class EnemyGearProgression {
+    private static final Map<UUID, Progress> PLAYER_PROGRESS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_DODGE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
+
+    private static final Map<String, Double> WEAPON_POINTS = Map.ofEntries(
+            Map.entry("wooden_sword", 0.1D), Map.entry("stone_sword", 0.25D),
+            Map.entry("iron_sword", 0.5D), Map.entry("golden_sword", 0.4D),
+            Map.entry("diamond_sword", 1.0D), Map.entry("netherite_sword", 2.0D),
+            Map.entry("wooden_axe", 0.1D), Map.entry("stone_axe", 0.2D),
+            Map.entry("iron_axe", 0.4D), Map.entry("golden_axe", 0.4D),
+            Map.entry("diamond_axe", 0.8D), Map.entry("netherite_axe", 1.5D),
+            Map.entry("copper_sword", 0.65D), Map.entry("copper_axe", 0.5D),
+            Map.entry("hunter_knife", 0.5D), Map.entry("raider_axe", 0.75D),
+            Map.entry("zombie_sword", 5.0D), Map.entry("ornate_zombie_sword", 8.0D),
+            Map.entry("embellished_zombie_sword", 12.0D), Map.entry("aote", 6.0D),
+            Map.entry("aotv", 9.0D), Map.entry("aotd", 15.0D),
+            Map.entry("livid_dagger", 22.0D), Map.entry("halberd_of_the_shredded", 25.0D),
+            Map.entry("atomsplit_katana", 35.0D), Map.entry("dark_claymore", 45.0D),
+            Map.entry("astraea", 65.0D), Map.entry("hyperion", 75.0D),
+            Map.entry("necrons_scythe", 50.0D), Map.entry("vengence", 15.0D),
+            Map.entry("voidsplit_katana", 30.0D), Map.entry("soul_blade", 125.0D)
+    );
+
+    private static final Map<String, Integer> ARMOR_POINTS = Map.ofEntries(
+            Map.entry("leather_helmet", 1), Map.entry("leather_chestplate", 1),
+            Map.entry("leather_leggings", 1), Map.entry("leather_boots", 1),
+            Map.entry("golden_helmet", 2), Map.entry("golden_chestplate", 2),
+            Map.entry("golden_leggings", 2), Map.entry("golden_boots", 2),
+            Map.entry("chainmail_helmet", 3), Map.entry("chainmail_chestplate", 3),
+            Map.entry("chainmail_leggings", 3), Map.entry("chainmail_boots", 3),
+            Map.entry("copper_helmet", 3), Map.entry("copper_chestplate", 4),
+            Map.entry("copper_leggings", 3), Map.entry("copper_boots", 3),
+            Map.entry("iron_helmet", 4), Map.entry("iron_chestplate", 5),
+            Map.entry("iron_leggings", 4), Map.entry("iron_boots", 4),
+            Map.entry("diamond_helmet", 7), Map.entry("diamond_chestplate", 8),
+            Map.entry("diamond_leggings", 7), Map.entry("diamond_boots", 7),
+            Map.entry("netherite_helmet", 10), Map.entry("netherite_chestplate", 10),
+            Map.entry("netherite_leggings", 10), Map.entry("netherite_boots", 10),
+            Map.entry("lapis_helmet", 4), Map.entry("lapis_chestplate", 4),
+            Map.entry("lapis_leggings", 4), Map.entry("lapis_boots", 4),
+            Map.entry("rosetta_helmet", 8), Map.entry("rosetta_chestplate", 9),
+            Map.entry("rosetta_leggings", 8), Map.entry("rosetta_boots", 8),
+            Map.entry("dash_helmet", 1), Map.entry("dash_chestplate", 1),
+            Map.entry("dash_leggings", 1), Map.entry("dash_boots", 1),
+            Map.entry("knight_helmet", 15), Map.entry("knight_chestplate", 25),
+            Map.entry("knight_leggings", 20), Map.entry("knight_boots", 12),
+            Map.entry("old_dragon_helmet", 20), Map.entry("old_dragon_chestplate", 35),
+            Map.entry("old_dragon_leggings", 30), Map.entry("old_dragon_boots", 18),
+            Map.entry("young_dragon_helmet", 20), Map.entry("young_dragon_chestplate", 35),
+            Map.entry("young_dragon_leggings", 30), Map.entry("young_dragon_boots", 18),
+            Map.entry("protector_dragon_helmet", 22), Map.entry("protector_dragon_chestplate", 38),
+            Map.entry("protector_dragon_leggings", 32), Map.entry("protector_dragon_boots", 20),
+            Map.entry("wise_dragon_helmet", 23), Map.entry("wise_dragon_chestplate", 38),
+            Map.entry("wise_dragon_leggings", 32), Map.entry("wise_dragon_boots", 20),
+            Map.entry("strong_dragon_helmet", 25), Map.entry("strong_dragon_chestplate", 42),
+            Map.entry("strong_dragon_leggings", 35), Map.entry("strong_dragon_boots", 22),
+            Map.entry("unstable_dragon_helmet", 25), Map.entry("unstable_dragon_chestplate", 40),
+            Map.entry("unstable_dragon_leggings", 34), Map.entry("unstable_dragon_boots", 21),
+            Map.entry("superior_dragon_helmet", 30), Map.entry("superior_dragon_chestplate", 50),
+            Map.entry("superior_dragon_leggings", 42), Map.entry("superior_dragon_boots", 26),
+            Map.entry("necron_helmet", 100), Map.entry("necron_chestplate", 150),
+            Map.entry("necron_leggings", 130), Map.entry("necron_boots", 80),
+            Map.entry("roaring_helmet", 300), Map.entry("roaring_chestplate", 500),
+            Map.entry("roaring_leggings", 450), Map.entry("roaring_boots", 275)
+    );
+
+    private static final Map<String, Integer> USABLE_POINTS = Map.ofEntries(
+            Map.entry("zombie_ring", 1), Map.entry("spider_ring", 1),
+            Map.entry("red_claw_talisman", 1), Map.entry("hunter_talisman", 1),
+            Map.entry("devour_ring", 2), Map.entry("tarantula_talisman", 2),
+            Map.entry("red_claw_ring", 2), Map.entry("hunter_ring", 2),
+            Map.entry("speed_talisman", 2), Map.entry("zombie_artifact", 3),
+            Map.entry("spider_artifact", 3), Map.entry("red_claw_artifact", 3),
+            Map.entry("reaper_orb", 4), Map.entry("mana_amplifier", 5),
+            Map.entry("ruby_mask", 4), Map.entry("amethyst_mask", 4),
+            Map.entry("amber_mask", 4), Map.entry("topaz_mask", 4),
+            Map.entry("sapphire_mask", 4), Map.entry("jade_mask", 4),
+            Map.entry("opal_mask", 4), Map.entry("jasper_mask", 4),
+            Map.entry("nature_gem", 3), Map.entry("gem_tank", 8),
+            Map.entry("admin_ring", 10)
+    );
+
+    private static volatile Averages averages = Averages.EMPTY;
+    private static long lastPlayerScan = Long.MIN_VALUE;
+
+    private EnemyGearProgression() {}
+
+    public static void initialize() {
+        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
+            if (!(entity instanceof Mob mob) || !isEligibleMob(mob)) return;
+            disableEquipmentDrops(mob);
+            // Newly created entities have not ticked yet. Saved entities retain
+            // their original equipment and are never rerolled on chunk reload.
+            if (mob.tickCount == 0) equipForCurrentProgression(mob, level);
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            long gameTime = server.overworld().getGameTime();
+            if (gameTime % 20L == 0L || lastPlayerScan == Long.MIN_VALUE) {
+                lastPlayerScan = gameTime;
+                for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                    scanPlayer(player);
+                }
+                averages = calculateAverages(server);
+            }
+            LAST_DODGE.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+            NEXT_ABILITY.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+        });
+
+        ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (!(source.getEntity() instanceof Mob killer) || !isEligibleMob(killer)) return;
+            ItemStack accessory = killer.getOffhandItem();
+            String id = itemPath(accessory);
+            if (id.equals("devour_ring")) killer.heal(Math.max(1.0F, killer.getMaxHealth() * 0.10F));
+            if (id.equals("reaper_orb")) killer.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 100, 0));
+        });
+    }
+
+    public static void savePlayer(ServerPlayer player, ValueOutput output) {
+        Progress progress = PLAYER_PROGRESS.get(player.getUUID());
+        if (progress == null) progress = new Progress();
+        output.putDouble("hypixel_enemy_best_weapon", progress.weapon);
+        output.putInt("hypixel_enemy_best_usable", progress.usable);
+        output.putInt("hypixel_enemy_best_armor_head", progress.armor[0]);
+        output.putInt("hypixel_enemy_best_armor_chest", progress.armor[1]);
+        output.putInt("hypixel_enemy_best_armor_legs", progress.armor[2]);
+        output.putInt("hypixel_enemy_best_armor_feet", progress.armor[3]);
+    }
+
+    public static void loadPlayer(ServerPlayer player, ValueInput input) {
+        Progress progress = new Progress();
+        progress.weapon = Math.max(0.0D, input.getDoubleOr("hypixel_enemy_best_weapon", 0.0D));
+        progress.usable = Math.max(0, input.getIntOr("hypixel_enemy_best_usable", 0));
+        progress.armor[0] = Math.max(0, input.getIntOr("hypixel_enemy_best_armor_head", 0));
+        progress.armor[1] = Math.max(0, input.getIntOr("hypixel_enemy_best_armor_chest", 0));
+        progress.armor[2] = Math.max(0, input.getIntOr("hypixel_enemy_best_armor_legs", 0));
+        progress.armor[3] = Math.max(0, input.getIntOr("hypixel_enemy_best_armor_feet", 0));
+        PLAYER_PROGRESS.put(player.getUUID(), progress);
+    }
+
+    private static void scanPlayer(ServerPlayer player) {
+        Progress progress = PLAYER_PROGRESS.computeIfAbsent(player.getUUID(), ignored -> new Progress());
+        for (ItemStack stack : player.getInventory().items) recordStack(progress, stack);
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND}) {
+            recordStack(progress, player.getItemBySlot(slot));
+        }
+        for (ItemStack stack : AccessoryBag.progressionStacks(player)) recordStack(progress, stack);
+    }
+
+    private static void recordStack(Progress progress, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        double weapon = weaponPoints(stack);
+        if (weapon > progress.weapon) progress.weapon = weapon;
+        int armor = armorPoints(stack);
+        int slot = armorSlotIndex(stack);
+        if (slot >= 0 && armor > progress.armor[slot]) progress.armor[slot] = armor;
+        int usable = usablePoints(stack);
+        if (usable > progress.usable) progress.usable = usable;
+    }
+
+    private static Averages calculateAverages(MinecraftServer server) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+        if (players.isEmpty()) return Averages.EMPTY;
+        double weapon = 0.0D;
+        double usable = 0.0D;
+        double[] armor = new double[4];
+        for (ServerPlayer player : players) {
+            Progress progress = PLAYER_PROGRESS.computeIfAbsent(player.getUUID(), ignored -> new Progress());
+            weapon += progress.weapon;
+            usable += progress.usable;
+            for (int i = 0; i < 4; i++) armor[i] += progress.armor[i];
+        }
+        double count = players.size();
+        for (int i = 0; i < 4; i++) armor[i] /= count;
+        return new Averages(weapon / count, armor, usable / count);
+    }
+
+    public static double weaponPoints(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return 0.0D;
+        return WEAPON_POINTS.getOrDefault(itemPath(stack), 0.0D);
+    }
+
+    public static int armorPoints(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return 0;
+        String path = itemPath(stack);
+        if (path.endsWith("_dark")) {
+            String base = path.substring(0, path.length() - 5);
+            return switch (base) {
+                case "roaring_helmet" -> 8000;
+                case "roaring_chestplate" -> 10000;
+                case "roaring_leggings" -> 9000;
+                case "roaring_boots" -> 7000;
+                default -> 0;
+            };
+        }
+        if (path.endsWith("_3star_void")) {
+            String base = path.substring(0, path.length() - "_3star_void".length());
+            if (base.startsWith("necron_")) {
+                return switch (base) {
+                    case "necron_helmet" -> 300;
+                    case "necron_chestplate" -> 450;
+                    case "necron_leggings" -> 390;
+                    case "necron_boots" -> 240;
+                    default -> 0;
+                };
+            }
+            return applyStarMultiplier(ARMOR_POINTS.getOrDefault(base, 0), 3);
+        }
+        int stars = 0;
+        String base = path;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("_(\\d+)star$").matcher(path);
+        if (matcher.find()) {
+            stars = Integer.parseInt(matcher.group(1));
+            base = path.substring(0, matcher.start());
+        }
+        return applyStarMultiplier(ARMOR_POINTS.getOrDefault(base, 0), stars);
+    }
+
+    private static int applyStarMultiplier(int base, int stars) {
+        int score = base;
+        for (int i = 0; i < stars && score > 0; i++) {
+            score = (int) Math.min(Integer.MAX_VALUE, ((long) score * 3L + 1L) / 2L);
+        }
+        return score;
+    }
+
+    private static int armorSlotIndex(ItemStack stack) {
+        String path = itemPath(stack);
+        if (path.endsWith("_helmet")) return 0;
+        if (path.endsWith("_chestplate")) return 1;
+        if (path.endsWith("_leggings")) return 2;
+        if (path.endsWith("_boots")) return 3;
+        if (path.endsWith("_dark")) {
+            if (path.contains("_helmet_")) return 0;
+            if (path.contains("_chestplate_")) return 1;
+            if (path.contains("_leggings_")) return 2;
+            if (path.contains("_boots_")) return 3;
+        }
+        if (path.endsWith("_3star_void") || path.matches(".*_[0-9]+star$")) {
+            if (path.contains("_helmet_")) return 0;
+            if (path.contains("_chestplate_")) return 1;
+            if (path.contains("_leggings_")) return 2;
+            if (path.contains("_boots_")) return 3;
+        }
+        return -1;
+    }
+
+    private static int usablePoints(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !AccessoryBag.isAccessory(stack)) return 0;
+        return USABLE_POINTS.getOrDefault(itemPath(stack), 1);
+    }
+
+    private static String itemPath(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return "";
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id == null ? "" : id.getPath();
+    }
+
+    private static void equipForCurrentProgression(Mob mob, ServerLevel level) {
+        Averages current = averages;
+        Item weapon = chooseWeapon(level, current.weapon);
+        if (weapon != null) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
+
+        for (int slot = 0; slot < 4; slot++) {
+            Item armor = chooseArmor(level, slot, current.armor[slot]);
+            if (armor != null) {
+                EquipmentSlot equipmentSlot = switch (slot) {
+                    case 0 -> EquipmentSlot.HEAD;
+                    case 1 -> EquipmentSlot.CHEST;
+                    case 2 -> EquipmentSlot.LEGS;
+                    default -> EquipmentSlot.FEET;
+                };
+                mob.setItemSlot(equipmentSlot, new ItemStack(armor));
+            }
+        }
+
+        Item usable = chooseUsable(level, current.usable);
+        if (usable != null) mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(usable));
+        disableEquipmentDrops(mob);
+    }
+
+    private static void disableEquipmentDrops(Mob mob) {
+        mob.setCanPickUpLoot(false);
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            mob.setDropChance(slot, 0.0F);
+        }
+    }
+
+    private static Item chooseWeapon(ServerLevel level, double maximum) {
+        List<Item> choices = new ArrayList<>();
+        for (Item item : vanillaWeapons()) {
+            if (WEAPON_POINTS.getOrDefault(itemPath(item), 0.0D) <= maximum) choices.add(item);
+        }
+        for (Item item : customWeapons()) {
+            if (WEAPON_POINTS.getOrDefault(itemPath(item), 0.0D) <= maximum) choices.add(item);
+        }
+        return choices.isEmpty() ? null : choices.get(level.getRandom().nextInt(choices.size()));
+    }
+
+    private static Item chooseArmor(ServerLevel level, int slot, double maximum) {
+        List<Item> choices = new ArrayList<>();
+        for (Item item : vanillaArmor(slot)) {
+            if (armorPoints(new ItemStack(item)) <= maximum) choices.add(item);
+        }
+        for (Item item : ModArmorItems.all().values()) {
+            ItemStack stack = new ItemStack(item);
+            if (armorSlotIndex(stack) == slot && armorPoints(stack) > 0 && armorPoints(stack) <= maximum) {
+                choices.add(item);
+            }
+        }
+        return choices.isEmpty() ? null : choices.get(level.getRandom().nextInt(choices.size()));
+    }
+
+    private static Item chooseUsable(ServerLevel level, double maximum) {
+        List<Item> choices = new ArrayList<>();
+        for (Item item : usableItems()) {
+            int points = USABLE_POINTS.getOrDefault(itemPath(item), 1);
+            if (points <= maximum) choices.add(item);
+        }
+        return choices.isEmpty() ? null : choices.get(level.getRandom().nextInt(choices.size()));
+    }
+
+    private static List<Item> vanillaWeapons() {
+        return List.of(Items.WOODEN_SWORD, Items.STONE_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD,
+                Items.DIAMOND_SWORD, Items.NETHERITE_SWORD, Items.WOODEN_AXE, Items.STONE_AXE,
+                Items.IRON_AXE, Items.GOLDEN_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE,
+                Items.COPPER_SWORD, Items.COPPER_AXE);
+    }
+
+    private static List<Item> customWeapons() {
+        return List.of(ModItems.AOTE, DatapackItems.AOTV, DatapackItems.AOTD,
+                DatapackItems.ASTRAEA, DatapackItems.HYPERION, DatapackItems.VOIDSPLIT_KATANA,
+                DatapackItems.SOUL_BLADE, DatapackItems.NECRONS_SCYTHE, DatapackItems.ATOMSPLIT_KATANA,
+                DatapackItems.LIVID_DAGGER, DatapackItems.DARK_CLAYMORE, DatapackItems.HALBERD_OF_THE_SHREDDED,
+                ModItems.HUNTER_KNIFE, ModItems.RAIDER_AXE, DatapackItems.VENGENCE,
+                DatapackItems.ZOMBIE_SWORD, DatapackItems.ORNATE_ZOMBIE_SWORD,
+                DatapackItems.EMBELLISHED_ZOMBIE_SWORD);
+    }
+
+    private static List<Item> vanillaArmor(int slot) {
+        return switch (slot) {
+            case 0 -> List.of(Items.LEATHER_HELMET, Items.GOLDEN_HELMET, Items.CHAINMAIL_HELMET,
+                    Items.COPPER_HELMET, Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET);
+            case 1 -> List.of(Items.LEATHER_CHESTPLATE, Items.GOLDEN_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE,
+                    Items.COPPER_CHESTPLATE, Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE);
+            case 2 -> List.of(Items.LEATHER_LEGGINGS, Items.GOLDEN_LEGGINGS, Items.CHAINMAIL_LEGGINGS,
+                    Items.COPPER_LEGGINGS, Items.IRON_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.NETHERITE_LEGGINGS);
+            default -> List.of(Items.LEATHER_BOOTS, Items.GOLDEN_BOOTS, Items.CHAINMAIL_BOOTS,
+                    Items.COPPER_BOOTS, Items.IRON_BOOTS, Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS);
+        };
+    }
+
+    private static List<Item> usableItems() {
+        return List.of(DatapackItems.ZOMBIE_RING, DatapackItems.DEVOUR_RING,
+                DatapackItems.ZOMBIE_ARTIFACT, DatapackItems.REAPER_ORB,
+                DatapackItems.SPIDER_RING, DatapackItems.TARANTULA_TALISMAN,
+                DatapackItems.SPIDER_ARTIFACT, DatapackItems.RED_CLAW_TALISMAN,
+                DatapackItems.RED_CLAW_RING, DatapackItems.RED_CLAW_ARTIFACT,
+                DatapackItems.HUNTER_TALISMAN, DatapackItems.HUNTER_RING,
+                DatapackItems.MANA_AMPLIFIER, DatapackItems.SPEED_TALISMAN,
+                DatapackItems.ADMIN_RING, GemstoneAccessoryItems.RUBY_MASK,
+                GemstoneAccessoryItems.AMETHYST_MASK, GemstoneAccessoryItems.AMBER_MASK,
+                GemstoneAccessoryItems.TOPAZ_MASK, GemstoneAccessoryItems.SAPPHIRE_MASK,
+                GemstoneAccessoryItems.JADE_MASK, GemstoneAccessoryItems.OPAL_MASK,
+                GemstoneAccessoryItems.JASPER_MASK, GemstoneAccessoryItems.NATURE_GEM,
+                GemstoneAccessoryItems.GEM_TANK);
+    }
+
+    public static boolean isEligibleMob(Mob mob) {
+        if (mob == null || mob.level().isClientSide()) return false;
+        if (mob.getType().getCategory() != MobCategory.MONSTER) return false;
+        if (mob instanceof WitherBoss || mob instanceof EnderDragon || mob instanceof Warden) return false;
+        if (HolyWarHandler.isHolyEnemy(mob)) return false;
+        String className = mob.getClass().getName();
+        if (className.contains(".entity.voidridden.")) return false;
+        Identifier typeId = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
+        return typeId == null || !typeId.getPath().startsWith("voidridden_");
+    }
+
+    public static boolean isManagedMob(Mob mob) {
+        return isEligibleMob(mob);
+    }
+
+    /** Called from LivingEntity.tick; all behavior remains server-side. */
+    public static void tickMob(LivingEntity entity) {
+        if (!(entity instanceof Mob mob) || !isEligibleMob(mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (mob.tickCount % 20 == 0 && hasFullArmorSet(mob, "roaring")) {
+            mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 30, 0, true, false));
+        }
+        if (mob.tickCount % 5 != 0) return;
+        dodgeIncoming(mob, level);
+        useHeldAbility(mob, level);
+    }
+
+    private static void dodgeIncoming(Mob mob, ServerLevel level) {
+        long now = level.getGameTime();
+        if (now - LAST_DODGE.getOrDefault(mob.getUUID(), -1000L) < 10L) return;
+        Vec3 center = mob.position().add(0.0D, mob.getBbHeight() * 0.5D, 0.0D);
+        for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(7.0D),
+                p -> p.isAlive() && p.getOwner() != mob)) {
+            Vec3 velocity = projectile.getDeltaMovement();
+            double speedSq = velocity.lengthSqr();
+            if (speedSq < 0.04D) continue;
+            double time = center.subtract(projectile.position()).dot(velocity) / speedSq;
+            if (time <= 0.0D || time > 5.0D) continue;
+            Vec3 closest = projectile.position().add(velocity.scale(time));
+            if (closest.distanceToSqr(center) > 1.35D) continue;
+            Vec3 side = new Vec3(-velocity.z, 0.0D, velocity.x);
+            if (side.lengthSqr() < 1.0E-5D) continue;
+            side = side.normalize();
+            if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
+            mob.setDeltaMovement(mob.getDeltaMovement().add(side.scale(0.58D)
+                    .add(0.0D, mob.onGround() ? 0.18D : 0.0D, 0.0D)));
+            mob.fallDistance = 0.0F;
+            LAST_DODGE.put(mob.getUUID(), now);
+            return;
+        }
+
+        LivingEntity target = mob.getTarget();
+        if (target != null && target.isAlive() && mob.distanceToSqr(target) < 7.0D
+                && mob.getRandom().nextInt(5) == 0) {
+            Vec3 away = mob.position().subtract(target.position());
+            Vec3 side = new Vec3(-away.z, 0.0D, away.x);
+            if (side.lengthSqr() > 1.0E-5D) {
+                side = side.normalize();
+                if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
+                mob.setDeltaMovement(mob.getDeltaMovement().add(side.scale(0.38D)
+                        .add(0.0D, mob.onGround() ? 0.12D : 0.0D, 0.0D)));
+                LAST_DODGE.put(mob.getUUID(), now);
+            }
+        }
+    }
+
+    private static void useHeldAbility(Mob mob, ServerLevel level) {
+        ItemStack held = mob.getMainHandItem();
+        String id = itemPath(held);
+        if (id.isEmpty()) return;
+        long now = level.getGameTime();
+        if (now < NEXT_ABILITY.getOrDefault(mob.getUUID(), 0L)) return;
+        LivingEntity target = mob.getTarget();
+        if (target == null || !target.isAlive()) return;
+        double distanceSq = mob.distanceToSqr(target);
+
+        switch (id) {
+            case "zombie_sword" -> {
+                if (mob.getHealth() < mob.getMaxHealth() * 0.72F) {
+                    mob.heal(mob.getMaxHealth() * 0.05F);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 20L);
+                }
+            }
+            case "ornate_zombie_sword" -> {
+                if (mob.getHealth() < mob.getMaxHealth() * 0.78F) {
+                    mob.heal(mob.getMaxHealth() * 0.15F);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 40L);
+                }
+            }
+            case "embellished_zombie_sword" -> {
+                if (mob.getHealth() < mob.getMaxHealth() * 0.82F) {
+                    mob.heal(mob.getMaxHealth() * 0.25F);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 100L);
+                }
+            }
+            case "aote", "aotv" -> {
+                if (distanceSq > 16.0D && distanceSq < 225.0D) {
+                    Vec3 direction = target.position().subtract(mob.position()).normalize();
+                    double travel = id.equals("aotv") ? 7.0D : 5.0D;
+                    Vec3 destination = mob.position().add(direction.scale(Math.min(travel, Math.sqrt(distanceSq) - 2.0D)));
+                    if (level.noCollision(mob, mob.getBoundingBox().move(destination.subtract(mob.position())))) {
+                        mob.teleportTo(destination.x, destination.y, destination.z);
+                        mob.fallDistance = 0.0F;
+                        NEXT_ABILITY.put(mob.getUUID(), now + (id.equals("aotv") ? 30L : 40L));
+                    }
+                }
+            }
+            case "hyperion" -> {
+                if (distanceSq <= 25.0D) {
+                    DamageSource source = level.damageSources().mobAttack(mob);
+                    float damage = (float) Math.max(20.0D, VanillaWeaponStats.get(held).damage() * 0.15D);
+                    for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class,
+                            mob.getBoundingBox().inflate(5.0D), e -> e != mob && e.isAlive()
+                                    && (e instanceof net.minecraft.world.entity.player.Player || e == target))) {
+                        nearby.hurtServer(level, source, damage);
+                    }
+                    NEXT_ABILITY.put(mob.getUUID(), now + 40L);
+                }
+            }
+            case "aotd" -> {
+                if (distanceSq <= 144.0D && mob.hasLineOfSight(target)) {
+                    DamageSource source = level.damageSources().mobAttack(mob);
+                    target.hurtServer(level, source,
+                            (float) Math.max(15.0D, VanillaWeaponStats.get(held).damage() * 0.20D));
+                    NEXT_ABILITY.put(mob.getUUID(), now + 30L);
+                }
+            }
+            case "astraea" -> {
+                if (mob.getHealth() < mob.getMaxHealth() * 0.60F) {
+                    mob.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 1));
+                    NEXT_ABILITY.put(mob.getUUID(), now + 200L);
+                }
+            }
+            case "necrons_scythe" -> {
+                if (distanceSq <= 49.0D) {
+                    DamageSource source = level.damageSources().mobAttack(mob);
+                    float damage = (float) Math.max(20.0D, VanillaWeaponStats.get(held).damage() * 0.33D);
+                    target.hurtServer(level, source, damage);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 25L);
+                }
+            }
+            default -> { }
+        }
+
+        if (itemPath(mob.getOffhandItem()).equals("speed_talisman")
+                && mob.tickCount % 40 == 0) {
+            mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, false));
+        }
+    }
+
+    public static float applyMobArmorDefense(Mob mob, float damage, DamageSource source) {
+        if (!isEligibleMob(mob) || damage <= 0.0F) return damage;
+        SkyblockStats stats = ModArmorItems.getSkyblockStats(mob);
+        double adjusted = stats.applyDefense(damage);
+        if (hasFullArmorSet(mob, "knight")) adjusted *= 0.80D;
+        if (hasFullArmorSet(mob, "necron")) adjusted *= 0.90D;
+        return (float) Math.max(0.0D, adjusted);
+    }
+
+    public static boolean hasFullArmorSet(LivingEntity entity, String setId) {
+        return hasPiece(entity, EquipmentSlot.HEAD, setId + "_helmet")
+                && hasPiece(entity, EquipmentSlot.CHEST, setId + "_chestplate")
+                && hasPiece(entity, EquipmentSlot.LEGS, setId + "_leggings")
+                && hasPiece(entity, EquipmentSlot.FEET, setId + "_boots");
+    }
+
+    private static boolean hasPiece(LivingEntity entity, EquipmentSlot slot, String expected) {
+        ItemStack stack = entity.getItemBySlot(slot);
+        if (stack.isEmpty()) return false;
+        String path = itemPath(stack);
+        return path.equals(expected) || path.startsWith(expected + "_");
+    }
+
+    public static float mobMeleeDamage(Mob attacker) {
+        ItemStack held = attacker.getMainHandItem();
+        if (held.isEmpty() || VanillaWeaponStats.get(held).damage() <= 0) return 0.0F;
+        SkyblockStats stats = VanillaWeaponStats.applyHeldWeapon(
+                ModArmorItems.getSkyblockStats(attacker), held);
+        double damage = stats.calculateWeaponDamage(false);
+        if (itemPath(attacker.getOffhandItem()).startsWith("red_claw")) {
+            if (attacker.getRandom().nextInt(100) < 15) damage *= 1.5D;
+        }
+        if (itemPath(attacker.getOffhandItem()).equals("tarantula_talisman")) {
+            int hits = TARANTULA_HITS.merge(attacker.getUUID(), 1, Integer::sum);
+            if (hits >= 10) {
+                TARANTULA_HITS.put(attacker.getUUID(), 0);
+                damage *= 1.10D;
+            }
+        }
+        return (float) Math.max(1.0D, Math.min(Float.MAX_VALUE, damage));
+    }
+
+    private static boolean hasPiecePath(String path, String prefix) {
+        return path.equals(prefix) || path.startsWith(prefix + "_");
+    }
+
+    private static List<Item> vanillaArmorDummy() {
+        return List.of();
+    }
+
+    private static String itemPath(Item item) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
+        return id == null ? "" : id.getPath();
+    }
+
+    private static List<Item> vanillaArmor(int slot, boolean ignored) {
+        return vanillaArmor(slot);
+    }
+
+    private static final class Progress {
+        private double weapon;
+        private int usable;
+        private final int[] armor = new int[4];
+    }
+
+    private record Averages(double weapon, double[] armor, double usable) {
+        private static final Averages EMPTY = new Averages(0.0D, new double[4], 0.0D);
+    }
+}
