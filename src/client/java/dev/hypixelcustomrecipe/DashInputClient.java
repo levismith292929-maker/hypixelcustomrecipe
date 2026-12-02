@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import org.lwjgl.glfw.GLFW;
 
-/** Detects a fresh empty-hand right-click and explicitly requests the dash. */
+/** Sends an empty-hand dash request; the server chooses the strongest available dash. */
 public final class DashInputClient {
     private static boolean wasPressed;
 
@@ -19,8 +19,7 @@ public final class DashInputClient {
 
             long window = client.getWindow().handle();
             boolean rightPressed = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
-            boolean eligible = rightPressed && client.player.getMainHandItem().isEmpty()
-                    && (client.player.isCrouching() || ModArmorItems.dashPieceCount(client.player) > 0);
+            boolean eligible = rightPressed && client.player.getMainHandItem().isEmpty();
 
             if (eligible && !wasPressed && ClientPlayNetworking.canSend(DashRequestPayload.TYPE)) {
                 ClientPlayNetworking.send(new DashRequestPayload(true));
