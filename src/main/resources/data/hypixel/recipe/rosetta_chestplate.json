@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "DDD",
+    "DAD",
+    "DDD"
+  ],
+  "key": {
+    "D": "minecraft:diamond",
+    "A": "minecraft:diamond_chestplate"
+  },
+  "result": {
+    "id": "hypixel:rosetta_chestplate",
+    "count": 1
+  }
+}
