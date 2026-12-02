@@ -184,6 +184,9 @@ public abstract class LivingEntityMixin {
             }
             adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
             adjusted = ModArmorItems.applyKnightHitBonus(mobTarget, source, adjusted);
+            // Tune player damage against managed enemies down by 10% so crits
+            // are less likely to erase them in a single hit.
+            adjusted *= 0.90F;
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
