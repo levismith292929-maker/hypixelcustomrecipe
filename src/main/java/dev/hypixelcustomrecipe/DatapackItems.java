@@ -75,6 +75,10 @@ public final class DatapackItems {
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Wither Impact  RIGHT CLICK",
             "Slash forward with a sweeping strike, damaging nearby enemies.",
+            "Deals 33% of normal enemies' current Health.",
+            "Deals 10% of non-custom bosses' current Health.",
+            "Instantly kills targets at or below 8% of their max Health.",
+            "Does not affect custom bosses.",
             "Mana Cost: 50",
             "Cooldown: 4 ticks");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
