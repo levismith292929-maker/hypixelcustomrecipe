@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "HDC",
+    "DLD",
+    "GDB"
+  ],
+  "key": {
+    "H": "hypixel:dash_helmet",
+    "C": "hypixel:dash_chestplate",
+    "L": "hypixel:dash_leggings",
+    "B": "hypixel:dash_boots",
+    "D": "minecraft:diamond",
+    "G": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "hypixel:dash_helmet",
+    "count": 1
+  }
+}
