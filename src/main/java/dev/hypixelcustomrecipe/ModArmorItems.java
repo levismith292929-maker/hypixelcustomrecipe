@@ -364,7 +364,7 @@ public final class ModArmorItems {
                 && isSetPiece(player, EquipmentSlot.FEET, "necron_boots");
     }
 
-    private static boolean isSetPiece(net.minecraft.world.entity.player.Player player,
+    private static boolean isSetPiece(LivingEntity player,
                                       EquipmentSlot slot, String baseId) {
         String path = BuiltInRegistries.ITEM.getKey(player.getItemBySlot(slot).getItem()).getPath();
         return path.equals(baseId) || (path.startsWith(baseId + "_")
