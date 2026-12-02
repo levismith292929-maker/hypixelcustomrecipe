@@ -29,6 +29,8 @@ public final class VanillaWeaponStats {
             Map.entry("astraea", new WeaponStats(1350, 150, 0, 0, 50, 250)),
             Map.entry("hyperion", new WeaponStats(1300, 150, 0, 0, 350)),
             Map.entry("zombie_sword", new WeaponStats(500, 50, 0, 0, 50)),
+            Map.entry("ornate_zombie_sword", new WeaponStats(500, 50, 0, 0, 50)),
+            Map.entry("embellished_zombie_sword", new WeaponStats(500, 50, 0, 0, 50)),
             Map.entry("atomsplit_katana", new WeaponStats(1525, 100, 0, 50, 300)),
             Map.entry("livid_dagger", new WeaponStats(1050, 60, 100, 50, 0)),
             Map.entry("dark_claymore", new WeaponStats(2500, 100, 0, 100, 0)),
