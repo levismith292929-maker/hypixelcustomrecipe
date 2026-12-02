@@ -136,6 +136,7 @@ public final class EnemyGearProgression {
     ));
 
     private static volatile Averages averages = Averages.EMPTY;
+    private static volatile double strongestPlayerCriticalDamage = 0.0D;
     private static long lastPlayerScan = Long.MIN_VALUE;
 
     private EnemyGearProgression() {}
@@ -177,6 +178,7 @@ public final class EnemyGearProgression {
             if (gameTime % 20L == 0L || lastPlayerScan == Long.MIN_VALUE) {
                 lastPlayerScan = gameTime;
                 averages = calculateAverages(server);
+                strongestPlayerCriticalDamage = calculateHighestPlayerCriticalDamage(server);
                 averagesInitialized = true;
                 for (Mob pending : PENDING_EQUIPMENT.values()) {
                     if (pending.isAlive() && !pending.isRemoved()
@@ -405,29 +407,38 @@ public final class EnemyGearProgression {
         double weaponProgressionScale = Math.max(1.0D,
                 Math.min(75.0D, averages.weapon * 3.0D));
         double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
-        maxHealth.setBaseValue(Math.max(1.0D, Math.min(2_000_000.0D, scaledHealth)));
+        // The strongest online player's fully charged potential critical hit is
+        // the minimum durability target for every newly spawned managed enemy.
+        // Use the raw crit value here (before enemy defense), so the health floor
+        // is consistently 10% above the player's potential crit.
+        double criticalHealthFloor = Math.ceil(strongestPlayerCriticalDamage * 1.10D) + 1.0D;
+        double finalHealth = Math.max(scaledHealth, criticalHealthFloor);
+        maxHealth.setBaseValue(Math.max(1.0D, Math.min(2_000_000.0D, finalHealth)));
         mob.setHealth((float) mob.getMaxHealth());
     }
 
-    /**
-     * Raises managed enemy health to at least 10% above the latest player critical hit.
-     * The increase preserves the mob's missing-health amount instead of healing it.
-     */
-    public static void ensureMobHealthAboveCriticalHit(Mob mob, float criticalDamage) {
-        if (!isManagedMob(mob) || criticalDamage <= 0.0F) return;
-        var maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
-        if (maxHealth == null) return;
+    private static double calculateHighestPlayerCriticalDamage(MinecraftServer server) {
+        double highest = 0.0D;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            SkyblockPlayerState state = SkyblockPlayerState.get(player);
+            SkyblockStats stats = state.applyCategoryBonuses(
+                    VanillaWeaponStats.applyHeldWeapon(
+                            ModArmorItems.getSkyblockStats(player), player.getMainHandItem()));
+            stats = AccessoryBag.applyAdminRing(player, stats);
+            stats = AccessoryBag.applyGemstoneAccessories(player, stats);
+            stats = SkyblockLevelBonuses.apply(stats, state.level());
+            stats = VengenceHandler.applyActiveBuff(player, stats);
+            stats = state.applyPetStatBonuses(stats);
 
-        double currentMaximum = mob.getMaxHealth();
-        double requiredMaximum = Math.min(2_000_000.0D,
-                Math.ceil(criticalDamage * 1.10D) + 1.0D);
-        if (requiredMaximum <= currentMaximum) return;
-
-        float currentHealth = mob.getHealth();
-        maxHealth.setBaseValue(requiredMaximum);
-        double newMaximum = mob.getMaxHealth();
-        mob.setHealth((float) Math.min(newMaximum,
-                currentHealth + Math.max(0.0D, newMaximum - currentMaximum)));
+            // A critical hit must be possible for this player. Assume a fully
+            // charged melee attack to measure their maximum potential hit.
+            if (stats.critChance() <= 0) continue;
+            double damage = stats.calculateWeaponDamage(true)
+                    * state.activePet().damageMultiplier()
+                    * AccessoryBag.damageBonusMultiplier(player);
+            if (Double.isFinite(damage)) highest = Math.max(highest, damage);
+        }
+        return highest;
     }
 
     private static void disableEquipmentDrops(Mob mob) {
