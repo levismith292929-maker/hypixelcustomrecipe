@@ -21,8 +21,7 @@
     "PistonMovingBlockEntityMixin",
     "ExplosionMixin",
     "EndCrystalExplosionMixin",
-    "GemstoneOreExposureMixin",
-    "ServerGamePacketListenerMixin"
+    "GemstoneOreExposureMixin"
   ],
   "injectors": {
     "defaultRequire": 1
