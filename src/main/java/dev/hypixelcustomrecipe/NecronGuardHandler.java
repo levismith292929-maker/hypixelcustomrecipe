@@ -27,6 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Automatic Necron full-set guard summon. */
 public final class NecronGuardHandler {
     private static final Map<UUID, UUID> GUARD_OWNERS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> MOB_GUARD_COOLDOWNS = new ConcurrentHashMap<>();
 
     private NecronGuardHandler() {}
 
@@ -35,7 +36,7 @@ public final class NecronGuardHandler {
             for (ServerLevel level : server.getAllLevels()) {
                 for (Map.Entry<UUID, UUID> entry : GUARD_OWNERS.entrySet()) {
                     if (!(level.getEntity(entry.getKey()) instanceof WitherSkeleton guard)) continue;
-                    if (!(level.getEntity(entry.getValue()) instanceof ServerPlayer owner)) continue;
+                    if (!(level.getEntity(entry.getValue()) instanceof LivingEntity owner)) continue;
                     LivingEntity currentTarget = guard.getTarget();
                     if (isNecronGuard(currentTarget)) {
                         guard.setTarget(null);
@@ -67,12 +68,22 @@ public final class NecronGuardHandler {
         summonGuards(player, state.activePet() == SkyblockPlayerState.Pet.MAXOR ? 20 : 2);
     }
 
-    private static void summonGuards(ServerPlayer owner, int guardCount) {
+    /** Necron armor's defensive passive also works for progression-equipped enemies. */
+    public static void onMobHit(Mob mob) {
+        if (!ModArmorItems.isWearingFullNecronSet(mob)) return;
+        long now = mob.level().getGameTime();
+        if (now < MOB_GUARD_COOLDOWNS.getOrDefault(mob.getUUID(), 0L)) return;
+        MOB_GUARD_COOLDOWNS.put(mob.getUUID(), now + 600L);
+        summonGuards(mob, 2);
+    }
+
+    private static void summonGuards(LivingEntity owner, int guardCount) {
         ServerLevel level = (ServerLevel) owner.level();
         Player target = level.players().stream()
                 .filter(candidate -> candidate != owner
                         && !isNecronGuard(candidate)
-                        && !candidate.getGameProfile().name().equalsIgnoreCase("QWDad"))
+                        && (!(owner instanceof ServerPlayer player)
+                        || !candidate.getGameProfile().name().equalsIgnoreCase("QWDad")))
                 .min(Comparator.comparingDouble(owner::distanceToSqr))
                 .orElse(null);
 
