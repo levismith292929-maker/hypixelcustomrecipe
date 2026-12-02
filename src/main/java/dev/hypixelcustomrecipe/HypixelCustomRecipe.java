@@ -34,6 +34,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         RecipeUnlocker.initialize();
         SkyblockPlayerState.initialize();
         SkyblockAbilityHandler.initialize();
+        EnemyGearProgression.initialize();
         NecronGuardHandler.initialize();
         WitherPetAbilities.initialize();
         DamageNumberHandler.initialize();
