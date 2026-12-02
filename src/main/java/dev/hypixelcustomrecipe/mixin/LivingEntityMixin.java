@@ -161,6 +161,15 @@ public abstract class LivingEntityMixin {
             }
         }
 
+        // Twin mobs hit for fifty times their normal attack damage.
+        // DamageSource.getEntity() is the owning mob for both melee and
+        // owner-attributed projectile attacks.
+        if (source.getEntity() instanceof LivingEntity twinAttacker
+                && twinAttacker.hasCustomName()
+                && twinAttacker.getCustomName().getString().startsWith("Twin ")) {
+            adjusted *= 50.0F;
+        }
+
         if (HolyWarHandler.isHolyEnemy(target)) {
             // Holy enemies can only be defeated by direct melee hits.
             if (!(source.getEntity() instanceof ServerPlayer) || source.getDirectEntity() != source.getEntity()) {
