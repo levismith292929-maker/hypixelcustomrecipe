@@ -409,6 +409,27 @@ public final class EnemyGearProgression {
         mob.setHealth((float) mob.getMaxHealth());
     }
 
+    /**
+     * Raises managed enemy health to 10% above the latest critical hit they receive.
+     * The increase preserves the mob's missing-health amount instead of healing it.
+     */
+    public static void ensureMobHealthAboveCriticalHit(Mob mob, float criticalDamage) {
+        if (!isManagedMob(mob) || criticalDamage <= 0.0F) return;
+        var maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null) return;
+
+        double currentMaximum = mob.getMaxHealth();
+        double requiredMaximum = Math.min(2_000_000.0D,
+                Math.ceil(criticalDamage * 1.10D) + 1.0D);
+        if (requiredMaximum <= currentMaximum) return;
+
+        float currentHealth = mob.getHealth();
+        maxHealth.setBaseValue(requiredMaximum);
+        double newMaximum = mob.getMaxHealth();
+        mob.setHealth((float) Math.min(newMaximum,
+                currentHealth + Math.max(0.0D, newMaximum - currentMaximum)));
+    }
+
     private static void disableEquipmentDrops(Mob mob) {
         mob.setCanPickUpLoot(false);
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
