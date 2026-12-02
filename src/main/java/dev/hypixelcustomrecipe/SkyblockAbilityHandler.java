@@ -51,6 +51,13 @@ public final class SkyblockAbilityHandler {
     }
 
     public static void initialize() {
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay()
+                .register(DashRequestPayload.TYPE, DashRequestPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+                DashRequestPayload.TYPE, (payload, context) -> {
+                    if (payload.request()) context.server().execute(() ->
+                            tryDashWithEmptyHand(context.player()));
+                });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) -> {
             if (source.getDirectEntity() instanceof WitherSkull skull) {
                 UUID expectedTarget = NECRON_SCYTHE_SKULL_TARGETS.remove(skull.getUUID());
