@@ -89,7 +89,17 @@ public final class EnemyHealthScaling {
     }
 
     public static double getTwinMaxHealth(ServerLevel level) {
-        return Math.max(1.0D, getWorldAverageDamage(level) * 20.0D);
+        // Twins should scale from the players' current estimated damage, not
+        // the accumulated world progression value (which can grow for months).
+        List<ServerPlayer> players = level.getServer().getPlayerList().getPlayers();
+        if (players.isEmpty()) return 1.0D;
+        double totalDamage = 0.0D;
+        for (ServerPlayer player : players) totalDamage += effectiveDamage(player);
+        double currentAverageDamage = totalDamage / players.size();
+
+        // Three hits of current best-attack damage is a durable Twin without
+        // allowing historical progression to inflate it into millions of HP.
+        return Math.max(1.0D, currentAverageDamage * 3.0D);
     }
 
     public static double getWorldAverageDamage(ServerLevel level) {
