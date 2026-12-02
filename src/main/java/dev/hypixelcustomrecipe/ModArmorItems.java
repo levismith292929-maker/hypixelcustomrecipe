@@ -440,10 +440,12 @@ public final class ModArmorItems {
             if (set.id.equals("dash")) {
                 lore.add(ItemFormatting.lore("Passive Ability: DASH"));
                 lore.add(ItemFormatting.lore("Right Click with an empty hand to dash."));
-                lore.add(ItemFormatting.lore("1 Piece: 1 block dash - 5% Max Mana"));
-                lore.add(ItemFormatting.lore("2 Pieces: 3 block dash - 7.5% Max Mana"));
-                lore.add(ItemFormatting.lore("3 Pieces: 5 block dash - 10% Max Mana"));
-                lore.add(ItemFormatting.lore("4 Pieces: 10 block dash - 15% Max Mana"));
+                lore.add(ItemFormatting.lore("1 Piece: 3 block dash - 2% Max Mana"));
+                lore.add(ItemFormatting.lore("2 Pieces: 5 block dash - 4% Max Mana"));
+                lore.add(ItemFormatting.lore("3 Pieces: 8 block dash - 6% Max Mana"));
+                lore.add(ItemFormatting.lore("4 Pieces: 11 block dash - 8% Max Mana"));
+                lore.add(ItemFormatting.lore("With Speed Talisman: 5 block dash - 6% Max Mana"));
+                lore.add(ItemFormatting.lore("If armor dash is longer with the talisman: +3 blocks, +1% Max Mana"));
                 lore.add(ItemFormatting.lore("Cooldown: 1 second"));
             }
             if (set.id.equals("knight")) {
