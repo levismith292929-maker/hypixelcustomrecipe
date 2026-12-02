@@ -410,7 +410,7 @@ public final class EnemyGearProgression {
     }
 
     /**
-     * Raises managed enemy health to 10% above the latest critical hit they receive.
+     * Raises managed enemy health to at least 10% above the latest player critical hit.
      * The increase preserves the mob's missing-health amount instead of healing it.
      */
     public static void ensureMobHealthAboveCriticalHit(Mob mob, float criticalDamage) {
