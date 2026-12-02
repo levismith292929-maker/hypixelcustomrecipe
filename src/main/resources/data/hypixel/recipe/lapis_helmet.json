@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "XXX",
+    "X X"
+  ],
+  "key": {
+    "X": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "hypixel:lapis_helmet",
+    "count": 1
+  }
+}
