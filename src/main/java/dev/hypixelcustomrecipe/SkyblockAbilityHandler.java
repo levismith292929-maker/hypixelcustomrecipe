@@ -252,7 +252,7 @@ public final class SkyblockAbilityHandler {
         player.setDeltaMovement(look.scale(lungeSpeed));
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         player.fallDistance = 0.0F;
-        playSound(player, net.minecraft.sounds.SoundEvents.SHULKER_STEP, 0.9F, 1.35F);
+        playSound(player, net.minecraft.sounds.SoundEvents.SHULKER_TELEPORT, 0.9F, 1.35F);
     }
 
     private static void useAote(ServerPlayer player) {
