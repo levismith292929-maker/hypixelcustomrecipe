@@ -1,6 +1,6 @@
 package dev.hypixelcustomrecipe;
 
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -181,7 +181,9 @@ public final class EnemyGearProgression {
 
     private static void scanPlayer(ServerPlayer player) {
         Progress progress = PLAYER_PROGRESS.computeIfAbsent(player.getUUID(), ignored -> new Progress());
-        for (ItemStack stack : player.getInventory().items) recordStack(progress, stack);
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            recordStack(progress, player.getInventory().getItem(slot));
+        }
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
                 EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND}) {
             recordStack(progress, player.getItemBySlot(slot));
@@ -375,7 +377,7 @@ public final class EnemyGearProgression {
                 DatapackItems.ASTRAEA, DatapackItems.HYPERION, DatapackItems.VOIDSPLIT_KATANA,
                 DatapackItems.SOUL_BLADE, DatapackItems.NECRONS_SCYTHE, DatapackItems.ATOMSPLIT_KATANA,
                 DatapackItems.LIVID_DAGGER, DatapackItems.DARK_CLAYMORE, DatapackItems.HALBERD_OF_THE_SHREDDED,
-                ModItems.HUNTER_KNIFE, ModItems.RAIDER_AXE, DatapackItems.VENGENCE,
+                DatapackItems.HUNTER_KNIFE, DatapackItems.RAIDER_AXE, DatapackItems.VENGENCE,
                 DatapackItems.ZOMBIE_SWORD, DatapackItems.ORNATE_ZOMBIE_SWORD,
                 DatapackItems.EMBELLISHED_ZOMBIE_SWORD);
     }
