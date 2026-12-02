@@ -44,6 +44,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class EnemyGearProgression {
     private static final Map<UUID, Progress> PLAYER_PROGRESS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_DODGE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_DAMAGE_DODGE = new ConcurrentHashMap<>();
     private static final Map<UUID, Mob> PENDING_EQUIPMENT = new ConcurrentHashMap<>();
     private static volatile boolean averagesInitialized = false;
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
@@ -418,9 +419,13 @@ public final class EnemyGearProgression {
 
     private static Item chooseWeapon(ServerLevel level, double maximum) {
         List<Item> choices = new ArrayList<>();
-        for (Item item : vanillaWeapons()) {
-            double points = weaponPoints(new ItemStack(item));
-            if (points > 0.0D && points <= maximum) choices.add(item);
+        // Netherite sword/trident are the highest vanilla tier (2 AWP).
+        // Once players reach that average, enemies must use custom weapons.
+        if (maximum < 2.0D) {
+            for (Item item : vanillaWeapons()) {
+                double points = weaponPoints(new ItemStack(item));
+                if (points > 0.0D && points <= maximum) choices.add(item);
+            }
         }
         for (Item item : BuiltInRegistries.ITEM) {
             Identifier id = BuiltInRegistries.ITEM.getKey(item);
@@ -434,8 +439,12 @@ public final class EnemyGearProgression {
 
     private static Item chooseArmor(ServerLevel level, int slot, double maximum) {
         List<Item> choices = new ArrayList<>();
-        for (Item item : vanillaArmor(slot)) {
-            if (armorPoints(new ItemStack(item)) <= maximum) choices.add(item);
+        // Netherite armor is 10 AAP in every slot. At that average and above,
+        // only registered custom armor is eligible to spawn.
+        if (maximum < 10.0D) {
+            for (Item item : vanillaArmor(slot)) {
+                if (armorPoints(new ItemStack(item)) <= maximum) choices.add(item);
+            }
         }
         for (Item item : ModArmorItems.all().values()) {
             ItemStack stack = new ItemStack(item);
@@ -620,6 +629,52 @@ public final class EnemyGearProgression {
                 LAST_DODGE.put(mob.getUUID(), now);
             }
         }
+    }
+
+    /**
+     * Last-chance dodge called at the very start of hurtServer. Returning true
+     * means the hit is fully evaded and the damage mixin/vanilla damage path
+     * must be cancelled. It has its own cooldown so proactive movement dodges
+     * never consume the guaranteed hit-cancel attempt.
+     */
+    public static boolean tryDodgeIncomingDamage(Mob mob, DamageSource source) {
+        if (mob == null || source == null || !isEligibleMob(mob)
+                || !(mob.level() instanceof ServerLevel level)) return false;
+        net.minecraft.world.entity.Entity attacker = source.getEntity();
+        if (attacker == null || attacker == mob) return false;
+        long now = level.getGameTime();
+        if (now - LAST_DAMAGE_DODGE.getOrDefault(mob.getUUID(), -1000L) < 8L) return false;
+
+        Vec3 direction;
+        double distance;
+        if (source.getDirectEntity() instanceof Projectile projectile) {
+            Vec3 velocity = projectile.getDeltaMovement();
+            direction = new Vec3(-velocity.z, 0.0D, velocity.x);
+            if (direction.lengthSqr() < 1.0E-5D) {
+                Vec3 away = mob.position().subtract(projectile.position());
+                direction = new Vec3(away.x, 0.0D, away.z);
+            }
+            distance = 3.0D;
+        } else if (source.getDirectEntity() == attacker) {
+            // Melee hits have the same 25% trigger chance as the combat AI's
+            // close-range sidestep, but a successful trigger cancels this hit.
+            if (mob.getRandom().nextInt(4) != 0) return false;
+            Vec3 away = mob.position().subtract(attacker.position());
+            direction = new Vec3(-away.z, 0.0D, away.x);
+            distance = 2.6D;
+        } else {
+            return false;
+        }
+
+        if (direction.lengthSqr() < 1.0E-5D) {
+            Vec3 away = mob.position().subtract(attacker.position());
+            direction = new Vec3(away.x, 0.0D, away.z);
+        }
+        if (direction.lengthSqr() < 1.0E-5D) return false;
+        if (mob.getRandom().nextBoolean()) direction = direction.scale(-1.0D);
+        performCombatDodge(mob, direction.normalize(), distance);
+        LAST_DAMAGE_DODGE.put(mob.getUUID(), now);
+        return true;
     }
 
     /** Uses navigation as well as an impulse so the mob's normal AI cannot immediately cancel its sidestep. */
