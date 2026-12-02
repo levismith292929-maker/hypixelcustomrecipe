@@ -47,6 +47,7 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
     private static final Map<UUID, List<Long>> REAPER_KILLS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> LAST_HEALTHBAR_UPDATE = new ConcurrentHashMap<>();
     private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
@@ -501,6 +502,7 @@ public final class EnemyGearProgression {
     public static void tickMob(LivingEntity entity) {
         if (!(entity instanceof Mob mob) || !isEligibleMob(mob) || !(mob.level() instanceof ServerLevel level)) return;
         if (mob.hurtTime > 0) NecronGuardHandler.onMobHit(mob);
+        updateMobHealthbar(mob);
         boolean roaring = hasFullArmorSet(mob, "roaring");
         if (roaring) tickRoaringTrail(mob, level);
         else {
@@ -515,6 +517,21 @@ public final class EnemyGearProgression {
         dodgeIncoming(mob, level);
         repositionForCombat(mob);
         useHeldAbility(mob, level);
+    }
+
+    /** Displays a compact live health bar in the mob's vanilla overhead nameplate. */
+    private static void updateMobHealthbar(Mob mob) {
+        long now = mob.level().getGameTime();
+        if (now - LAST_HEALTHBAR_UPDATE.getOrDefault(mob.getUUID(), Long.MIN_VALUE / 2) < 5L) return;
+        LAST_HEALTHBAR_UPDATE.put(mob.getUUID(), now);
+        double maximum = Math.max(1.0D, mob.getMaxHealth());
+        double current = Math.max(0.0D, Math.min(maximum, mob.getHealth()));
+        int filled = (int) Math.ceil((current / maximum) * 10.0D);
+        String bar = "§c" + "▰".repeat(Math.max(0, Math.min(10, filled)))
+                + "§7" + "▱".repeat(Math.max(0, 10 - filled));
+        String health = String.format(java.util.Locale.ROOT, "%.0f/%.0f", current, maximum);
+        mob.setCustomName(net.minecraft.network.chat.Component.literal(bar + " §f" + health));
+        mob.setCustomNameVisible(true);
     }
 
     /** Repositions rather than blindly charging into the target. */
@@ -536,6 +553,17 @@ public final class EnemyGearProgression {
             Vec3 side = new Vec3(-away.z, 0.0D, away.x).scale(mob.getRandom().nextBoolean() ? 2.0D : -2.0D);
             Vec3 destination = target.position().add(side);
             mob.getNavigation().moveTo(destination.x, destination.y, destination.z, 1.1D);
+        }
+    }
+
+    /** Enemy OZS/EZS group heals intentionally affect nearby non-player mobs only. */
+    private static void healNearbyNonPlayerMobs(Mob healer, ServerLevel level, double fraction, double radius) {
+        AABB area = healer.getBoundingBox().inflate(radius);
+        for (LivingEntity ally : level.getEntitiesOfClass(LivingEntity.class, area,
+                candidate -> candidate != healer && !(candidate instanceof Player)
+                        && candidate instanceof Mob && candidate.isAlive()
+                        && candidate.distanceToSqr(healer) <= radius * radius)) {
+            ally.heal((float) (ally.getMaxHealth() * fraction));
         }
     }
 
@@ -598,12 +626,14 @@ public final class EnemyGearProgression {
             case "ornate_zombie_sword" -> {
                 if (mob.getHealth() < mob.getMaxHealth() * 0.78F) {
                     mob.heal(mob.getMaxHealth() * 0.15F);
+                    healNearbyNonPlayerMobs(mob, level, 0.02D, 2.0D);
                     NEXT_ABILITY.put(mob.getUUID(), now + 40L);
                 }
             }
             case "embellished_zombie_sword" -> {
                 if (mob.getHealth() < mob.getMaxHealth() * 0.82F) {
                     mob.heal(mob.getMaxHealth() * 0.25F);
+                    healNearbyNonPlayerMobs(mob, level, 0.06D, 2.5D);
                     NEXT_ABILITY.put(mob.getUUID(), now + 100L);
                 }
             }
