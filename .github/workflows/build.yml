@@ -2,7 +2,7 @@ name: Build Fabric Mod
 
 on:
   push:
-    branches: [ "main", "merge-datapack-into-mod", "gemstone-test" ]
+    branches: [ "main", "merge-datapack-into-mod", "gemstone-test", "enemy-gear-progression" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:
