@@ -559,7 +559,7 @@ public final class SkyblockAbilityHandler {
      * Necron's Scythe deals 33% of current health to ordinary enemies and 10% to vanilla bosses.
      * Targets at or below 8% of maximum health are executed. Custom bosses are immune.
      */
-    private static float necronScytheDamage(LivingEntity target) {
+    public static float necronScytheDamage(LivingEntity target) {
         if (MaxorEncounter.isMaxor(target) || StormEncounter.isStorm(target)
                 || GoldorEncounter.isGoldor(target) || NecronEncounter.isNecron(target)
                 || target instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyCrusader
@@ -618,7 +618,7 @@ public final class SkyblockAbilityHandler {
     }
 
     /** Bypasses Defense and armor, including the custom player Health pool. */
-    private static void applyScytheTrueDamage(ServerLevel level, LivingEntity target,
+    public static void applyScytheTrueDamage(ServerLevel level, LivingEntity target,
                                                DamageSource source, float damage) {
         // Soul Blade is explicitly true damage: do not reject targets because
         // their normal damage immunity blocks the synthetic damage source.
