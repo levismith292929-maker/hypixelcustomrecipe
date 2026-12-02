@@ -437,6 +437,15 @@ public final class ModArmorItems {
             if (scaled.critDamage != 0) {
                 lore.add(ItemFormatting.lore("Crit Damage: " + scaled.critDamage + "%"));
             }
+            if (set.id.equals("dash")) {
+                lore.add(ItemFormatting.lore("Passive Ability: DASH"));
+                lore.add(ItemFormatting.lore("Right Click with an empty hand to dash."));
+                lore.add(ItemFormatting.lore("1 Piece: 1 block dash - 5% Max Mana"));
+                lore.add(ItemFormatting.lore("2 Pieces: 3 block dash - 7.5% Max Mana"));
+                lore.add(ItemFormatting.lore("3 Pieces: 5 block dash - 10% Max Mana"));
+                lore.add(ItemFormatting.lore("4 Pieces: 10 block dash - 15% Max Mana"));
+                lore.add(ItemFormatting.lore("Cooldown: 1 second"));
+            }
             if (set.id.equals("knight")) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Knight's Resolve"));
                 lore.add(ItemFormatting.lore("2 Pieces: Every 10th hit taken reduces damage by 5%."));
