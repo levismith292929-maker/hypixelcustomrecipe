@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.AccessoryBag;
 import dev.hypixelcustomrecipe.DamageNumberHandler;
+import dev.hypixelcustomrecipe.EnemyGearProgression;
 import dev.hypixelcustomrecipe.HolyWarHandler;
 import dev.hypixelcustomrecipe.ModArmorItems;
 import dev.hypixelcustomrecipe.SkyblockPlayerState;
@@ -14,6 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
@@ -55,6 +57,7 @@ public abstract class LivingEntityMixin {
     @Inject(method = "tick", at = @At("HEAD"))
     private void hypixelcustomrecipe$voidriddenEscapeBoats(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
+        EnemyGearProgression.tickMob(entity);
         if (hypixelcustomrecipe$hitSoundCooldown > 0) hypixelcustomrecipe$hitSoundCooldown--;
         if (entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ")) {
             entity.discard();
@@ -142,6 +145,18 @@ public abstract class LivingEntityMixin {
                 adjusted *= (float) attackStats.criticalMultiplier();
                 hypixelcustomrecipe$criticalHit = true;
             }
+        }
+
+        if (source.getEntity() instanceof Mob mobAttacker && mobAttacker != target
+                && source.getDirectEntity() == mobAttacker
+                && EnemyGearProgression.isManagedMob(mobAttacker)) {
+            float mobWeaponDamage = EnemyGearProgression.mobMeleeDamage(mobAttacker);
+            if (mobWeaponDamage > 0.0F) adjusted = mobWeaponDamage;
+        }
+
+        if (target instanceof Mob mobTarget && source.getEntity() instanceof ServerPlayer
+                && EnemyGearProgression.isManagedMob(mobTarget)) {
+            adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
