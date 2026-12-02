@@ -180,14 +180,6 @@ public abstract class LivingEntityMixin {
             adjusted = ModArmorItems.applyKnightHitBonus(mobTarget, source, adjusted);
         }
 
-        // If this hit is a critical, keep the mob's maximum health slightly above
-        // the actual post-defense critical damage so a full-health mob cannot be crit one-shot.
-        if (hypixelcustomrecipe$criticalHit && target instanceof Mob mobTarget
-                && source.getEntity() instanceof ServerPlayer
-                && EnemyGearProgression.isManagedMob(mobTarget)) {
-            EnemyGearProgression.ensureMobHealthAboveCriticalHit(mobTarget, adjusted);
-        }
-
         if (HolyWarHandler.isHolyEnemy(target)) {
             // Holy enemies can only be defeated by direct melee hits.
             if (!(source.getEntity() instanceof ServerPlayer) || source.getDirectEntity() != source.getEntity()) {
