@@ -176,6 +176,12 @@ public abstract class LivingEntityMixin {
 
         if (target instanceof Mob mobTarget && source.getEntity() instanceof ServerPlayer
                 && EnemyGearProgression.isManagedMob(mobTarget)) {
+            // Protect against the real rolled crit before applying the mob's
+            // defense. This also catches already-existing mobs and hit bonuses
+            // that the spawn-time highest-player estimate cannot predict.
+            if (hypixelcustomrecipe$criticalHit) {
+                EnemyGearProgression.ensureMobHealthAboveCriticalHit(mobTarget, adjusted);
+            }
             adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
             adjusted = ModArmorItems.applyKnightHitBonus(mobTarget, source, adjusted);
         }
