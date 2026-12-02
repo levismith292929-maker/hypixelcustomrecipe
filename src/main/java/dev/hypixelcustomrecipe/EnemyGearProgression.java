@@ -44,6 +44,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class EnemyGearProgression {
     private static final Map<UUID, Progress> PLAYER_PROGRESS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_DODGE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Mob> PENDING_EQUIPMENT = new ConcurrentHashMap<>();
+    private static volatile boolean averagesInitialized = false;
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
@@ -160,9 +162,12 @@ public final class EnemyGearProgression {
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (!(entity instanceof Mob mob) || !isEligibleMob(mob)) return;
             disableEquipmentDrops(mob);
-            // Newly created entities have not ticked yet. Saved entities retain
-            // their original equipment and are never rerolled on chunk reload.
-            if (mob.tickCount == 0) equipForCurrentProgression(mob, level);
+            // New mobs can load before the first player-progression scan. Defer
+            // their first equipment roll so they never permanently spawn unequipped.
+            if (mob.tickCount == 0) {
+                if (averagesInitialized) equipForCurrentProgression(mob, level);
+                else PENDING_EQUIPMENT.put(mob.getUUID(), mob);
+            }
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -171,6 +176,14 @@ public final class EnemyGearProgression {
             if (gameTime % 20L == 0L || lastPlayerScan == Long.MIN_VALUE) {
                 lastPlayerScan = gameTime;
                 averages = calculateAverages(server);
+                averagesInitialized = true;
+                for (Mob pending : PENDING_EQUIPMENT.values()) {
+                    if (pending.isAlive() && !pending.isRemoved()
+                            && pending.level() instanceof ServerLevel pendingLevel) {
+                        equipForCurrentProgression(pending, pendingLevel);
+                    }
+                }
+                PENDING_EQUIPMENT.clear();
             }
             LAST_DODGE.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
             NEXT_ABILITY.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
@@ -383,8 +396,15 @@ public final class EnemyGearProgression {
         SkyblockStats stats = applyMobAccessoryStats(mob, ModArmorItems.getSkyblockStats(mob));
         var maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth == null) return;
-        double healthScale = Math.max(0.1D, stats.health() / (double) SkyblockStats.BASE.health());
-        maxHealth.setBaseValue(Math.max(1.0D, maxHealth.getBaseValue() * healthScale));
+        double armorHealthScale = Math.max(0.1D,
+                stats.health() / (double) SkyblockStats.BASE.health());
+        // Enemy durability follows the live average weapon tier as well as its
+        // equipped armor. This prevents late-game weapons from one-tapping
+        // ordinary-health mobs while keeping early-game mobs close to vanilla.
+        double weaponProgressionScale = Math.max(1.0D,
+                Math.min(75.0D, averages.weapon * 3.0D));
+        double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
+        maxHealth.setBaseValue(Math.max(1.0D, Math.min(2_000_000.0D, scaledHealth)));
         mob.setHealth((float) mob.getMaxHealth());
     }
 
@@ -570,41 +590,49 @@ public final class EnemyGearProgression {
 
     private static void dodgeIncoming(Mob mob, ServerLevel level) {
         long now = level.getGameTime();
-        if (now - LAST_DODGE.getOrDefault(mob.getUUID(), -1000L) < 10L) return;
+        if (now - LAST_DODGE.getOrDefault(mob.getUUID(), -1000L) < 8L) return;
         Vec3 center = mob.position().add(0.0D, mob.getBbHeight() * 0.5D, 0.0D);
-        for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(7.0D),
+        for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(9.0D),
                 p -> p.isAlive() && p.getOwner() != mob)) {
             Vec3 velocity = projectile.getDeltaMovement();
             double speedSq = velocity.lengthSqr();
             if (speedSq < 0.04D) continue;
             double time = center.subtract(projectile.position()).dot(velocity) / speedSq;
-            if (time <= 0.0D || time > 5.0D) continue;
+            if (time <= 0.0D || time > 7.0D) continue;
             Vec3 closest = projectile.position().add(velocity.scale(time));
-            if (closest.distanceToSqr(center) > 1.35D) continue;
+            if (closest.distanceToSqr(center) > 2.25D) continue;
             Vec3 side = new Vec3(-velocity.z, 0.0D, velocity.x);
             if (side.lengthSqr() < 1.0E-5D) continue;
-            side = side.normalize();
             if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
-            mob.setDeltaMovement(mob.getDeltaMovement().add(side.scale(0.58D)
-                    .add(0.0D, mob.onGround() ? 0.18D : 0.0D, 0.0D)));
-            mob.fallDistance = 0.0F;
+            performCombatDodge(mob, side.normalize(), 2.8D);
             LAST_DODGE.put(mob.getUUID(), now);
             return;
         }
 
         LivingEntity target = mob.getTarget();
-        if (target != null && target.isAlive() && mob.distanceToSqr(target) < 7.0D
-                && mob.getRandom().nextInt(5) == 0) {
+        if (target != null && target.isAlive() && mob.hasLineOfSight(target)
+                && mob.distanceToSqr(target) < 30.25D && mob.getRandom().nextInt(4) == 0) {
             Vec3 away = mob.position().subtract(target.position());
             Vec3 side = new Vec3(-away.z, 0.0D, away.x);
             if (side.lengthSqr() > 1.0E-5D) {
-                side = side.normalize();
                 if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
-                mob.setDeltaMovement(mob.getDeltaMovement().add(side.scale(0.38D)
-                        .add(0.0D, mob.onGround() ? 0.12D : 0.0D, 0.0D)));
+                performCombatDodge(mob, side.normalize(), 2.4D);
                 LAST_DODGE.put(mob.getUUID(), now);
             }
         }
+    }
+
+    /** Uses navigation as well as an impulse so the mob's normal AI cannot immediately cancel its sidestep. */
+    private static void performCombatDodge(Mob mob, Vec3 direction, double distance) {
+        Vec3 destination = mob.position().add(direction.scale(distance));
+        if (mob.level() instanceof ServerLevel level
+                && level.noCollision(mob, mob.getBoundingBox().move(destination.subtract(mob.position())))) {
+            mob.getNavigation().moveTo(destination.x, destination.y, destination.z, 2.0D);
+        }
+        Vec3 current = mob.getDeltaMovement();
+        mob.setDeltaMovement(current.add(direction.scale(0.48D))
+                .add(0.0D, mob.onGround() ? 0.28D : 0.08D, 0.0D));
+        mob.fallDistance = 0.0F;
     }
 
     private static void useHeldAbility(Mob mob, ServerLevel level) {
@@ -808,7 +836,14 @@ public final class EnemyGearProgression {
     public static float applyMobArmorDefense(Mob mob, float damage, DamageSource source) {
         if (!isEligibleMob(mob) || damage <= 0.0F) return damage;
         SkyblockStats stats = applyMobAccessoryStats(mob, ModArmorItems.getSkyblockStats(mob));
-        double adjusted = stats.applyDefense(damage);
+        // Mob armor stats are intentionally amplified: unlike players, mobs do
+        // not receive the player's level/category/accessory defense progression.
+        // A full Necron set (450 Defense) therefore behaves like roughly 13.5k
+        // effective Defense, rather than barely changing incoming damage.
+        double effectiveDefense = stats.defense() * 30.0D;
+        double reduction = Math.min(0.60D,
+                effectiveDefense / (effectiveDefense + 30333.3333333333D));
+        double adjusted = Math.max(0.0D, damage) * (1.0D - reduction);
         String accessory = itemPath(mob.getOffhandItem());
         if (source.getEntity() instanceof LivingEntity attacker) {
             String attackerType = BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()).getPath();
