@@ -51,6 +51,7 @@ public final class EnemyGearProgression {
 
     private static final Map<String, Double> WEAPON_POINTS = new ConcurrentHashMap<>(Map.ofEntries(
             Map.entry("wooden_sword", 0.1D), Map.entry("stone_sword", 0.25D),
+            Map.entry("bow", 1.0D), Map.entry("crossbow", 1.5D), Map.entry("trident", 2.0D),
             Map.entry("iron_sword", 0.5D), Map.entry("golden_sword", 0.4D),
             Map.entry("diamond_sword", 1.0D), Map.entry("netherite_sword", 2.0D),
             Map.entry("wooden_axe", 0.1D), Map.entry("stone_axe", 0.2D),
@@ -250,7 +251,15 @@ public final class EnemyGearProgression {
 
     public static double weaponPoints(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0.0D;
-        return WEAPON_POINTS.getOrDefault(itemPath(stack), 0.0D);
+        Double configured = WEAPON_POINTS.get(itemPath(stack));
+        if (configured != null) return configured;
+        // Future custom weapons with registered SkyBlock stats join progression automatically.
+        Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        if (id != null && id.getNamespace().equals("hypixel")) {
+            int damage = VanillaWeaponStats.get(stack).damage();
+            return damage > 0 ? Math.max(0.1D, damage / 100.0D) : 0.0D;
+        }
+        return 0.0D;
     }
 
     public static int armorPoints(ItemStack stack) {
@@ -286,7 +295,9 @@ public final class EnemyGearProgression {
             stars = Integer.parseInt(matcher.group(1));
             base = path.substring(0, matcher.start());
         }
-        return applyStarMultiplier(ARMOR_POINTS.getOrDefault(base, 0), stars);
+        int basePoints = ARMOR_POINTS.getOrDefault(base, 0);
+        if (basePoints <= 0) basePoints = ModArmorItems.getProgressionArmorScore(stack);
+        return applyStarMultiplier(basePoints, stars);
     }
 
     private static int applyStarMultiplier(int base, int stars) {
@@ -331,6 +342,11 @@ public final class EnemyGearProgression {
 
     private static void equipForCurrentProgression(Mob mob, ServerLevel level) {
         Averages current = averages;
+        // Clear vanilla random equipment so it cannot bypass the progression cap.
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+            mob.setItemSlot(slot, ItemStack.EMPTY);
+        }
         Item weapon = chooseWeapon(level, current.weapon);
         if (weapon != null) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
 
@@ -415,7 +431,7 @@ public final class EnemyGearProgression {
         return List.of(Items.WOODEN_SWORD, Items.STONE_SWORD, Items.IRON_SWORD, Items.GOLDEN_SWORD,
                 Items.DIAMOND_SWORD, Items.NETHERITE_SWORD, Items.WOODEN_AXE, Items.STONE_AXE,
                 Items.IRON_AXE, Items.GOLDEN_AXE, Items.DIAMOND_AXE, Items.NETHERITE_AXE,
-                Items.COPPER_SWORD, Items.COPPER_AXE);
+                Items.COPPER_SWORD, Items.COPPER_AXE, Items.BOW, Items.CROSSBOW, Items.TRIDENT);
     }
 
     private static List<Item> customWeapons() {
@@ -487,7 +503,30 @@ public final class EnemyGearProgression {
         }
         if (mob.tickCount % 5 != 0) return;
         dodgeIncoming(mob, level);
+        repositionForCombat(mob);
         useHeldAbility(mob, level);
+    }
+
+    /** Repositions rather than blindly charging into the target. */
+    private static void repositionForCombat(Mob mob) {
+        LivingEntity target = mob.getTarget();
+        if (target == null || !target.isAlive() || mob.tickCount % 20 != 0) return;
+        double distanceSq = mob.distanceToSqr(target);
+        Vec3 away = mob.position().subtract(target.position());
+        if (away.lengthSqr() < 1.0E-4D) return;
+        away = away.normalize();
+        boolean ranged = mob.getMainHandItem().is(Items.BOW) || mob.getMainHandItem().is(Items.CROSSBOW);
+        if (ranged && distanceSq < 64.0D) {
+            Vec3 destination = mob.position().add(away.scale(4.0D));
+            mob.getNavigation().moveTo(destination.x, destination.y, destination.z, 1.15D);
+        } else if (!ranged && mob.getHealth() < mob.getMaxHealth() * 0.30F && distanceSq < 36.0D) {
+            Vec3 destination = mob.position().add(away.scale(3.0D));
+            mob.getNavigation().moveTo(destination.x, destination.y, destination.z, 1.25D);
+        } else if (!ranged && distanceSq > 25.0D && distanceSq < 144.0D) {
+            Vec3 side = new Vec3(-away.z, 0.0D, away.x).scale(mob.getRandom().nextBoolean() ? 2.0D : -2.0D);
+            Vec3 destination = target.position().add(side);
+            mob.getNavigation().moveTo(destination.x, destination.y, destination.z, 1.1D);
+        }
     }
 
     private static void dodgeIncoming(Mob mob, ServerLevel level) {
@@ -592,8 +631,54 @@ public final class EnemyGearProgression {
             }
             case "astraea" -> {
                 if (mob.getHealth() < mob.getMaxHealth() * 0.60F) {
-                    mob.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 1));
+                    mob.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 200, 1));
+                    mob.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 3));
                     NEXT_ABILITY.put(mob.getUUID(), now + 200L);
+                }
+            }
+            case "livid_dagger" -> {
+                if (distanceSq <= 49.0D) {
+                    Vec3 toAttacker = mob.position().subtract(target.position()).normalize();
+                    if (target.getLookAngle().dot(toAttacker) < -0.25D) {
+                        target.hurtServer(level, level.damageSources().mobAttack(mob),
+                                (float) Math.max(1.0D, VanillaWeaponStats.get(held).damage() * 0.35D));
+                        NEXT_ABILITY.put(mob.getUUID(), now + 20L);
+                    }
+                }
+            }
+            case "atomsplit_katana" -> {
+                if (distanceSq <= 36.0D && mob.hasLineOfSight(target)) {
+                    String targetType = BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).getPath();
+                    if (targetType.contains("wither") || targetType.equals("zombie")
+                            || targetType.equals("skeleton") || targetType.equals("zombified_piglin")) {
+                        target.hurtServer(level, level.damageSources().mobAttack(mob),
+                                (float) Math.max(10.0D, VanillaWeaponStats.get(held).damage() * 0.25D));
+                        NEXT_ABILITY.put(mob.getUUID(), now + 30L);
+                    }
+                }
+            }
+            case "halberd_of_the_shredded" -> {
+                if (distanceSq <= 16.0D) {
+                    DamageSource source = level.damageSources().mobAttack(mob);
+                    for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class,
+                            mob.getBoundingBox().inflate(3.0D), e -> e != mob && e.isAlive()
+                                    && (e instanceof net.minecraft.world.entity.player.Player || e == target))) {
+                        if (nearby != target) nearby.hurtServer(level, source,
+                                Math.max(1.0F, mobMeleeDamage(mob) * 0.35F));
+                    }
+                    NEXT_ABILITY.put(mob.getUUID(), now + 25L);
+                }
+            }
+            case "voidsplit_katana" -> {
+                if (distanceSq > 9.0D && distanceSq < 100.0D && mob.hasLineOfSight(target)) {
+                    Vec3 behind = target.position().subtract(target.getLookAngle().scale(1.5D));
+                    if (level.noCollision(mob, mob.getBoundingBox().move(behind.subtract(mob.position())))) {
+                        mob.teleportTo(behind.x, behind.y, behind.z);
+                        mob.fallDistance = 0.0F;
+                        target.hurtServer(level, level.damageSources().mobAttack(mob),
+                                (float) Math.max(10.0D, VanillaWeaponStats.get(held).damage() * 0.20D));
+                        NEXT_ABILITY.put(mob.getUUID(), now + 50L);
+                    }
                 }
             }
             case "necrons_scythe" -> {
