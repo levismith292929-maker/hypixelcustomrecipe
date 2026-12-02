@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
@@ -48,7 +49,7 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
 
-    private static final Map<String, Double> WEAPON_POINTS = Map.ofEntries(
+    private static final Map<String, Double> WEAPON_POINTS = new ConcurrentHashMap<>(Map.ofEntries(
             Map.entry("wooden_sword", 0.1D), Map.entry("stone_sword", 0.25D),
             Map.entry("iron_sword", 0.5D), Map.entry("golden_sword", 0.4D),
             Map.entry("diamond_sword", 1.0D), Map.entry("netherite_sword", 2.0D),
@@ -65,9 +66,9 @@ public final class EnemyGearProgression {
             Map.entry("astraea", 65.0D), Map.entry("hyperion", 75.0D),
             Map.entry("necrons_scythe", 50.0D), Map.entry("vengence", 15.0D),
             Map.entry("voidsplit_katana", 30.0D), Map.entry("soul_blade", 125.0D)
-    );
+    ));
 
-    private static final Map<String, Integer> ARMOR_POINTS = Map.ofEntries(
+    private static final Map<String, Integer> ARMOR_POINTS = new ConcurrentHashMap<>(Map.ofEntries(
             Map.entry("leather_helmet", 1), Map.entry("leather_chestplate", 1),
             Map.entry("leather_leggings", 1), Map.entry("leather_boots", 1),
             Map.entry("golden_helmet", 2), Map.entry("golden_chestplate", 2),
@@ -108,9 +109,9 @@ public final class EnemyGearProgression {
             Map.entry("necron_leggings", 130), Map.entry("necron_boots", 80),
             Map.entry("roaring_helmet", 300), Map.entry("roaring_chestplate", 500),
             Map.entry("roaring_leggings", 450), Map.entry("roaring_boots", 275)
-    );
+    ));
 
-    private static final Map<String, Integer> USABLE_POINTS = Map.ofEntries(
+    private static final Map<String, Integer> USABLE_POINTS = new ConcurrentHashMap<>(Map.ofEntries(
             Map.entry("zombie_ring", 1), Map.entry("spider_ring", 1),
             Map.entry("red_claw_talisman", 1), Map.entry("hunter_talisman", 1),
             Map.entry("devour_ring", 2), Map.entry("tarantula_talisman", 2),
@@ -124,12 +125,31 @@ public final class EnemyGearProgression {
             Map.entry("opal_mask", 4), Map.entry("jasper_mask", 4),
             Map.entry("nature_gem", 3), Map.entry("gem_tank", 8),
             Map.entry("admin_ring", 10)
-    );
+    ));
 
     private static volatile Averages averages = Averages.EMPTY;
     private static long lastPlayerScan = Long.MIN_VALUE;
 
     private EnemyGearProgression() {}
+
+    /** Register progression values for future custom items as they are added to the mod. */
+    public static void registerWeaponPoints(Item item, double points) {
+        if (item == null) return;
+        if (points <= 0.0D) WEAPON_POINTS.remove(itemPath(item));
+        else WEAPON_POINTS.put(itemPath(item), points);
+    }
+
+    public static void registerArmorPoints(Item item, int points) {
+        if (item == null) return;
+        if (points <= 0) ARMOR_POINTS.remove(itemPath(item));
+        else ARMOR_POINTS.put(itemPath(item), points);
+    }
+
+    public static void registerUsablePoints(Item item, int points) {
+        if (item == null) return;
+        if (points <= 0) USABLE_POINTS.remove(itemPath(item));
+        else USABLE_POINTS.put(itemPath(item), points);
+    }
 
     public static void initialize() {
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
@@ -329,7 +349,17 @@ public final class EnemyGearProgression {
 
         Item usable = chooseUsable(level, current.usable);
         if (usable != null) mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(usable));
+        applyMobSpawnHealth(mob);
         disableEquipmentDrops(mob);
+    }
+
+    private static void applyMobSpawnHealth(Mob mob) {
+        SkyblockStats stats = applyMobAccessoryStats(mob, ModArmorItems.getSkyblockStats(mob));
+        var maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null) return;
+        double healthScale = Math.max(0.1D, stats.health() / (double) SkyblockStats.BASE.health());
+        maxHealth.setBaseValue(Math.max(1.0D, maxHealth.getBaseValue() * healthScale));
+        mob.setHealth((float) mob.getMaxHealth());
     }
 
     private static void disableEquipmentDrops(Mob mob) {
@@ -343,10 +373,15 @@ public final class EnemyGearProgression {
     private static Item chooseWeapon(ServerLevel level, double maximum) {
         List<Item> choices = new ArrayList<>();
         for (Item item : vanillaWeapons()) {
-            if (WEAPON_POINTS.getOrDefault(itemPath(item), 0.0D) <= maximum) choices.add(item);
+            double points = WEAPON_POINTS.getOrDefault(itemPath(item), 0.0D);
+            if (points > 0.0D && points <= maximum) choices.add(item);
         }
-        for (Item item : customWeapons()) {
-            if (WEAPON_POINTS.getOrDefault(itemPath(item), 0.0D) <= maximum) choices.add(item);
+        for (Item item : BuiltInRegistries.ITEM) {
+            Identifier id = BuiltInRegistries.ITEM.getKey(item);
+            if (id != null && id.getNamespace().equals("hypixel")) {
+                double points = WEAPON_POINTS.getOrDefault(id.getPath(), 0.0D);
+                if (points > 0.0D && points <= maximum) choices.add(item);
+            }
         }
         return choices.isEmpty() ? null : choices.get(level.getRandom().nextInt(choices.size()));
     }
@@ -367,7 +402,9 @@ public final class EnemyGearProgression {
 
     private static Item chooseUsable(ServerLevel level, double maximum) {
         List<Item> choices = new ArrayList<>();
-        for (Item item : usableItems()) {
+        for (Item item : BuiltInRegistries.ITEM) {
+            ItemStack stack = new ItemStack(item);
+            if (!AccessoryBag.isAccessory(stack) && !USABLE_POINTS.containsKey(itemPath(item))) continue;
             int points = USABLE_POINTS.getOrDefault(itemPath(item), 1);
             if (points <= maximum) choices.add(item);
         }
@@ -712,8 +749,8 @@ public final class EnemyGearProgression {
         if (accessory.equals("jade_mask")) defense += 0.20D;
         if (accessory.equals("opal_mask")) critDamage += 0.25D;
         if (accessory.equals("jasper_mask")) {
-            health += 0.10D; defense += 0.10D; strength += 0.10D;
-            critChance += 0.10D; critDamage += 0.10D; intelligence += 0.10D;
+            health += 0.04D; defense += 0.04D; strength += 0.04D;
+            critChance += 0.04D; critDamage += 0.04D; intelligence += 0.04D;
         }
         if (accessory.equals("nature_gem")) { health += 0.02D; defense += 0.02D; }
         int redClawCritDamage = accessory.equals("red_claw_artifact") ? 5
