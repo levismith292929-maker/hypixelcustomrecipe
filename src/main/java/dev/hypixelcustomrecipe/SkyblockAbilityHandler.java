@@ -123,7 +123,20 @@ public final class SkyblockAbilityHandler {
                 return InteractionResult.PASS;
             }
 
-            if (stack.is(ModItems.AOTE)) {
+            if (stack.isEmpty()) {
+                if (serverPlayer.isCrouching() && AccessoryBag.hasSpeedTalisman(serverPlayer)) {
+                    useSpeedTalismanDash(serverPlayer);
+                    return InteractionResult.SUCCESS;
+                }
+                if (!serverPlayer.isCrouching()) {
+                    int pieces = ModArmorItems.dashPieceCount(serverPlayer);
+                    if (pieces > 0) {
+                        useDashArmor(serverPlayer, pieces);
+                        return InteractionResult.SUCCESS;
+                    }
+                }
+                return InteractionResult.PASS;
+            } else if (stack.is(ModItems.AOTE)) {
                 useAote(serverPlayer);
             } else if (stack.is(DatapackItems.AOTV)) {
                 useAotv(serverPlayer);
@@ -193,6 +206,43 @@ public final class SkyblockAbilityHandler {
         mana.setRegenerationDelay(40);
         mana.startCooldown(id, cooldown);
         return true;
+    }
+
+    private static void useDashArmor(ServerPlayer player, int pieces) {
+        int costPercent = switch (pieces) {
+            case 1 -> 5;
+            case 2 -> 8; // 7.5%, rounded to the nearest whole percent for the displayed tier.
+            case 3 -> 10;
+            default -> 15;
+        };
+        // The two-piece tier is exactly 7.5%; calculate the fractional percentage directly.
+        double exactPercent = pieces == 2 ? 0.075D : costPercent / 100.0D;
+        int cost = (int) Math.round(mana(player).maximumMana() * exactPercent);
+        int distance = switch (pieces) { case 1 -> 1; case 2 -> 3; case 3 -> 5; default -> 10; };
+        dash(player, "dash_armor", cost, distance);
+    }
+
+    private static void useSpeedTalismanDash(ServerPlayer player) {
+        int cost = (int) Math.round(mana(player).maximumMana() * 0.125D);
+        dash(player, "speed_talisman", cost, 6);
+    }
+
+    private static void dash(ServerPlayer player, String abilityId, int cost, int distance) {
+        SkyblockManaState mana = mana(player);
+        if (mana.isOnCooldown(abilityId)) return;
+        int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, cost);
+        if (!mana.spend(adjustedCost)) {
+            player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
+            return;
+        }
+        mana.setRegenerationDelay(40);
+        mana.startCooldown(abilityId, 20);
+        Vec3 destination = player.position().add(player.getLookAngle().normalize().scale(distance));
+        player.teleportTo(destination.x, destination.y, destination.z);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
+        player.fallDistance = 0.0F;
+        playSound(player, net.minecraft.sounds.SoundEvents.SHULKER_TELEPORT, 0.9F, 1.35F);
     }
 
     private static void useAote(ServerPlayer player) {
