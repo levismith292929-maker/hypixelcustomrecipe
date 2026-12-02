@@ -296,7 +296,8 @@ public final class EnemyGearProgression {
             base = path.substring(0, matcher.start());
         }
         int basePoints = ARMOR_POINTS.getOrDefault(base, 0);
-        if (basePoints <= 0) basePoints = ModArmorItems.getProgressionArmorScore(stack);
+        // ModArmorItems already includes the star scaling for custom fallback sets.
+        if (basePoints <= 0) return ModArmorItems.getProgressionArmorScore(stack);
         return applyStarMultiplier(basePoints, stars);
     }
 
@@ -389,13 +390,13 @@ public final class EnemyGearProgression {
     private static Item chooseWeapon(ServerLevel level, double maximum) {
         List<Item> choices = new ArrayList<>();
         for (Item item : vanillaWeapons()) {
-            double points = WEAPON_POINTS.getOrDefault(itemPath(item), 0.0D);
+            double points = weaponPoints(new ItemStack(item));
             if (points > 0.0D && points <= maximum) choices.add(item);
         }
         for (Item item : BuiltInRegistries.ITEM) {
             Identifier id = BuiltInRegistries.ITEM.getKey(item);
             if (id != null && id.getNamespace().equals("hypixel")) {
-                double points = WEAPON_POINTS.getOrDefault(id.getPath(), 0.0D);
+                double points = weaponPoints(new ItemStack(item));
                 if (points > 0.0D && points <= maximum) choices.add(item);
             }
         }
@@ -618,7 +619,7 @@ public final class EnemyGearProgression {
                                     && (e instanceof net.minecraft.world.entity.player.Player || e == target))) {
                         nearby.hurtServer(level, source, damage);
                     }
-                    NEXT_ABILITY.put(mob.getUUID(), now + 40L);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 100L);
                 }
             }
             case "aotd" -> {
@@ -626,7 +627,7 @@ public final class EnemyGearProgression {
                     DamageSource source = level.damageSources().mobAttack(mob);
                     target.hurtServer(level, source,
                             (float) Math.max(15.0D, VanillaWeaponStats.get(held).damage() * 0.20D));
-                    NEXT_ABILITY.put(mob.getUUID(), now + 30L);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 12L);
                 }
             }
             case "astraea" -> {
@@ -688,7 +689,7 @@ public final class EnemyGearProgression {
                     if (damage > 0.0F) {
                         SkyblockAbilityHandler.applyScytheTrueDamage(level, target,
                                 level.damageSources().mobAttack(mob), damage);
-                        NEXT_ABILITY.put(mob.getUUID(), now + 10L);
+                        NEXT_ABILITY.put(mob.getUUID(), now + 5L);
                     }
                 }
             }
@@ -714,7 +715,7 @@ public final class EnemyGearProgression {
                         target.setHealth(Math.max(0.0F, target.getHealth() - damage));
                         if (target.getHealth() <= 0.0F) target.die(level.damageSources().mobAttack(mob));
                     }
-                    NEXT_ABILITY.put(mob.getUUID(), now + 10L);
+                    NEXT_ABILITY.put(mob.getUUID(), now + 5L);
                 }
             }
             default -> { }
