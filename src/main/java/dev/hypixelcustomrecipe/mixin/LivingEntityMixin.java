@@ -115,6 +115,18 @@ public abstract class LivingEntityMixin {
         if (hypixelcustomrecipe$reapplyingDamage.get()) return;
 
         LivingEntity target = (LivingEntity) (Object) this;
+
+        // Give eligible enemy mobs a chance to evade before any custom damage,
+        // armor-defense, damage-number, or vanilla health processing occurs.
+        if (target instanceof Mob dodgingMob
+                && EnemyGearProgression.tryDodgeIncomingDamage(dodgingMob, source)) {
+            hypixelcustomrecipe$trackingPlayerDamage = false;
+            hypixelcustomrecipe$trackingDamageNumber = false;
+            hypixelcustomrecipe$damageNumberAmount = 0.0F;
+            cir.setReturnValue(false);
+            return;
+        }
+
         hypixelcustomrecipe$healthBeforeHit = target.getHealth();
         hypixelcustomrecipe$trackingPlayerDamage = target instanceof ServerPlayer;
         hypixelcustomrecipe$trackingDamageNumber =
