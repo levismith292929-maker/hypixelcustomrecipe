@@ -4,8 +4,8 @@
   "category": "equipment",
   "pattern": [
     "HDC",
-    "DLD",
-    "GDB"
+    "DMD",
+    "LDB"
   ],
   "key": {
     "H": "hypixel:dash_helmet",
@@ -13,7 +13,7 @@
     "L": "hypixel:dash_leggings",
     "B": "hypixel:dash_boots",
     "D": "minecraft:diamond",
-    "G": "minecraft:lapis_block"
+    "M": "minecraft:lapis_block"
   },
   "result": {
     "id": "hypixel:dash_leggings",
