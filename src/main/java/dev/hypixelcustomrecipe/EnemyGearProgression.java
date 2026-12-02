@@ -417,6 +417,30 @@ public final class EnemyGearProgression {
         mob.setHealth((float) mob.getMaxHealth());
     }
 
+    /**
+     * Last-resort safety for mobs that spawned before the strongest-player scan
+     * updated, or whose real hit contains a bonus not represented by the preview.
+     * Raise maximum health above the actual rolled critical hit before defense
+     * is applied and before vanilla can subtract health.
+     */
+    public static void ensureMobHealthAboveCriticalHit(Mob mob, float criticalDamage) {
+        if (!isManagedMob(mob) || criticalDamage <= 0.0F) return;
+        var maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
+        if (maxHealth == null) return;
+
+        double oldMaximum = mob.getMaxHealth();
+        double requiredMaximum = Math.min(2_000_000.0D,
+                Math.ceil(criticalDamage * 1.10D) + 1.0D);
+        if (requiredMaximum <= oldMaximum) return;
+
+        float oldHealth = mob.getHealth();
+        maxHealth.setBaseValue(requiredMaximum);
+        double newMaximum = mob.getMaxHealth();
+        // Preserve missing health rather than healing a mob when its cap rises.
+        mob.setHealth((float) Math.min(newMaximum,
+                oldHealth + Math.max(0.0D, newMaximum - oldMaximum)));
+    }
+
     private static double calculateHighestPlayerCriticalDamage(MinecraftServer server) {
         double highest = 0.0D;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
