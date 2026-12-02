@@ -16,11 +16,13 @@ public abstract class ServerPlayerMixin {
     private void hypixelcustomrecipe$saveSkyblockState(ValueOutput output, CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer) (Object) this;
         SkyblockPlayerState.get(player).savePersistentData(player, output);
+        EnemyGearProgression.savePlayer(player, output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void hypixelcustomrecipe$loadSkyblockState(ValueInput input, CallbackInfo ci) {
         ServerPlayer player = (ServerPlayer) (Object) this;
         SkyblockPlayerState.get(player).loadPersistentData(player, input);
+        EnemyGearProgression.loadPlayer(player, input);
     }
 }
