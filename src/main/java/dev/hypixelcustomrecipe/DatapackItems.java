@@ -74,13 +74,14 @@ public final class DatapackItems {
             "Cooldown: 1 tick");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Wither Impact  RIGHT CLICK",
-            "Slash forward with a sweeping strike, damaging nearby enemies.",
+            "Slash forward with a sweeping strike, hitting enemies up to 3 blocks ahead.",
             "Deals 33% of normal enemies' current Health.",
-            "Deals 10% of non-custom bosses' current Health.",
+            "Deals 10% of vanilla bosses' current Health.",
             "Instantly kills targets at or below 8% of their max Health.",
-            "Does not affect custom bosses.",
+            "Immune targets: Maxor, Storm, Goldor, Necron, and Holy bosses.",
+            "Every 50 uses, fires a Wither Skull at the nearest enemy within 64 blocks.",
             "Mana Cost: 50",
-            "Cooldown: 4 ticks");
+            "No cooldown");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
             "Damage: 305", "Strength: 100", "Crit Damage: 50%", "Intelligence: 300");
     public static final Item LIVID_DAGGER = register("livid_dagger", "Livid Dagger", Items.DIAMOND_SWORD,
