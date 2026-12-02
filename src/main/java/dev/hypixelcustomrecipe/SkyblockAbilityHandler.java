@@ -244,12 +244,15 @@ public final class SkyblockAbilityHandler {
         }
         mana.setRegenerationDelay(40);
         mana.startCooldown(abilityId, 20);
-        Vec3 destination = player.position().add(player.getLookAngle().normalize().scale(distance));
-        player.teleportTo(destination.x, destination.y, destination.z);
-        player.setDeltaMovement(Vec3.ZERO);
+        // Lunge-style dash: apply directional momentum rather than teleporting.
+        // Air drag over several ticks carries the player approximately the requested
+        // distance. This does not modify food level or exhaustion.
+        Vec3 look = player.getLookAngle().normalize();
+        double lungeSpeed = distance / 5.8D;
+        player.setDeltaMovement(look.scale(lungeSpeed));
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         player.fallDistance = 0.0F;
-        playSound(player, net.minecraft.sounds.SoundEvents.SHULKER_TELEPORT, 0.9F, 1.35F);
+        playSound(player, net.minecraft.sounds.SoundEvents.SHULKER_STEP, 0.9F, 1.35F);
     }
 
     private static void useAote(ServerPlayer player) {
