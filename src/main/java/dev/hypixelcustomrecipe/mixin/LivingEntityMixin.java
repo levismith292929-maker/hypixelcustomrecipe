@@ -174,18 +174,18 @@ public abstract class LivingEntityMixin {
             if (mobWeaponDamage > 0.0F) adjusted = mobWeaponDamage;
         }
 
-        // Reduce all damage dealt by managed progression mobs to players by 20%.
-        // This also covers their projectile hits and custom attacks routed through hurtServer.
-        if (target instanceof ServerPlayer
-                && source.getEntity() instanceof Mob mobAttacker
-                && EnemyGearProgression.isManagedMob(mobAttacker)) {
-            adjusted *= 0.80F;
-        }
-
         if (target instanceof Mob mobTarget && source.getEntity() instanceof ServerPlayer
                 && EnemyGearProgression.isManagedMob(mobTarget)) {
             adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
             adjusted = ModArmorItems.applyKnightHitBonus(mobTarget, source, adjusted);
+        }
+
+        // If this hit is a critical, keep the mob's maximum health slightly above
+        // the actual post-defense critical damage so a full-health mob cannot be crit one-shot.
+        if (hypixelcustomrecipe$criticalHit && target instanceof Mob mobTarget
+                && source.getEntity() instanceof ServerPlayer
+                && EnemyGearProgression.isManagedMob(mobTarget)) {
+            EnemyGearProgression.ensureMobHealthAboveCriticalHit(mobTarget, adjusted);
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
