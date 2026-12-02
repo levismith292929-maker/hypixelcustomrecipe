@@ -186,6 +186,12 @@ public final class ModArmorItems {
                 new Stats(850,20,0,0), new Stats(1350,33,0,0),
                 new Stats(1100,27,0,0), new Stats(700,16,0,0)
         ));
+        // Dash armor is a movement-focused set; it has no additional SkyBlock stat bonuses.
+        registerSet(new ArmorSet(
+                "dash", "Dash", 0x55FFFF, 0x2277AA, null,
+                new Stats(0,0,0,0), new Stats(0,0,0,0),
+                new Stats(0,0,0,0), new Stats(0,0,0,0)
+        ));
         registerSet(new ArmorSet(
                 "knight", "Knight", 0xFFD700, 0xC9A34A, null,
                 new Stats(350,28,7,0,2,5),
@@ -211,6 +217,16 @@ public final class ModArmorItems {
         ));
     }
 
+
+    /** Counts equipped Dash armor pieces, including any starred variants. */
+    public static int dashPieceCount(net.minecraft.world.entity.player.Player player) {
+        int count = 0;
+        if (isSetPiece(player, EquipmentSlot.HEAD, "dash_helmet")) count++;
+        if (isSetPiece(player, EquipmentSlot.CHEST, "dash_chestplate")) count++;
+        if (isSetPiece(player, EquipmentSlot.LEGS, "dash_leggings")) count++;
+        if (isSetPiece(player, EquipmentSlot.FEET, "dash_boots")) count++;
+        return count;
+    }
 
     public static int knightPieceCount(net.minecraft.world.entity.player.Player player) {
         int count = 0;
