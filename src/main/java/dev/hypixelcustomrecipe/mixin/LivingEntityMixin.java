@@ -157,6 +157,7 @@ public abstract class LivingEntityMixin {
         if (target instanceof Mob mobTarget && source.getEntity() instanceof ServerPlayer
                 && EnemyGearProgression.isManagedMob(mobTarget)) {
             adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
+            adjusted = ModArmorItems.applyKnightHitBonus(mobTarget, source, adjusted);
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
