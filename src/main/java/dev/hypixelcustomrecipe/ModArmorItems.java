@@ -290,7 +290,7 @@ public final class ModArmorItems {
      * This is the single equipment aggregation entry point used by the
      * migrated stat engine, HUD, and Stat Viewer.
      */
-    public static SkyblockStats getSkyblockStats(net.minecraft.world.entity.player.Player player) {
+    public static SkyblockStats getSkyblockStats(LivingEntity player) {
         int health = SkyblockStats.BASE.health();
         int defense = SkyblockStats.BASE.defense();
         int strength = SkyblockStats.BASE.strength();
