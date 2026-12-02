@@ -167,6 +167,10 @@ public final class DatapackItems {
     public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
             "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more.");
+    public static final Item SPEED_TALISMAN = register("speed_talisman", "Speed Talisman", Items.RABBIT_FOOT,
+            "Accessory", "Ability: Dash  ALT + RIGHT CLICK",
+            "Dash 6 blocks in the direction you are looking.",
+            "Mana Cost: 12.5% of your maximum Mana", "Cooldown: 1 second");
     public static final Item ADMIN_RING = registerProfileHead("admin_ring", "Admin Ring", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzQwZTdjMDE2YTgzYzdjNTgwNmI4ZWZmMGZhMTJmMjczYzAzNmExOGU1MDY2YmRlZDI4MGZhNmJlZGU3Y2M5ZCJ9fX0=", "Accessory", "+100% Damage", "All Stats: x5");
 
