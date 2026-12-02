@@ -87,12 +87,40 @@ public final class ModArmorItems {
         return VANILLA_ARMOR_STRENGTH.getOrDefault(itemPath, 0);
     }
 
+    /** Fixed progression values for the two added early-game armor sets. */
+    private static int getAddedArmorProgressionScore(String itemPath) {
+        String base = itemPath;
+        int stars = 0;
+        if (base.endsWith("_3star_void")) {
+            base = base.substring(0, base.length() - "_3star_void".length());
+            stars = 3;
+        } else {
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                    .compile("_(\\d+)star$").matcher(base);
+            if (matcher.find()) {
+                stars = Integer.parseInt(matcher.group(1));
+                base = base.substring(0, matcher.start());
+            }
+        }
+        int score = switch (base) {
+            case "lapis_helmet", "lapis_chestplate", "lapis_leggings", "lapis_boots" -> 4;
+            case "rosetta_helmet", "rosetta_leggings", "rosetta_boots" -> 8;
+            case "rosetta_chestplate" -> 9;
+            default -> 0;
+        };
+        for (int i = 0; i < stars && score > 0; i++) {
+            score = (score * 3 + 1) / 2; // ceil(score * 1.5), compounded per star
+        }
+        return score;
+    }
 
     /** Progression score for armor items, including pieces stored in inventory. */
     public static int getProgressionArmorScore(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return 0;
         Identifier id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         String path = id.getPath();
+        int progressionScore = getAddedArmorProgressionScore(path);
+        if (progressionScore > 0) return progressionScore;
         Stats custom = getStats(stack);
         if (custom != null) {
             return Math.max(0, custom.health / 10 + custom.defense
@@ -148,6 +176,16 @@ public final class ModArmorItems {
         ));
 
         // Necron armor keeps its custom player-head helmet and its per-piece leather dye colours.
+        registerSet(new ArmorSet(
+                "lapis", "Lapis", 0x5555FF, 0x283D9B, null,
+                new Stats(550,11,0,0), new Stats(900,19,0,0),
+                new Stats(750,16,0,0), new Stats(450,8,0,0)
+        ));
+        registerSet(new ArmorSet(
+                "rosetta", "Rosetta's", 0x55FFFF, 0x6B9CBB, null,
+                new Stats(850,20,0,0), new Stats(1350,33,0,0),
+                new Stats(1100,27,0,0), new Stats(700,16,0,0)
+        ));
         registerSet(new ArmorSet(
                 "knight", "Knight", 0xFFD700, 0xC9A34A, null,
                 new Stats(350,28,7,0,2,5),
