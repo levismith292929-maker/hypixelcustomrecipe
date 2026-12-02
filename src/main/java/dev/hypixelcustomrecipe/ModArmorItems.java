@@ -425,6 +425,7 @@ public final class ModArmorItems {
             List<Component> lore = new ArrayList<>();
             lore.add(ItemFormatting.lore("Health: " + Integer.toString((int) Math.round(scaled.health / 10.0))));
             lore.add(ItemFormatting.lore("Defense: " + scaled.defense));
+            lore.add(ItemFormatting.lore("Enemy wearers: 30x effective Defense"));
             if (scaled.strength != 0) {
                 lore.add(ItemFormatting.lore("Strength: " + scaled.strength));
             }
