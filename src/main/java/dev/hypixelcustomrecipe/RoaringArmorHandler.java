@@ -59,7 +59,7 @@ public final class RoaringArmorHandler {
                     if (maximumHealth <= 0) continue;
                     // applyTrueDamage accepts vanilla-heart units; custom Health
                     // is measured in tenths of those units.
-                    boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
+                    boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.005F));
                     state.markCombat();
                     damagedThisTick.add(victim.getUUID());
                     if (killed) victim.die(victim.damageSources().generic());
