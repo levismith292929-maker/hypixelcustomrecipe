@@ -2,7 +2,6 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.AccessoryBag;
 import dev.hypixelcustomrecipe.DamageNumberHandler;
-import dev.hypixelcustomrecipe.EnemyHealthScaling;
 import dev.hypixelcustomrecipe.HolyWarHandler;
 import dev.hypixelcustomrecipe.ModArmorItems;
 import dev.hypixelcustomrecipe.SkyblockPlayerState;
@@ -48,9 +47,6 @@ public abstract class LivingEntityMixin {
     private boolean hypixelcustomrecipe$criticalHit;
 
     @Unique
-    private boolean hypixelcustomrecipe$enemyHealthScaled;
-
-    @Unique
     private int hypixelcustomrecipe$hitSoundCooldown;
 
     @Unique
@@ -60,9 +56,9 @@ public abstract class LivingEntityMixin {
     private void hypixelcustomrecipe$voidriddenEscapeBoats(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
         if (hypixelcustomrecipe$hitSoundCooldown > 0) hypixelcustomrecipe$hitSoundCooldown--;
-        if (!hypixelcustomrecipe$enemyHealthScaled) {
-            hypixelcustomrecipe$enemyHealthScaled = true;
-            EnemyHealthScaling.applyOnFirstTick(entity);
+        if (entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ")) {
+            entity.discard();
+            return;
         }
         if (!(entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
                 || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
@@ -79,19 +75,6 @@ public abstract class LivingEntityMixin {
         if (vehicleId.endsWith("_boat") || vehicleId.endsWith("_chest_boat")
                 || vehicleId.endsWith("_raft")) {
             entity.stopRiding();
-        }
-    }
-
-    @Inject(method = "getMaxHealth", at = @At("RETURN"), cancellable = true)
-    private void hypixelcustomrecipe$useTwinMaxHealth(CallbackInfoReturnable<Float> cir) {
-        LivingEntity entity = (LivingEntity) (Object) this;
-        if (entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ")
-                && entity.level() instanceof ServerLevel level) {
-            // MAX_HEALTH's vanilla attribute range caps at 1024. Twins use a
-            // larger logical max-health value so multi-thousand SkyBlock hits
-            // subtract from their full 20x world-average durability.
-            double twinHealth = EnemyHealthScaling.getTwinMaxHealth(level);
-            cir.setReturnValue((float) Math.min(twinHealth, Float.MAX_VALUE));
         }
     }
 
@@ -159,15 +142,6 @@ public abstract class LivingEntityMixin {
                 adjusted *= (float) attackStats.criticalMultiplier();
                 hypixelcustomrecipe$criticalHit = true;
             }
-        }
-
-        // Twin mobs hit for fifty times their normal attack damage.
-        // DamageSource.getEntity() is the owning mob for both melee and
-        // owner-attributed projectile attacks.
-        if (source.getEntity() instanceof LivingEntity twinAttacker
-                && twinAttacker.hasCustomName()
-                && twinAttacker.getCustomName().getString().startsWith("Twin ")) {
-            adjusted *= 50.0F;
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
