@@ -22,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.storage.ValueInput;
@@ -44,6 +45,8 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
     private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
+    private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
+    private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
 
     private static final Map<String, Double> WEAPON_POINTS = Map.ofEntries(
             Map.entry("wooden_sword", 0.1D), Map.entry("stone_sword", 0.25D),
@@ -435,7 +438,14 @@ public final class EnemyGearProgression {
     /** Called from LivingEntity.tick; all behavior remains server-side. */
     public static void tickMob(LivingEntity entity) {
         if (!(entity instanceof Mob mob) || !isEligibleMob(mob) || !(mob.level() instanceof ServerLevel level)) return;
-        if (mob.tickCount % 20 == 0 && (hasFullArmorSet(mob, "roaring") || hasFullArmorSet(mob, "dash"))) {
+        boolean roaring = hasFullArmorSet(mob, "roaring");
+        if (roaring) tickRoaringTrail(mob, level);
+        else {
+            ROARING_LAST_POSITIONS.remove(mob.getUUID());
+            ROARING_TRAILS.remove(mob.getUUID());
+        }
+        if (mob.tickCount % 20 == 0 && (roaring || hasFullArmorSet(mob, "dash")
+                || itemPath(mob.getOffhandItem()).equals("speed_talisman"))) {
             mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 30, 0, true, false));
         }
         if (mob.tickCount % 5 != 0) return;
@@ -588,9 +598,30 @@ public final class EnemyGearProgression {
             default -> { }
         }
 
-        if (itemPath(mob.getOffhandItem()).equals("speed_talisman")
-                && mob.tickCount % 40 == 0) {
-            mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 60, 0, true, false));
+    }
+
+    private static void tickRoaringTrail(Mob mob, ServerLevel level) {
+        long now = level.getGameTime();
+        UUID id = mob.getUUID();
+        Vec3 current = mob.position();
+        Vec3 previous = ROARING_LAST_POSITIONS.put(id, current);
+        List<TrailSegment> trail = ROARING_TRAILS.computeIfAbsent(id, ignored -> new ArrayList<>());
+        trail.removeIf(segment -> segment.expiresAt <= now);
+        if (previous != null && previous.distanceToSqr(current) >= 0.0025D) {
+            trail.add(new TrailSegment(new AABB(previous, current).inflate(0.35D, 0.15D, 0.35D), now + 30L));
+        }
+        if (trail.isEmpty()) return;
+        java.util.Set<UUID> damaged = new java.util.HashSet<>();
+        for (TrailSegment segment : trail) {
+            for (ServerPlayer victim : level.getEntitiesOfClass(ServerPlayer.class, segment.bounds,
+                    player -> player.isAlive() && damaged.add(player.getUUID()))) {
+                SkyblockPlayerState state = SkyblockPlayerState.get(victim);
+                int maximumHealth = state.maximumHealth();
+                if (maximumHealth <= 0) continue;
+                boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
+                state.markCombat();
+                if (killed) victim.die(level.damageSources().generic());
+            }
         }
     }
 
@@ -629,8 +660,9 @@ public final class EnemyGearProgression {
     public static float mobMeleeDamage(Mob attacker) {
         ItemStack held = attacker.getMainHandItem();
         if (held.isEmpty() || VanillaWeaponStats.get(held).damage() <= 0) return 0.0F;
-        SkyblockStats stats = applyMobAccessoryStats(attacker, ModArmorItems.getSkyblockStats(attacker));
-        stats = VanillaWeaponStats.applyHeldWeapon(stats, held);
+        SkyblockStats stats = VanillaWeaponStats.applyHeldWeapon(
+                ModArmorItems.getSkyblockStats(attacker), held);
+        stats = applyMobAccessoryStats(attacker, stats);
         double damage = stats.calculateWeaponDamage(false);
         int critChance = Math.min(100, stats.critChance());
         if (critChance > 0 && attacker.getRandom().nextInt(100) < critChance) {
@@ -698,6 +730,7 @@ public final class EnemyGearProgression {
     }
 
     private record Bloodlust(int stacks, long expiresAt) {}
+    private record TrailSegment(AABB bounds, long expiresAt) {}
 
     private static final class Progress {
         private double weapon;
