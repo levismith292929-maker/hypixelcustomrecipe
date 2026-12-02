@@ -507,7 +507,7 @@ public final class SkyblockAbilityHandler {
         boolean vanillaBoss = target instanceof net.minecraft.world.entity.boss.wither.WitherBoss
                 || target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
                 || target instanceof net.minecraft.world.entity.monster.warden.Warden;
-        return (float) (currentHealth * 0.05D);
+        return (float) (currentHealth * (vanillaBoss ? 0.01D : 0.05D));
     }
 
     private static double scytheMaximumHealth(LivingEntity target) {
