@@ -477,7 +477,8 @@ public final class EnemyGearProgression {
     public static boolean isEligibleMob(Mob mob) {
         if (mob == null || mob.level().isClientSide()) return false;
         if (mob.getType().getCategory() != MobCategory.MONSTER) return false;
-        if (mob instanceof WitherBoss || mob instanceof EnderDragon || mob instanceof Warden) return false;
+        if (mob instanceof WitherBoss || mob instanceof EnderDragon || mob instanceof Warden
+                || NecronGuardHandler.isNecronGuard(mob)) return false;
         if (HolyWarHandler.isHolyEnemy(mob)) return false;
         String className = mob.getClass().getName();
         if (className.contains(".entity.voidridden.")) return false;
@@ -492,6 +493,7 @@ public final class EnemyGearProgression {
     /** Called from LivingEntity.tick; all behavior remains server-side. */
     public static void tickMob(LivingEntity entity) {
         if (!(entity instanceof Mob mob) || !isEligibleMob(mob) || !(mob.level() instanceof ServerLevel level)) return;
+        if (mob.hurtTime > 0) NecronGuardHandler.onMobHit(mob);
         boolean roaring = hasFullArmorSet(mob, "roaring");
         if (roaring) tickRoaringTrail(mob, level);
         else {
