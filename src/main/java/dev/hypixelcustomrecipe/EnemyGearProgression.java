@@ -52,6 +52,9 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
     private static final Map<UUID, List<Long>> REAPER_KILLS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_HEALTHBAR_UPDATE = new ConcurrentHashMap<>();
+    // Extended maxima are stored separately because Minecraft's MAX_HEALTH
+    // attribute is clamped to its vanilla attribute range.
+    private static final Map<UUID, Double> EXTENDED_MOB_MAX_HEALTH = new ConcurrentHashMap<>();
     private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
@@ -413,7 +416,10 @@ public final class EnemyGearProgression {
         // is consistently 10% above the player's potential crit.
         double criticalHealthFloor = Math.ceil(strongestPlayerCriticalDamage * 1.10D) + 1.0D;
         double finalHealth = Math.max(scaledHealth, criticalHealthFloor);
-        maxHealth.setBaseValue(Math.max(1.0D, Math.min(2_000_000.0D, finalHealth)));
+        setExtendedMobMaxHealth(mob, finalHealth);
+        // Keep the vanilla attribute valid, but use LivingEntity's normal Health
+        // value with the extended getMaxHealth override for the real maximum.
+        maxHealth.setBaseValue(Math.max(1.0D, Math.min(1024.0D, finalHealth)));
         mob.setHealth((float) mob.getMaxHealth());
     }
 
@@ -429,16 +435,44 @@ public final class EnemyGearProgression {
         if (maxHealth == null) return;
 
         double oldMaximum = mob.getMaxHealth();
-        double requiredMaximum = Math.min(2_000_000.0D,
+        double requiredMaximum = Math.min((double) Float.MAX_VALUE / 4.0D,
                 Math.ceil(criticalDamage * 1.10D) + 1.0D);
         if (requiredMaximum <= oldMaximum) return;
 
         float oldHealth = mob.getHealth();
-        maxHealth.setBaseValue(requiredMaximum);
+        setExtendedMobMaxHealth(mob, requiredMaximum);
+        maxHealth.setBaseValue(Math.max(1.0D, Math.min(1024.0D, requiredMaximum)));
         double newMaximum = mob.getMaxHealth();
         // Preserve missing health rather than healing a mob when its cap rises.
         mob.setHealth((float) Math.min(newMaximum,
                 oldHealth + Math.max(0.0D, newMaximum - oldMaximum)));
+    }
+
+    public static double getExtendedMobMaxHealth(Mob mob) {
+        if (mob == null || !isManagedMob(mob)) return 0.0D;
+        return EXTENDED_MOB_MAX_HEALTH.getOrDefault(mob.getUUID(), 0.0D);
+    }
+
+    private static void setExtendedMobMaxHealth(Mob mob, double maximum) {
+        if (mob == null || !isManagedMob(mob) || !Double.isFinite(maximum) || maximum <= 0.0D) return;
+        EXTENDED_MOB_MAX_HEALTH.put(mob.getUUID(),
+                Math.min((double) Float.MAX_VALUE / 4.0D, maximum));
+    }
+
+    public static void saveExtendedMobHealth(LivingEntity entity,
+            net.minecraft.world.level.storage.ValueOutput output) {
+        if (!(entity instanceof Mob mob) || !isManagedMob(mob)) return;
+        double maximum = getExtendedMobMaxHealth(mob);
+        if (maximum > 0.0D) output.putDouble("hypixel_extended_max_health", maximum);
+    }
+
+    public static void loadExtendedMobHealth(LivingEntity entity,
+            net.minecraft.world.level.storage.ValueInput input) {
+        if (!(entity instanceof Mob mob) || !isManagedMob(mob)) return;
+        double maximum = input.getDoubleOr("hypixel_extended_max_health", 0.0D);
+        if (maximum > 0.0D && Double.isFinite(maximum)) {
+            setExtendedMobMaxHealth(mob, maximum);
+        }
     }
 
     private static double calculateHighestPlayerCriticalDamage(MinecraftServer server) {
