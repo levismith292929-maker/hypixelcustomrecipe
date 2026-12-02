@@ -13,6 +13,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.warden.Warden;
@@ -42,6 +43,7 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Long> LAST_DODGE = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
 
     private static final Map<String, Double> WEAPON_POINTS = Map.ofEntries(
             Map.entry("wooden_sword", 0.1D), Map.entry("stone_sword", 0.25D),
@@ -137,11 +139,9 @@ public final class EnemyGearProgression {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long gameTime = server.overworld().getGameTime();
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) scanPlayer(player);
             if (gameTime % 20L == 0L || lastPlayerScan == Long.MIN_VALUE) {
                 lastPlayerScan = gameTime;
-                for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                    scanPlayer(player);
-                }
                 averages = calculateAverages(server);
             }
             LAST_DODGE.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
@@ -154,6 +154,12 @@ public final class EnemyGearProgression {
             String id = itemPath(accessory);
             if (id.equals("devour_ring")) killer.heal(Math.max(1.0F, killer.getMaxHealth() * 0.10F));
             if (id.equals("reaper_orb")) killer.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 100, 0));
+            if (itemPath(killer.getMainHandItem()).equals("vengence")) {
+                long now = killer.level().getGameTime();
+                Bloodlust previous = BLOODLUST.get(killer.getUUID());
+                int stacks = previous == null || previous.expiresAt < now ? 1 : previous.stacks + 1;
+                BLOODLUST.put(killer.getUUID(), new Bloodlust(stacks, now + 60L));
+            }
         });
     }
 
@@ -590,8 +596,19 @@ public final class EnemyGearProgression {
 
     public static float applyMobArmorDefense(Mob mob, float damage, DamageSource source) {
         if (!isEligibleMob(mob) || damage <= 0.0F) return damage;
-        SkyblockStats stats = ModArmorItems.getSkyblockStats(mob);
+        SkyblockStats stats = applyMobAccessoryStats(mob, ModArmorItems.getSkyblockStats(mob));
         double adjusted = stats.applyDefense(damage);
+        String accessory = itemPath(mob.getOffhandItem());
+        if (source.getEntity() instanceof LivingEntity attacker) {
+            String attackerType = BuiltInRegistries.ENTITY_TYPE.getKey(attacker.getType()).getPath();
+            boolean undead = List.of("zombie", "husk", "drowned", "skeleton", "stray",
+                    "wither_skeleton", "zombie_villager", "zombified_piglin", "wither").contains(attackerType);
+            boolean arthropod = List.of("spider", "cave_spider", "bee", "silverfish", "endermite").contains(attackerType);
+            if (undead && accessory.equals("zombie_artifact")) adjusted *= 0.85D;
+            else if (undead && accessory.equals("zombie_ring")) adjusted *= 0.90D;
+            if (arthropod && accessory.equals("spider_artifact")) adjusted *= 0.85D;
+            else if (arthropod && accessory.equals("spider_ring")) adjusted *= 0.90D;
+        }
         return (float) Math.max(0.0D, adjusted);
     }
 
@@ -612,9 +629,18 @@ public final class EnemyGearProgression {
     public static float mobMeleeDamage(Mob attacker) {
         ItemStack held = attacker.getMainHandItem();
         if (held.isEmpty() || VanillaWeaponStats.get(held).damage() <= 0) return 0.0F;
-        SkyblockStats stats = VanillaWeaponStats.applyHeldWeapon(
-                ModArmorItems.getSkyblockStats(attacker), held);
+        SkyblockStats stats = applyMobAccessoryStats(attacker, ModArmorItems.getSkyblockStats(attacker));
+        stats = VanillaWeaponStats.applyHeldWeapon(stats, held);
         double damage = stats.calculateWeaponDamage(false);
+        int critChance = Math.min(100, stats.critChance());
+        if (critChance > 0 && attacker.getRandom().nextInt(100) < critChance) {
+            damage *= stats.criticalMultiplier();
+        }
+        Bloodlust bloodlust = BLOODLUST.get(attacker.getUUID());
+        if (bloodlust != null) {
+            if (attacker.level().getGameTime() >= bloodlust.expiresAt) BLOODLUST.remove(attacker.getUUID());
+            else damage *= Math.pow(1.05D, bloodlust.stacks);
+        }
         if (itemPath(attacker.getOffhandItem()).startsWith("red_claw")) {
             if (attacker.getRandom().nextInt(100) < 15) damage *= 1.5D;
         }
@@ -628,14 +654,6 @@ public final class EnemyGearProgression {
         return (float) Math.max(1.0D, Math.min(Float.MAX_VALUE, damage));
     }
 
-    private static boolean hasPiecePath(String path, String prefix) {
-        return path.equals(prefix) || path.startsWith(prefix + "_");
-    }
-
-    private static List<Item> vanillaArmorDummy() {
-        return List.of();
-    }
-
     private static String itemPath(Item item) {
         Identifier id = BuiltInRegistries.ITEM.getKey(item);
         return id == null ? "" : id.getPath();
@@ -644,6 +662,42 @@ public final class EnemyGearProgression {
     private static List<Item> vanillaArmor(int slot, boolean ignored) {
         return vanillaArmor(slot);
     }
+
+    private static SkyblockStats applyMobAccessoryStats(Mob mob, SkyblockStats base) {
+        String accessory = itemPath(mob.getOffhandItem());
+        double health = 1.0D, defense = 1.0D, strength = 1.0D;
+        double critChance = 1.0D, critDamage = 1.0D, intelligence = 1.0D;
+        if (accessory.equals("admin_ring")) {
+            return new SkyblockStats(base.health() * 5, base.defense() * 5, base.strength() * 5,
+                    base.armorStrength() * 5, base.weaponStrength() * 5, base.critChance() * 5,
+                    base.critDamage() * 5, base.intelligence() * 5, base.manaMaximum() * 5,
+                    base.manaRegeneration() * 5, base.weaponDamage() * 5.0D);
+        }
+        if (accessory.equals("ruby_mask")) health += 0.10D;
+        if (accessory.equals("amber_mask")) strength += 0.10D;
+        if (accessory.equals("topaz_mask")) critChance += 0.05D;
+        if (accessory.equals("sapphire_mask")) intelligence += 0.15D;
+        if (accessory.equals("jade_mask")) defense += 0.20D;
+        if (accessory.equals("opal_mask")) critDamage += 0.25D;
+        if (accessory.equals("jasper_mask")) {
+            health += 0.10D; defense += 0.10D; strength += 0.10D;
+            critChance += 0.10D; critDamage += 0.10D; intelligence += 0.10D;
+        }
+        if (accessory.equals("nature_gem")) { health += 0.02D; defense += 0.02D; }
+        int redClawCritDamage = accessory.equals("red_claw_artifact") ? 5
+                : accessory.equals("red_claw_ring") ? 3 : accessory.equals("red_claw_talisman") ? 1 : 0;
+        return new SkyblockStats(
+                (int) Math.round(base.health() * health),
+                (int) Math.round(base.defense() * defense),
+                (int) Math.round(base.strength() * strength),
+                base.armorStrength(), base.weaponStrength(),
+                (int) Math.round(base.critChance() * critChance),
+                (int) Math.round(base.critDamage() * critDamage) + redClawCritDamage,
+                (int) Math.round(base.intelligence() * intelligence),
+                base.manaMaximum(), base.manaRegeneration(), base.weaponDamage());
+    }
+
+    private record Bloodlust(int stacks, long expiresAt) {}
 
     private static final class Progress {
         private double weapon;
