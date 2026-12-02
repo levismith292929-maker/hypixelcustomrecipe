@@ -169,7 +169,7 @@ public final class DatapackItems {
             "Accessory", "Maximum Mana: x7",
             "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more.");
     public static final Item SPEED_TALISMAN = register("speed_talisman", "Speed Talisman", Items.RABBIT_FOOT,
-            "Accessory", "Ability: Dash  ALT + RIGHT CLICK",
+            "Accessory", "Ability: Dash  RIGHT CLICK with an empty hand",
             "Dash 6 blocks in the direction you are looking.",
             "Mana Cost: 12.5% of your maximum Mana", "Cooldown: 1 second");
     public static final Item ADMIN_RING = registerProfileHead("admin_ring", "Admin Ring", null,
