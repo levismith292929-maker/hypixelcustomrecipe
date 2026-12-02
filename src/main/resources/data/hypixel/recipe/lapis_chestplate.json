@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "X X",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "minecraft:lapis_block"
+  },
+  "result": {
+    "id": "hypixel:lapis_chestplate",
+    "count": 1
+  }
+}
