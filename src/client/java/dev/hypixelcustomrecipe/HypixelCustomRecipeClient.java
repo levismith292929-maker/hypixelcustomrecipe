@@ -10,5 +10,6 @@ public final class HypixelCustomRecipeClient implements ClientModInitializer {
         HolyWarRenderers.initialize();
         VoidEffectOverlay.initialize();
         RoaringChargeClient.initialize();
+        DashInputClient.initialize();
     }
 }
