@@ -327,7 +327,7 @@ public final class ModArmorItems {
     }
 
     /** True only when all four Roaring armor pieces are equipped. */
-    public static boolean isWearingFullRoaringSet(net.minecraft.world.entity.player.Player player) {
+    public static boolean isWearingFullRoaringSet(LivingEntity player) {
         return isRoaringPiece(player, EquipmentSlot.HEAD, "roaring_helmet")
                 && isRoaringPiece(player, EquipmentSlot.CHEST, "roaring_chestplate")
                 && isRoaringPiece(player, EquipmentSlot.LEGS, "roaring_leggings")
@@ -335,14 +335,14 @@ public final class ModArmorItems {
     }
 
     /** True only when every piece of the DARK Roaring tier is equipped. */
-    public static boolean isWearingFullDarkRoaringSet(net.minecraft.world.entity.player.Player player) {
+    public static boolean isWearingFullDarkRoaringSet(LivingEntity player) {
         return isDarkPiece(player, EquipmentSlot.HEAD, "roaring_helmet")
                 && isDarkPiece(player, EquipmentSlot.CHEST, "roaring_chestplate")
                 && isDarkPiece(player, EquipmentSlot.LEGS, "roaring_leggings")
                 && isDarkPiece(player, EquipmentSlot.FEET, "roaring_boots");
     }
 
-    private static boolean isRoaringPiece(net.minecraft.world.entity.player.Player player,
+    private static boolean isRoaringPiece(LivingEntity player,
                                           EquipmentSlot slot, String baseId) {
         String path = BuiltInRegistries.ITEM.getKey(player.getItemBySlot(slot).getItem()).getPath();
         return path.equals(baseId) || path.equals(baseId + "_dark")
@@ -350,14 +350,14 @@ public final class ModArmorItems {
                 && path.substring((baseId + "_").length()).matches("(?:[0-9]+star|3star_void)"));
     }
 
-    private static boolean isDarkPiece(net.minecraft.world.entity.player.Player player,
+    private static boolean isDarkPiece(LivingEntity player,
                                        EquipmentSlot slot, String baseId) {
         return BuiltInRegistries.ITEM.getKey(player.getItemBySlot(slot).getItem()).getPath()
                 .equals(baseId + "_dark");
     }
 
     /** True only when all four Necron armor slots are equipped. */
-    public static boolean isWearingFullNecronSet(net.minecraft.world.entity.player.Player player) {
+    public static boolean isWearingFullNecronSet(LivingEntity player) {
         return isSetPiece(player, EquipmentSlot.HEAD, "necron_helmet")
                 && isSetPiece(player, EquipmentSlot.CHEST, "necron_chestplate")
                 && isSetPiece(player, EquipmentSlot.LEGS, "necron_leggings")
