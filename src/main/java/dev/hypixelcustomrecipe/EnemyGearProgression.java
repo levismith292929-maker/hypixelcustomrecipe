@@ -429,7 +429,7 @@ public final class EnemyGearProgression {
     /** Called from LivingEntity.tick; all behavior remains server-side. */
     public static void tickMob(LivingEntity entity) {
         if (!(entity instanceof Mob mob) || !isEligibleMob(mob) || !(mob.level() instanceof ServerLevel level)) return;
-        if (mob.tickCount % 20 == 0 && hasFullArmorSet(mob, "roaring")) {
+        if (mob.tickCount % 20 == 0 && (hasFullArmorSet(mob, "roaring") || hasFullArmorSet(mob, "dash"))) {
             mob.addEffect(new MobEffectInstance(MobEffects.SPEED, 30, 0, true, false));
         }
         if (mob.tickCount % 5 != 0) return;
@@ -544,11 +544,39 @@ public final class EnemyGearProgression {
                 }
             }
             case "necrons_scythe" -> {
-                if (distanceSq <= 49.0D) {
-                    DamageSource source = level.damageSources().mobAttack(mob);
-                    float damage = (float) Math.max(20.0D, VanillaWeaponStats.get(held).damage() * 0.33D);
-                    target.hurtServer(level, source, damage);
-                    NEXT_ABILITY.put(mob.getUUID(), now + 25L);
+                if (distanceSq <= 49.0D && !(target instanceof WitherBoss)
+                        && !HolyWarHandler.isHolyEnemy(target)) {
+                    float damage = SkyblockAbilityHandler.necronScytheDamage(target);
+                    if (damage > 0.0F) {
+                        SkyblockAbilityHandler.applyScytheTrueDamage(level, target,
+                                level.damageSources().mobAttack(mob), damage);
+                        NEXT_ABILITY.put(mob.getUUID(), now + 10L);
+                    }
+                }
+            }
+            case "soul_blade" -> {
+                if (distanceSq <= 100.0D && mob.hasLineOfSight(target)
+                        && !(target instanceof WitherBoss || target instanceof EnderDragon || target instanceof Warden)
+                        && !MaxorEncounter.isMaxor(target) && !StormEncounter.isStorm(target)
+                        && !GoldorEncounter.isGoldor(target) && !NecronEncounter.isNecron(target)
+                        && !HolyWarHandler.isHolyEnemy(target)) {
+                    double maximumHealth = target instanceof ServerPlayer player
+                            ? SkyblockPlayerState.get(player).maximumHealth() : target.getMaxHealth();
+                    int digits = Long.toString(Math.max(1L, (long) Math.ceil(maximumHealth))).length();
+                    double percentage = Math.max(0.0025D, 0.035D / Math.max(3, digits));
+                    float damage = (float) (maximumHealth * percentage);
+                    if (target instanceof ServerPlayer player) {
+                        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+                        state.markCombat();
+                        if (state.applyTrueDamage(damage)) {
+                            player.setHealth(0.0F);
+                            player.die(level.damageSources().mobAttack(mob));
+                        }
+                    } else {
+                        target.setHealth(Math.max(0.0F, target.getHealth() - damage));
+                        if (target.getHealth() <= 0.0F) target.die(level.damageSources().mobAttack(mob));
+                    }
+                    NEXT_ABILITY.put(mob.getUUID(), now + 10L);
                 }
             }
             default -> { }
@@ -564,8 +592,6 @@ public final class EnemyGearProgression {
         if (!isEligibleMob(mob) || damage <= 0.0F) return damage;
         SkyblockStats stats = ModArmorItems.getSkyblockStats(mob);
         double adjusted = stats.applyDefense(damage);
-        if (hasFullArmorSet(mob, "knight")) adjusted *= 0.80D;
-        if (hasFullArmorSet(mob, "necron")) adjusted *= 0.90D;
         return (float) Math.max(0.0D, adjusted);
     }
 
