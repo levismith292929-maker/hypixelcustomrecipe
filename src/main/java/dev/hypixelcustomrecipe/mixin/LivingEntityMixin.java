@@ -174,6 +174,14 @@ public abstract class LivingEntityMixin {
             if (mobWeaponDamage > 0.0F) adjusted = mobWeaponDamage;
         }
 
+        // Reduce all damage dealt by managed progression mobs to players by 20%.
+        // This also covers their projectile hits and custom attacks routed through hurtServer.
+        if (target instanceof ServerPlayer
+                && source.getEntity() instanceof Mob mobAttacker
+                && EnemyGearProgression.isManagedMob(mobAttacker)) {
+            adjusted *= 0.80F;
+        }
+
         if (target instanceof Mob mobTarget && source.getEntity() instanceof ServerPlayer
                 && EnemyGearProgression.isManagedMob(mobTarget)) {
             adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
