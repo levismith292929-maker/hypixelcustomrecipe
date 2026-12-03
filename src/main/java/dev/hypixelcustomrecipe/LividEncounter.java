@@ -217,7 +217,7 @@ public final class LividEncounter {
         attackTicks = 55;
     }
 
-    /** A full-width, low wall of cats. Its one-block hit zone is intentionally jumpable. */
+    /** A full-width, ankle-high wall of cats. A normal Minecraft jump clears it comfortably. */
     private static void beginSwarm() {
         for (int i = 0; i < 95; i++) {
             double x = center.getX() - 47.0D + i;
@@ -260,7 +260,9 @@ public final class LividEncounter {
             AABB hitbox;
             if (mover.kind == Attack.SWARM || mover.kind == Attack.PARADE) {
                 double floor = center.getY() + 1.0D;
-                double top = mover.kind == Attack.SWARM ? floor + 1.0D : floor + 1.4D;
+                // Keep the swarm below knee height. The old one-block hitbox could
+                // still clip a player's bounding box during the early part of a jump.
+                double top = mover.kind == Attack.SWARM ? floor + 0.60D : floor + 1.4D;
                 hitbox = new AABB(next.x - 0.58D, floor, next.z - 0.58D,
                         next.x + 0.58D, top, next.z + 0.58D);
             } else {
@@ -270,6 +272,11 @@ public final class LividEncounter {
                 if (!player.isAlive() || player.isCreative() || player.isSpectator()
                         || mover.hitPlayers.contains(player.getUUID())
                         || !player.getBoundingBox().intersects(hitbox)) continue;
+                // Use the player's feet position for the swarm check rather than
+                // the full 1.8-block player box. If the feet have cleared the
+                // 0.60-block obstacle, the attack must never hit them mid-jump.
+                if (mover.kind == Attack.SWARM
+                        && player.getY() >= center.getY() + 1.60D) continue;
                 mover.hitPlayers.add(player.getUUID());
                 if (mover.kind == Attack.PARADE || mover.kind == Attack.SWARM) {
                     // The swarm's collision height is only one block: a normal jump clears it.
