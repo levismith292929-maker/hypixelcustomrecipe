@@ -67,6 +67,8 @@ public final class DamageNumberHandler {
 
         display.setPos(x, y, z);
         display.setNoGravity(true);
+        // Floating damage text is transient; never write it into chunk entity data.
+        display.setNoSave(true);
         ((TextDisplayAccessor) display).hypixelcustomrecipe$setText(text);
         // Text display flags: shadow + see-through. See-through keeps numbers visible
         // even when the target is behind blocks or other entities.

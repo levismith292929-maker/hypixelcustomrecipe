@@ -71,6 +71,8 @@ public final class WitherPetAbilities {
         display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                 new Vector3f(1.8F, 1.8F, 1.8F), new Quaternionf()));
         display.setPos(target.getX(), target.getY() + 2.5D, target.getZ());
+        // This sword exists only for its short animated strike and must not persist in chunks.
+        display.setNoSave(true);
         if (!level.addFreshEntity(display)) return;
         SWORD_STRIKES.add(new SwordStrike(level, target.getUUID(), attacker.getUUID(), display));
         level.playSound(null, target.blockPosition(), SoundEvents.TRIDENT_THROW.value(),

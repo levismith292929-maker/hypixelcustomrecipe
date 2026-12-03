@@ -501,6 +501,8 @@ public final class SkyblockPlayerState {
         petDisplay = new ArmorStand(level, player.getX(), player.getY() + 1.0D, player.getZ());
         petDisplay.setInvisible(true);
         petDisplay.setNoGravity(true);
+        // The pet is recreated from saved player state on join; never persist its visual stand.
+        petDisplay.setNoSave(true);
         petDisplay.getEntityData().set(ArmorStand.DATA_CLIENT_FLAGS,
                 (byte) (ArmorStand.CLIENT_FLAG_SMALL
                         | ArmorStand.CLIENT_FLAG_NO_BASEPLATE
