@@ -13,7 +13,6 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.illager.Illusioner;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.sounds.SoundEvents;
@@ -22,6 +21,8 @@ import net.minecraft.sounds.SoundSource;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 
 /**
@@ -35,13 +36,17 @@ import java.util.UUID;
 public final class LividEncounter {
     private static final int SONG_LOOP_TICKS = 3_100;
     private static final int ARENA_RADIUS = 47;
-    private static final double BOSS_HEALTH = 1_024.0D;
+    private static final double BOSS_HEALTH = 5_000_000.0D;
+    private static final double BOSS_ATTRIBUTE_HEALTH = 1_024.0D;
+    private static final int[] ATTACK_TIMES = {360, 1_080, 1_680, 2_280};
+    private static final Attack[] ATTACK_ORDER = {Attack.PARADE, Attack.RADIAL, Attack.POUNCE, Attack.SWARM};
 
-    private static Illusioner livid;
+    private static Mob livid;
     private static ServerLevel level;
     private static BlockPos center;
     private static int songTick;
     private static int attackTicks;
+    private static int nextAttackIndex;
     private static Attack activeAttack = Attack.NONE;
     private static final List<CatMover> cats = new ArrayList<>();
     private static final ServerBossEvent BAR = new ServerBossEvent(
@@ -56,6 +61,15 @@ public final class LividEncounter {
         return livid != null && livid.isAlive() && !livid.isRemoved();
     }
 
+    /** True only for the active Livid encounter entity. */
+    public static boolean isLivid(LivingEntity entity) {
+        return entity != null && entity == livid;
+    }
+
+    public static double logicalMaximumHealth() {
+        return BOSS_HEALTH;
+    }
+
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(server -> tick());
     }
@@ -65,18 +79,19 @@ public final class LividEncounter {
             return false;
         }
         ServerLevel world = (ServerLevel) starter.level();
-        Illusioner boss = EntityTypes.ILLUSIONER.create(world, EntitySpawnReason.MOB_SUMMONED);
+        Mob boss = EntityTypes.ZOMBIE.create(world, EntitySpawnReason.MOB_SUMMONED);
         if (boss == null) return false;
 
         BlockPos spawn = starter.blockPosition().relative(starter.getDirection(), 5);
         center = BossArena.ensure(world, spawn.below());
         level = world;
+        livid = boss; // Register before setting health so the extended max-health hook applies.
         boss.setPos(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D);
         boss.setCustomName(Component.literal("Livid").withStyle(s -> s.withColor(0xAA00AA).withBold(true)));
         boss.setCustomNameVisible(true);
         boss.setPersistenceRequired();
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
-        if (health != null) health.setBaseValue(BOSS_HEALTH);
+        if (health != null) health.setBaseValue(BOSS_ATTRIBUTE_HEALTH);
         boss.setHealth((float) BOSS_HEALTH);
         boss.setTarget(starter);
         if (!world.addFreshEntity(boss)) {
@@ -85,15 +100,15 @@ public final class LividEncounter {
             return false;
         }
 
-        livid = boss;
         songTick = 0;
         attackTicks = 0;
+        nextAttackIndex = 0;
         activeAttack = Attack.NONE;
         cats.clear();
         BAR.setProgress(1.0F);
         BAR.setName(Component.literal("Livid"));
         BAR.addPlayer(starter);
-        world.playSound(null, center, SoundEvents.ILLUSIONER_PREPARE_BLINDNESS,
+        world.playSound(null, center, SoundEvents.ZOMBIE_AMBIENT,
                 SoundSource.HOSTILE, 2.0F, 0.8F);
         world.getServer().getPlayerList().broadcastSystemMessage(
                 Component.literal("LIVID HAS AWAKENED!").withStyle(s -> s.withColor(0xAA00AA).withBold(true)), false);
@@ -111,12 +126,13 @@ public final class LividEncounter {
         if (songTick >= SONG_LOOP_TICKS) {
             // The music clock and the complete attack choreography restart together.
             songTick = 0;
+            nextAttackIndex = 0;
         }
 
-        float progress = Math.max(0.0F, livid.getHealth() / (float) BOSS_HEALTH);
+        float progress = Math.max(0.0F, (float) (livid.getHealth() / BOSS_HEALTH));
         BAR.setProgress(progress);
-        BAR.setName(Component.literal("Livid: " + Math.max(0, (int) livid.getHealth())
-                + " / " + (int) BOSS_HEALTH + " HP"));
+        BAR.setName(Component.literal(String.format(java.util.Locale.ROOT,
+                "Livid: %,.0f / %,.0f HP", Math.max(0.0D, (double) livid.getHealth()), BOSS_HEALTH)));
         for (ServerPlayer player : level.players()) {
             if (player.isAlive() && player.distanceToSqr(livid) < 96.0D * 96.0D) BAR.addPlayer(player);
             else BAR.removePlayer(player);
@@ -131,13 +147,12 @@ public final class LividEncounter {
             if (attackTicks == 0) finishAttack();
         }
 
-        // Initial music map: quieter opening, then escalating attacks through each drop.
-        if (activeAttack == Attack.NONE) {
-            if (songTick == 360 || songTick == 1_080 || songTick == 1_680 || songTick == 2_280) {
-                beginAttack(songTick == 360 ? Attack.PARADE
-                        : songTick == 1_080 ? Attack.RADIAL
-                        : songTick == 1_680 ? Attack.POUNCE : Attack.SWARM);
-            }
+        // Queue attacks by timestamp rather than exact-tick equality. If one attack
+        // runs long, the next one starts as soon as it safely finishes instead of being lost.
+        if (activeAttack == Attack.NONE && nextAttackIndex < ATTACK_TIMES.length
+                && songTick >= ATTACK_TIMES[nextAttackIndex]) {
+            beginAttack(ATTACK_ORDER[nextAttackIndex]);
+            nextAttackIndex++;
         }
     }
 
@@ -154,9 +169,10 @@ public final class LividEncounter {
 
     /** A full-width advancing line. Any player touched by a parade cat is instantly killed. */
     private static void beginParade() {
-        int count = 35;
+        // Cover the complete arena width; overlapping hitboxes leave no safe gaps.
+        int count = 95;
         for (int i = 0; i < count; i++) {
-            double x = center.getX() - 17.0D + i;
+            double x = center.getX() - 47.0D + i;
             spawnMover(x, center.getY() + 1.0D, center.getZ() - ARENA_RADIUS + 2.0D,
                     new Vec3(0.0D, 0.0D, 0.62D), 200, Attack.PARADE);
         }
@@ -178,8 +194,12 @@ public final class LividEncounter {
 
     /** Cats crouch briefly, then leap toward player positions in successive beats. */
     private static void beginPounce() {
-        List<ServerPlayer> players = level.players().stream().filter(ServerPlayer::isAlive).toList();
-        if (players.isEmpty()) return;
+        List<ServerPlayer> players = level.players().stream()
+                .filter(player -> player.isAlive() && !player.isCreative() && !player.isSpectator()).toList();
+        if (players.isEmpty()) {
+            attackTicks = 1;
+            return;
+        }
         for (int wave = 0; wave < 3; wave++) {
             for (ServerPlayer player : players) {
                 double angle = level.getRandom().nextDouble() * Math.PI * 2.0D;
@@ -194,18 +214,15 @@ public final class LividEncounter {
         attackTicks = 55;
     }
 
-    /** A tall, advancing wall of cats; jumping above its top is the safe response. */
+    /** A full-width, low wall of cats. Its one-block hit zone is intentionally jumpable. */
     private static void beginSwarm() {
-        // Three vertically staggered rows make the moving swarm a genuine jump-over obstacle.
-        for (int row = 0; row < 3; row++) {
-            double y = center.getY() + 1.0D + row * 0.82D;
-            for (int i = -20; i <= 20; i++) {
-                spawnMover(center.getX() + i, y, center.getZ() - ARENA_RADIUS + 1.0D,
-                        new Vec3(0.0D, 0.0D, 0.34D), 260, Attack.SWARM);
-            }
+        for (int i = 0; i < 95; i++) {
+            double x = center.getX() - 47.0D + i;
+            spawnMover(x, center.getY() + 1.0D, center.getZ() - ARENA_RADIUS + 1.0D,
+                    new Vec3(0.0D, 0.0D, 0.34D), 280, Attack.SWARM);
         }
         announce("THE CAT'S OUT OF THE BAG! JUMP OVER THE SWARM!");
-        attackTicks = 260;
+        attackTicks = 280;
     }
 
     private static void spawnMover(double x, double y, double z, Vec3 velocity, int lifetime, Attack kind) {
@@ -232,12 +249,27 @@ public final class LividEncounter {
             }
             Vec3 next = cat.position().add(mover.velocity);
             cat.setPos(next.x, next.y, next.z);
-            AABB hitbox = cat.getBoundingBox().inflate(mover.kind == Attack.SWARM ? 0.9D : 0.35D);
+            // Pouncing cats follow a small arc and descend toward the target instead
+            // of flying upward forever (the entities themselves have no gravity).
+            if (mover.kind == Attack.POUNCE) {
+                mover.velocity = new Vec3(mover.velocity.x, mover.velocity.y - 0.025D, mover.velocity.z);
+            }
+            AABB hitbox;
+            if (mover.kind == Attack.SWARM || mover.kind == Attack.PARADE) {
+                double floor = center.getY() + 1.0D;
+                double top = mover.kind == Attack.SWARM ? floor + 1.0D : floor + 1.4D;
+                hitbox = new AABB(next.x - 0.58D, floor, next.z - 0.58D,
+                        next.x + 0.58D, top, next.z + 0.58D);
+            } else {
+                hitbox = cat.getBoundingBox().inflate(0.65D, 0.35D, 0.65D);
+            }
             for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, hitbox)) {
-                if (!player.isAlive() || player.isCreative() || player.isSpectator()) continue;
+                if (!player.isAlive() || player.isCreative() || player.isSpectator()
+                        || mover.hitPlayers.contains(player.getUUID())
+                        || !player.getBoundingBox().intersects(hitbox)) continue;
+                mover.hitPlayers.add(player.getUUID());
                 if (mover.kind == Attack.PARADE || mover.kind == Attack.SWARM) {
-                    // The swarm is safe only if the player's feet clear the top of its 2.6-block height.
-                    if (mover.kind == Attack.SWARM && player.getY() > center.getY() + 3.65D) continue;
+                    // The swarm's collision height is only one block: a normal jump clears it.
                     kill(player, mover.kind == Attack.PARADE ? "Cat Parade" : "Cat Swarm");
                 } else if (mover.kind == Attack.POUNCE || mover.kind == Attack.RADIAL) {
                     player.hurtServer(level, level.damageSources().mobAttack(cat), 8.0F);
@@ -282,9 +314,10 @@ public final class LividEncounter {
 
     private static final class CatMover {
         private final UUID id;
-        private final Vec3 velocity;
+        private Vec3 velocity;
         private int life;
         private final Attack kind;
+        private final Set<UUID> hitPlayers = new HashSet<>();
 
         private CatMover(UUID id, Vec3 velocity, int life, Attack kind) {
             this.id = id;
@@ -304,6 +337,7 @@ public final class LividEncounter {
         center = null;
         songTick = 0;
         attackTicks = 0;
+        nextAttackIndex = 0;
         activeAttack = Attack.NONE;
         cats.clear();
     }

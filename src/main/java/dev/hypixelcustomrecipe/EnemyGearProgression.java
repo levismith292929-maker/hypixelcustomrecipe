@@ -618,6 +618,8 @@ public final class EnemyGearProgression {
 
     public static boolean isEligibleMob(Mob mob) {
         if (mob == null || mob.level().isClientSide()) return false;
+        // Livid is a scripted boss encounter, not a normal progression-managed mob.
+        if (LividEncounter.isLivid(mob)) return false;
         if (mob.getType().getCategory() != MobCategory.MONSTER) return false;
         if (mob instanceof WitherBoss || mob instanceof EnderDragon || mob instanceof Warden
                 || NecronGuardHandler.isNecronGuard(mob)) return false;

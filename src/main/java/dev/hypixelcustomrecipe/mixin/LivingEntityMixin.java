@@ -107,6 +107,10 @@ public abstract class LivingEntityMixin {
             CallbackInfoReturnable<Float> cir
     ) {
         LivingEntity entity = (LivingEntity) (Object) this;
+        if (LividEncounter.isLivid(entity)) {
+            cir.setReturnValue((float) LividEncounter.logicalMaximumHealth());
+            return;
+        }
         if (entity instanceof Mob mob && EnemyGearProgression.isManagedMob(mob)) {
             double extendedMaximum = EnemyGearProgression.getExtendedMobMaxHealth(mob);
             if (extendedMaximum > 0.0D) {
