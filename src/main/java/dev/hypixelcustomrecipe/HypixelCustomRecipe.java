@@ -24,6 +24,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         GemstoneOreBlocks.initialize();
         GemstoneWorldGeneration.initialize();
         GemstoneOreMiningHandler.initialize();
+        AutoPickupHandler.initialize();
         MiningExperienceHandler.initialize();
         IronAlloyDropHandler.initialize();
         dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.initialize();
