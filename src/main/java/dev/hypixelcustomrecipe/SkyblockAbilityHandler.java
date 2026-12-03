@@ -53,10 +53,21 @@ public final class SkyblockAbilityHandler {
     public static void initialize() {
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay()
                 .register(DashRequestPayload.TYPE, DashRequestPayload.CODEC);
+        net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay()
+                .register(ScytheUsePayload.TYPE, ScytheUsePayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
                 DashRequestPayload.TYPE, (payload, context) -> {
                     if (payload.request()) context.server().execute(() ->
                             tryDashWithEmptyHand(context.player()));
+                });
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+                ScytheUsePayload.TYPE, (payload, context) -> {
+                    if (payload.request()) context.server().execute(() -> {
+                        ServerPlayer player = context.player();
+                        if (player.getMainHandItem().is(DatapackItems.NECRONS_SCYTHE)) {
+                            useNecronsScythe(player);
+                        }
+                    });
                 });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((target, source, amount) -> {
             if (source.getDirectEntity() instanceof WitherSkull skull) {
@@ -142,8 +153,6 @@ public final class SkyblockAbilityHandler {
                 useAstraea(serverPlayer);
             } else if (stack.is(DatapackItems.AOTD)) {
                 useAotd(serverPlayer);
-            } else if (stack.is(DatapackItems.NECRONS_SCYTHE)) {
-                useNecronsScythe(serverPlayer);
             } else if (stack.is(DatapackItems.SOUL_BLADE)) {
                 useSoulBlade(serverPlayer);
             } else if (stack.is(DatapackItems.ZOMBIE_SWORD)) {
@@ -253,7 +262,7 @@ public final class SkyblockAbilityHandler {
             return;
         }
         mana.setRegenerationDelay(40);
-        mana.startCooldown(abilityId, 20);
+        mana.startCooldown(abilityId, 5);
         // Lunge-style dash: apply directional momentum rather than teleporting.
         // Air drag over several ticks carries the player approximately the requested
         // distance. This does not modify food level or exhaustion.
@@ -556,28 +565,36 @@ public final class SkyblockAbilityHandler {
     }
 
     /**
-     * Necron's Scythe deals 33% of current health to ordinary enemies and 10% to vanilla bosses.
-     * Targets at or below 8% of maximum health are executed. Custom bosses are immune.
+     * Removes (5 - the number of maximum-health digits)% of current health.
+     * The result is clamped to 0.5%, and the hit always deals at least 1 logical HP.
+     * Custom encounter bosses are measured in their displayed/logical HP scale.
      */
     public static float necronScytheDamage(LivingEntity target) {
-        if (MaxorEncounter.isMaxor(target) || StormEncounter.isStorm(target)
-                || GoldorEncounter.isGoldor(target) || NecronEncounter.isNecron(target)
-                || target instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyCrusader
-                || target instanceof dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.HolyTribute) {
-            return 0.0F;
-        }
-
         double maximumHealth = scytheMaximumHealth(target);
-        double currentHealth = target instanceof ServerPlayer player
-                ? SkyblockPlayerState.get(player).currentHealth()
-                : target.getHealth();
+        double currentHealth = scytheCurrentHealth(target);
         if (maximumHealth <= 0.0D || currentHealth <= 0.0D) return 0.0F;
-        if (currentHealth <= maximumHealth * 0.08D) return (float) currentHealth;
+        int healthDigits = Long.toString(Math.max(1L, (long) Math.ceil(maximumHealth))).length();
+        double percentage = Math.max(0.005D, (5.0D - healthDigits) / 100.0D);
+        double logicalDamage = Math.max(1.0D, currentHealth * percentage);
+        return (float) scytheToEntityDamage(target, logicalDamage);
+    }
 
-        boolean vanillaBoss = target instanceof net.minecraft.world.entity.boss.wither.WitherBoss
-                || target instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
-                || target instanceof net.minecraft.world.entity.monster.warden.Warden;
-        return (float) (currentHealth * (vanillaBoss ? 0.10D : 0.33D));
+    private static double scytheCurrentHealth(LivingEntity target) {
+        if (target instanceof ServerPlayer player) return SkyblockPlayerState.get(player).currentHealth();
+        double backingHealth = target.getHealth();
+        if (MaxorEncounter.isMaxor(target)) return MaxorEncounter.toLogicalDamage(backingHealth);
+        if (StormEncounter.isStorm(target)) return StormEncounter.toLogicalDamage(backingHealth);
+        if (GoldorEncounter.isGoldor(target)) return GoldorEncounter.toLogicalDamage(backingHealth);
+        if (NecronEncounter.isNecron(target)) return NecronEncounter.toLogicalDamage(backingHealth);
+        return backingHealth;
+    }
+
+    private static double scytheToEntityDamage(LivingEntity target, double logicalDamage) {
+        if (MaxorEncounter.isMaxor(target)) return MaxorEncounter.toEntityDamage(logicalDamage);
+        if (StormEncounter.isStorm(target)) return StormEncounter.toEntityDamage(logicalDamage);
+        if (GoldorEncounter.isGoldor(target)) return GoldorEncounter.toEntityDamage(logicalDamage);
+        if (NecronEncounter.isNecron(target)) return NecronEncounter.toEntityDamage(logicalDamage);
+        return logicalDamage;
     }
 
     private static double scytheMaximumHealth(LivingEntity target) {

@@ -20,9 +20,15 @@ public final class DashInputClient {
             long window = client.getWindow().handle();
             boolean rightPressed = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
             boolean eligible = rightPressed && client.player.getMainHandItem().isEmpty();
+            boolean scytheHeld = rightPressed
+                    && client.player.getMainHandItem().is(DatapackItems.NECRONS_SCYTHE);
 
             if (eligible && !wasPressed && ClientPlayNetworking.canSend(DashRequestPayload.TYPE)) {
                 ClientPlayNetworking.send(new DashRequestPayload(true));
+            }
+            // Send every tick while held: up to 20 scythe strikes per second.
+            if (scytheHeld && ClientPlayNetworking.canSend(ScytheUsePayload.TYPE)) {
+                ClientPlayNetworking.send(new ScytheUsePayload(true));
             }
             wasPressed = rightPressed;
         });

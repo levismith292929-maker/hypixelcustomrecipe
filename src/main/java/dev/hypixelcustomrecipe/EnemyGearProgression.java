@@ -717,8 +717,37 @@ public final class EnemyGearProgression {
         }
 
         LivingEntity target = mob.getTarget();
-        if (target != null && target.isAlive() && mob.hasLineOfSight(target)
-                && mob.distanceToSqr(target) < 30.25D && mob.getRandom().nextInt(4) == 0) {
+        if (target == null || !target.isAlive() || !mob.hasLineOfSight(target)) return;
+        double distanceSq = mob.distanceToSqr(target);
+
+        // React to attack intent before damage lands: sidestep when the player
+        // is lining up a close melee strike or drawing a projectile weapon.
+        if (target instanceof Player player && distanceSq <= 25.0D) {
+            Vec3 toMob = center.subtract(player.getEyePosition());
+            double distance = toMob.length();
+            if (distance > 0.001D) {
+                double aimDot = player.getLookAngle().normalize().dot(toMob.scale(1.0D / distance));
+                boolean meleeThreat = distance <= 4.5D && aimDot >= 0.88D;
+                boolean drawingProjectile = player.isUsingItem()
+                        && (player.getUseItem().is(Items.BOW)
+                        || player.getUseItem().is(Items.CROSSBOW)
+                        || player.getUseItem().is(Items.TRIDENT));
+                boolean rangedThreat = drawingProjectile && distance <= 24.0D && aimDot >= 0.94D;
+                if ((meleeThreat || rangedThreat) && mob.getRandom().nextInt(3) != 0) {
+                    Vec3 away = mob.position().subtract(player.position());
+                    Vec3 side = new Vec3(-away.z, 0.0D, away.x);
+                    if (side.lengthSqr() > 1.0E-5D) {
+                        if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
+                        performCombatDodge(mob, side.normalize(), meleeThreat ? 2.6D : 3.0D);
+                        LAST_DODGE.put(mob.getUUID(), now);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // Keep occasional evasive footwork even when no direct attack is aimed.
+        if (distanceSq < 30.25D && mob.getRandom().nextInt(4) == 0) {
             Vec3 away = mob.position().subtract(target.position());
             Vec3 side = new Vec3(-away.z, 0.0D, away.x);
             if (side.lengthSqr() > 1.0E-5D) {
