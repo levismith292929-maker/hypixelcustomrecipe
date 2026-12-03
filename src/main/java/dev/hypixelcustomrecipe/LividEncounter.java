@@ -1,6 +1,5 @@
 package dev.hypixelcustomrecipe;
 
-import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -102,6 +101,11 @@ public final class LividEncounter {
     }
 
     private static void tick() {
+        if (livid != null && (!livid.isAlive() || livid.isRemoved())) {
+            clear();
+            BossArena.restore();
+            return;
+        }
         if (!isActive() || level == null || center == null) return;
         songTick++;
         if (songTick >= SONG_LOOP_TICKS) {
@@ -168,7 +172,7 @@ public final class LividEncounter {
             spawnMover(center.getX() + 0.5D, center.getY() + 1.0D, center.getZ() + 0.5D,
                     direction.scale(0.48D), 95, Attack.RADIAL);
         }
-        announce("CAT- ASTROPHE! Cats are scattering in every direction!");
+        announce("CAT-ASTROPHE! Cats are scattering in every direction!");
         attackTicks = 95;
     }
 
@@ -178,7 +182,7 @@ public final class LividEncounter {
         if (players.isEmpty()) return;
         for (int wave = 0; wave < 3; wave++) {
             for (ServerPlayer player : players) {
-                double angle = level.random.nextDouble() * Math.PI * 2.0D;
+                double angle = level.getRandom().nextDouble() * Math.PI * 2.0D;
                 double x = player.getX() + Math.cos(angle) * (7.0D + wave * 2.0D);
                 double z = player.getZ() + Math.sin(angle) * (7.0D + wave * 2.0D);
                 Vec3 launch = new Vec3(player.getX() - x, 0.22D, player.getZ() - z).normalize()
