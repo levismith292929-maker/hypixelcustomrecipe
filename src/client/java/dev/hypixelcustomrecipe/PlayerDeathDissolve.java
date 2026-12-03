@@ -1,7 +1,6 @@
 package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Player;
 
@@ -42,11 +41,10 @@ public final class PlayerDeathDissolve {
         if (elapsedTicks < 0 || dissolvingPlayer != player) {
             elapsedTicks = 0;
             dissolvingPlayer = player;
-            client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
 
-        // Hide the player during the short third-person death dissolve.
-        // No ash, dust, or other particles are spawned.
+        // Hide the player briefly before the normal death screen.
+        // Keep the player's current camera perspective and spawn no particles.
         player.setInvisible(true);
 
         elapsedTicks++;
