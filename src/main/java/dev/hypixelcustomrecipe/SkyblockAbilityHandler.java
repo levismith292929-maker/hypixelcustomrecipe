@@ -430,13 +430,13 @@ public final class SkyblockAbilityHandler {
 
     /** Necron's Scythe: each activation deals damage once per tick for ten ticks. */
     private static void useNecronsScythe(ServerPlayer player) {
-        // Ignore repeat packets while a ten-tick attack is already running.
-        // Holding right-click can start another ten-tick attack as soon as this one ends.
-        if (ACTIVE_SCYTHE_ATTACKS.containsKey(player.getUUID())) return;
-
+        // No cooldown: a new click immediately refreshes the active 10-tick sweep.
+        // Repeated right-click packets while held keep the attack responsive without
+        // charging mana again until the current sweep has finished.
+        boolean attackAlreadyActive = ACTIVE_SCYTHE_ATTACKS.containsKey(player.getUUID());
         boolean freeNecronScythe =
                 SkyblockPlayerState.get(player).activePet() == SkyblockPlayerState.Pet.NECRON;
-        if (!freeNecronScythe) {
+        if (!attackAlreadyActive && !freeNecronScythe) {
             SkyblockManaState scytheMana = mana(player);
             int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, 1);
             if (!scytheMana.spend(adjustedCost)) {
@@ -637,7 +637,7 @@ public final class SkyblockAbilityHandler {
     }
 
     /**
-     * Removes (5 - the number of maximum-health digits)% of current health.
+     * Removes (9 - the number of maximum-health digits)% of current health.
      * The result is clamped to 0.5%, and the hit always deals at least 1 logical HP.
      * Custom encounter bosses are measured in their displayed/logical HP scale.
      */
@@ -646,7 +646,7 @@ public final class SkyblockAbilityHandler {
         double currentHealth = scytheCurrentHealth(target);
         if (maximumHealth <= 0.0D || currentHealth <= 0.0D) return 0.0F;
         int healthDigits = Long.toString(Math.max(1L, (long) Math.ceil(maximumHealth))).length();
-        double percentage = Math.max(0.005D, (5.0D - healthDigits) / 100.0D);
+        double percentage = Math.max(0.005D, (9.0D - healthDigits) / 100.0D);
         double logicalDamage = Math.max(1.0D, currentHealth * percentage);
         return (float) scytheToEntityDamage(target, logicalDamage);
     }
