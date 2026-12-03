@@ -398,7 +398,7 @@ public final class SkyblockAbilityHandler {
         }
 
         AABB area = new AABB(center, center).inflate(radius + 0.295);
-        DamageSource source = level.damageSources().source(DamageTypes.DRAGON_BREATH, null, player);
+        DamageSource source = level.damageSources().source(DamageTypes.MAGIC, null, player);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 entity -> isValidTarget(entity, player))) {
             if (breath.hitTargets.add(target.getUUID())) {
