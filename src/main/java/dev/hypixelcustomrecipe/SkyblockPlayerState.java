@@ -107,6 +107,7 @@ public final class SkyblockPlayerState {
     private int miningExperience;
     private boolean levelMessagesEnabled = true;
     private boolean autoPickupEnabled = true;
+    private boolean keepInventoryEnabled = false;
     private String recentExperienceActionBar = "";
     private int recentExperienceActionBarTicks;
 
@@ -256,6 +257,11 @@ public final class SkyblockPlayerState {
     public boolean levelMessagesEnabled() { return levelMessagesEnabled; }
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
     public void toggleAutoPickup() { autoPickupEnabled = !autoPickupEnabled; }
+    public boolean keepInventoryEnabled() { return keepInventoryEnabled; }
+    public void toggleKeepInventory() { keepInventoryEnabled = !keepInventoryEnabled; }
+    public SkyblockStats applyKeepInventoryPenalty(SkyblockStats value) {
+        return keepInventoryEnabled ? value.multiplyStats(0.95D) : value;
+    }
     public void toggleLevelMessages() { levelMessagesEnabled = !levelMessagesEnabled; }
 
     private static int categoryExperienceRequired(int base, int level) {
@@ -397,6 +403,7 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_mining_xp", miningExperience);
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
+        output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
         mana.savePersistentData(output);
         AccessoryBag.save(player, output);
         GemTankMenu.save(player, output);
@@ -433,6 +440,7 @@ public final class SkyblockPlayerState {
         miningExperience = Math.min(miningExperience, miningExperienceRequired() - 1);
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
+        keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
         int petIndex = input.getIntOr("hypixel_pet", 0);
         Pet[] pets = Pet.values();
         if (petIndex >= 0 && petIndex < pets.length) {
@@ -702,6 +710,7 @@ public final class SkyblockPlayerState {
             stats = stats.add(0, 500, 0, 0, 0, 0, 0, 0, 0);
             astraeaDefenseTicks--;
         }
+        stats = applyKeepInventoryPenalty(stats);
 
         int recalculatedMaximum = Math.max(1, (int) Math.floor(stats.health()
                 * Math.pow(0.98D, maxorLaserStacks) * Math.pow(0.90D, necronFlameWallStacks)
