@@ -199,14 +199,16 @@ public abstract class LivingEntityMixin {
             // Protect against the real rolled crit before applying the mob's
             // defense. This also catches already-existing mobs and hit bonuses
             // that the spawn-time highest-player estimate cannot predict.
-            if (hypixelcustomrecipe$criticalHit) {
-                EnemyGearProgression.ensureMobHealthAboveCriticalHit(mobTarget, adjusted);
-            }
             adjusted = EnemyGearProgression.applyMobArmorDefense(mobTarget, adjusted, source);
             adjusted = ModArmorItems.applyKnightHitBonus(mobTarget, source, adjusted);
             // Tune player damage against managed enemies down by 10% so crits
             // are less likely to erase them in a single hit.
             adjusted *= 0.90F;
+            // Match max Health to the final crit damage that actually reaches
+            // this mob, after its armor and all incoming-damage tuning.
+            if (hypixelcustomrecipe$criticalHit) {
+                EnemyGearProgression.ensureMobHealthAboveCriticalHit(mobTarget, adjusted);
+            }
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
@@ -228,8 +230,9 @@ public abstract class LivingEntityMixin {
             adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             if (source.getEntity() instanceof Mob mobAttacker
                     && EnemyGearProgression.isManagedMob(mobAttacker)) {
-                // Reduce managed-enemy damage by another 50% from the previous setting.
-                adjusted *= 0.30F;
+                // Restore the previous 40% reduction; the additional reduction
+                // made managed enemies deal too little damage.
+                adjusted *= 0.60F;
             }
             if (adjusted <= 0.0F || defender.isInvulnerableTo(level, source)) {
                 // This player hit is handled here; do not let the RETURN hook

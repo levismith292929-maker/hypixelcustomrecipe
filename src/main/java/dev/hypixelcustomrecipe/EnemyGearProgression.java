@@ -412,13 +412,19 @@ public final class EnemyGearProgression {
         double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
         // The strongest online player's fully charged potential critical hit is
         // the minimum durability target for every newly spawned managed enemy.
-        // Use the raw crit value here (before enemy defense), so the health floor
-        // is consistently 10% above the player's potential crit.
-        double criticalHealthFloor = Math.ceil(strongestPlayerCriticalDamage * 1.10D) + 1.0D;
+        // Account for enemy armor and the player-vs-managed-enemy damage modifier
+        // so the health floor is 10% above the damage players actually deal.
+        double effectiveDefense = stats.defense() * 30.0D;
+        double enemyReduction = Math.min(0.60D,
+                effectiveDefense / (effectiveDefense + 30333.3333333333D));
+        // Size enemies against the crit players actually deal after enemy
+        // armor and the existing 10% player-to-managed-enemy damage tuning.
+        double expectedAppliedCrit = strongestPlayerCriticalDamage * (1.0D - enemyReduction) * 0.90D;
+        double criticalHealthFloor = Math.ceil(expectedAppliedCrit * 1.10D) + 1.0D;
         // When a player can critically hit, size managed enemies around that
         // real combat benchmark. The old armor/weapon progression multiplier
         // could otherwise overwhelm the crit floor and produce tens of millions
-        // of health (for example, 75x weapon scaling). Keep the 10% crit buffer
+        // of health. Keep the 10% applied-damage buffer
         // as the actual target; retain capped progression health only when no
         // online player has a usable critical hit.
         double finalHealth = criticalHealthFloor > 1.0D
@@ -698,63 +704,27 @@ public final class EnemyGearProgression {
     private static void dodgeIncoming(Mob mob, ServerLevel level) {
         long now = level.getGameTime();
         if (now - LAST_DODGE.getOrDefault(mob.getUUID(), -1000L) < 8L) return;
-        Vec3 center = mob.position().add(0.0D, mob.getBbHeight() * 0.5D, 0.0D);
-        for (Projectile projectile : level.getEntitiesOfClass(Projectile.class, mob.getBoundingBox().inflate(9.0D),
+
+        // Only make a predictive sidestep for a projectile that is actually
+        // on a collision course. Avoid random footwork and repeated melee feints.
+        for (Projectile projectile : level.getEntitiesOfClass(Projectile.class,
+                mob.getBoundingBox().inflate(9.0D),
                 p -> p.isAlive() && p.getOwner() != mob)) {
             Vec3 velocity = projectile.getDeltaMovement();
             double speedSq = velocity.lengthSqr();
             if (speedSq < 0.04D) continue;
+            Vec3 center = mob.position().add(0.0D, mob.getBbHeight() * 0.5D, 0.0D);
             double time = center.subtract(projectile.position()).dot(velocity) / speedSq;
             if (time <= 0.0D || time > 7.0D) continue;
             Vec3 closest = projectile.position().add(velocity.scale(time));
             if (closest.distanceToSqr(center) > 2.25D) continue;
+            if (mob.getRandom().nextInt(4) != 0) return;
             Vec3 side = new Vec3(-velocity.z, 0.0D, velocity.x);
-            if (side.lengthSqr() < 1.0E-5D) continue;
+            if (side.lengthSqr() < 1.0E-5D) return;
             if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
             performCombatDodge(mob, side.normalize(), 2.8D);
             LAST_DODGE.put(mob.getUUID(), now);
             return;
-        }
-
-        LivingEntity target = mob.getTarget();
-        if (target == null || !target.isAlive() || !mob.hasLineOfSight(target)) return;
-        double distanceSq = mob.distanceToSqr(target);
-
-        // React to attack intent before damage lands: sidestep when the player
-        // is lining up a close melee strike or drawing a projectile weapon.
-        if (target instanceof Player player && distanceSq <= 25.0D) {
-            Vec3 toMob = center.subtract(player.getEyePosition());
-            double distance = toMob.length();
-            if (distance > 0.001D) {
-                double aimDot = player.getLookAngle().normalize().dot(toMob.scale(1.0D / distance));
-                boolean meleeThreat = distance <= 4.5D && aimDot >= 0.88D;
-                boolean drawingProjectile = player.isUsingItem()
-                        && (player.getUseItem().is(Items.BOW)
-                        || player.getUseItem().is(Items.CROSSBOW)
-                        || player.getUseItem().is(Items.TRIDENT));
-                boolean rangedThreat = drawingProjectile && distance <= 24.0D && aimDot >= 0.94D;
-                if ((meleeThreat || rangedThreat) && mob.getRandom().nextInt(3) != 0) {
-                    Vec3 away = mob.position().subtract(player.position());
-                    Vec3 side = new Vec3(-away.z, 0.0D, away.x);
-                    if (side.lengthSqr() > 1.0E-5D) {
-                        if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
-                        performCombatDodge(mob, side.normalize(), meleeThreat ? 2.6D : 3.0D);
-                        LAST_DODGE.put(mob.getUUID(), now);
-                        return;
-                    }
-                }
-            }
-        }
-
-        // Keep occasional evasive footwork even when no direct attack is aimed.
-        if (distanceSq < 30.25D && mob.getRandom().nextInt(4) == 0) {
-            Vec3 away = mob.position().subtract(target.position());
-            Vec3 side = new Vec3(-away.z, 0.0D, away.x);
-            if (side.lengthSqr() > 1.0E-5D) {
-                if (mob.getRandom().nextBoolean()) side = side.scale(-1.0D);
-                performCombatDodge(mob, side.normalize(), 2.4D);
-                LAST_DODGE.put(mob.getUUID(), now);
-            }
         }
     }
 
@@ -775,6 +745,7 @@ public final class EnemyGearProgression {
         Vec3 direction;
         double distance;
         if (source.getDirectEntity() instanceof Projectile projectile) {
+            if (mob.getRandom().nextInt(4) != 0) return false;
             Vec3 velocity = projectile.getDeltaMovement();
             direction = new Vec3(-velocity.z, 0.0D, velocity.x);
             if (direction.lengthSqr() < 1.0E-5D) {
