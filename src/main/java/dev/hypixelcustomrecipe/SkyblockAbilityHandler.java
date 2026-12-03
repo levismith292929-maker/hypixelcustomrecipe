@@ -43,6 +43,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SkyblockAbilityHandler {
     private static final Map<UUID, BreathState> ACTIVE_BREATHS = new ConcurrentHashMap<>();
     private static final Map<UUID, SlashState> ACTIVE_SLASHES = new ConcurrentHashMap<>();
+    private static final Map<UUID, ScytheAttackState> ACTIVE_SCYTHE_ATTACKS = new ConcurrentHashMap<>();
     private static final Map<UUID, HealingRingState> ACTIVE_HEALING_RINGS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> NECRON_SCYTHE_USES = new ConcurrentHashMap<>();
     private static final Map<UUID, UUID> NECRON_SCYTHE_SKULL_TARGETS = new ConcurrentHashMap<>();
@@ -121,16 +122,20 @@ public final class SkyblockAbilityHandler {
                 if (breath != null) tickDragonBreath(player, breath);
                 SlashState slash = ACTIVE_SLASHES.get(player.getUUID());
                 if (slash != null) tickScytheSlash(player, slash);
+                ScytheAttackState scytheAttack = ACTIVE_SCYTHE_ATTACKS.get(player.getUUID());
+                if (scytheAttack != null) tickNecronScytheAttack(player, scytheAttack);
                 HealingRingState healingRing = ACTIVE_HEALING_RINGS.get(player.getUUID());
                 if (healingRing != null) tickHealingRing(player, healingRing);
                 OreTrackerSearch.tick(player);
             }
             ACTIVE_BREATHS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
             ACTIVE_SLASHES.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
+            ACTIVE_SCYTHE_ATTACKS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             ACTIVE_BREATHS.clear();
             ACTIVE_SLASHES.clear();
+            ACTIVE_SCYTHE_ATTACKS.clear();
             ACTIVE_HEALING_RINGS.clear();
             OreTrackerSearch.clear();
         });
@@ -423,9 +428,72 @@ public final class SkyblockAbilityHandler {
         }
     }
 
-    /** Necron's Scythe: seven close-range hit checks and a five-tick slash visual. */
+    /** Necron's Scythe: each activation deals damage once per tick for ten ticks. */
     private static void useNecronsScythe(ServerPlayer player) {
-        useScytheAbility(player, false);
+        // Ignore repeat packets while a ten-tick attack is already running.
+        // Holding right-click can start another ten-tick attack as soon as this one ends.
+        if (ACTIVE_SCYTHE_ATTACKS.containsKey(player.getUUID())) return;
+
+        boolean freeNecronScythe =
+                SkyblockPlayerState.get(player).activePet() == SkyblockPlayerState.Pet.NECRON;
+        if (!freeNecronScythe) {
+            SkyblockManaState scytheMana = mana(player);
+            int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, 1);
+            if (!scytheMana.spend(adjustedCost)) {
+                player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
+                return;
+            }
+            scytheMana.setRegenerationDelay(40);
+        }
+
+        Vec3 direction = player.getLookAngle().normalize();
+        ACTIVE_SCYTHE_ATTACKS.put(player.getUUID(),
+                new ScytheAttackState(player.getEyePosition(), direction));
+        Vec3 slashCenter = player.getEyePosition().add(direction.scale(3.0));
+        Vec3 right = direction.cross(new Vec3(0.0, 1.0, 0.0));
+        if (right.lengthSqr() < 1.0E-6) right = new Vec3(1.0, 0.0, 0.0);
+        ACTIVE_SLASHES.put(player.getUUID(), new SlashState(slashCenter, right.normalize()));
+        playSound(player, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 1.0F, 0.8F);
+    }
+
+    private static void tickNecronScytheAttack(ServerPlayer player, ScytheAttackState attack) {
+        ServerLevel level = (ServerLevel) player.level();
+        Vec3 origin = attack.origin;
+        Vec3 direction = attack.direction;
+        Vec3 slashEnd = origin.add(direction.scale(3.0D));
+        AABB corridor = new AABB(origin, slashEnd).inflate(1.5D);
+        DamageSource source = level.damageSources().source(DamageTypes.DRAGON_BREATH, null, player);
+
+        for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, corridor,
+                entity -> isValidScytheTarget(entity, player))) {
+            Vec3 toTarget = target.position().subtract(origin);
+            double along = Math.max(0.0D, Math.min(3.0D, toTarget.dot(direction)));
+            Vec3 closestPoint = origin.add(direction.scale(along));
+            if (!target.getBoundingBox().inflate(1.5D).contains(closestPoint)) continue;
+
+            applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
+        }
+
+        int uses = NECRON_SCYTHE_USES.merge(player.getUUID(), 1, Integer::sum);
+        if (uses >= 50) {
+            NECRON_SCYTHE_USES.put(player.getUUID(), 0);
+            fireNecronScytheSpecial(player, level);
+        }
+
+        if (++attack.age >= 10) {
+            ACTIVE_SCYTHE_ATTACKS.remove(player.getUUID());
+        }
+    }
+
+    private static final class ScytheAttackState {
+        private final Vec3 origin;
+        private final Vec3 direction;
+        private int age;
+
+        private ScytheAttackState(Vec3 origin, Vec3 direction) {
+            this.origin = origin;
+            this.direction = direction;
+        }
     }
 
     /** Soul Blade reuses Necron's Scythe's slash, target scan, cost, and cooldown. */
