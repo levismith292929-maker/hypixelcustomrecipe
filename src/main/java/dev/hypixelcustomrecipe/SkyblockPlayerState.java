@@ -196,6 +196,7 @@ public final class SkyblockPlayerState {
     public SkyblockStats stats() { return stats; }
     public SkyblockManaState mana() { return mana; }
     public Pet activePet() { return activePet; }
+    public double damageMultiplier() { return activePet.damageMultiplier() * (keepInventoryEnabled ? 0.95D : 1.0D); }
     public int currentHealth() { return currentHealth; }
     public int maximumHealth() { return maximumHealth; }
     public void addMaxorLaserStack() { maxorLaserStacks++; }
@@ -457,12 +458,14 @@ public final class SkyblockPlayerState {
 
     private int maximumManaFor(Pet pet) {
         int intelligenceBonus = stats.manaMaximum() - SkyblockStats.BASE.manaMaximum();
-        return Math.max(1, pet.manaMaximum() + intelligenceBonus);
+        int maximum = Math.max(1, pet.manaMaximum() + intelligenceBonus);
+        return keepInventoryEnabled ? Math.max(1, (int) Math.floor(maximum * 0.95D)) : maximum;
     }
 
     private int manaRegenerationFor(Pet pet) {
         int intelligenceBonus = stats.manaRegeneration() - SkyblockStats.BASE.manaRegeneration();
-        return Math.max(0, pet.manaRegeneration() + intelligenceBonus);
+        int regeneration = Math.max(0, pet.manaRegeneration() + intelligenceBonus);
+        return keepInventoryEnabled ? Math.max(0, (int) Math.floor(regeneration * 0.95D)) : regeneration;
     }
 
     public SkyblockStats applyPetStatBonuses(SkyblockStats base) {
@@ -743,7 +746,8 @@ public final class SkyblockPlayerState {
         }
         tickHealthRegeneration(player);
         if (ModArmorItems.isWearingFullDarkRoaringSet(player)) {
-            mana.configure(10000, 100); // 5 mana/tick = 100 mana/second.
+            mana.configure(keepInventoryEnabled ? 9500 : 10000,
+                    keepInventoryEnabled ? 95 : 100); // 5 mana/tick = 100 mana/second.
         } else {
             mana.configure(AccessoryBag.applyManaMaximumMultiplier(player, maximumManaFor(activePet)),
                     manaRegenerationFor(activePet));
