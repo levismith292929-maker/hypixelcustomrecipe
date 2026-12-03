@@ -111,7 +111,8 @@ public final class RoaringChargeHandler {
             Vec3 closest = start.add(segment.scale(projection));
             double radius = BEAM_RADIUS + target.getBbWidth() * 0.5D;
             if (center.distanceToSqr(closest) <= radius * radius) {
-                target.kill(level);
+                target.setHealth(0.0F);
+                target.die(level.damageSources().playerAttack(player));
             }
         }
 

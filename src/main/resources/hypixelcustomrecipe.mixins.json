@@ -9,6 +9,7 @@
     "ResultSlotMixin",
     "DisplayAccessor",
     "LivingEntityMixin",
+    "DamageSourceMixin",
     "PlayerExperienceMixin",
     "PlayerGemstoneMiningSpeedMixin",
     "StatViewerMenuMixin",

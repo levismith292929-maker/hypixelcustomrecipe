@@ -1010,7 +1010,7 @@ public final class EnemyGearProgression {
                 if (maximumHealth <= 0) continue;
                 boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
                 state.markCombat();
-                if (killed) victim.die(level.damageSources().generic());
+                if (killed) victim.die(level.damageSources().mobAttack(mob));
             }
         }
     }

@@ -75,7 +75,10 @@ public final class RoaringArmorHandler {
                     boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
                     state.markCombat();
                     damagedThisTick.add(victim.getUUID());
-                    if (killed) victim.die(victim.damageSources().generic());
+                    if (killed) {
+                        ServerPlayer owner = echoLevel.getServer().getPlayerList().getPlayer(ownerId);
+                        victim.die(owner != null ? victim.damageSources().playerAttack(owner) : victim.damageSources().generic());
+                    }
                 }
             }
 

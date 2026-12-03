@@ -139,7 +139,7 @@ public final class WitherPetAbilities {
             DamageNumberHandler.show(level, defender, damage, false);
             if (defeated) {
                 defender.setHealth(0.0F);
-                defender.die(level.damageSources().magic());
+                defender.die(level.damageSources().playerAttack(attacker));
             }
             return;
         }
