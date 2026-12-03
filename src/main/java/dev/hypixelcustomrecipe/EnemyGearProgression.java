@@ -415,7 +415,15 @@ public final class EnemyGearProgression {
         // Use the raw crit value here (before enemy defense), so the health floor
         // is consistently 10% above the player's potential crit.
         double criticalHealthFloor = Math.ceil(strongestPlayerCriticalDamage * 1.10D) + 1.0D;
-        double finalHealth = Math.max(scaledHealth, criticalHealthFloor);
+        // When a player can critically hit, size managed enemies around that
+        // real combat benchmark. The old armor/weapon progression multiplier
+        // could otherwise overwhelm the crit floor and produce tens of millions
+        // of health (for example, 75x weapon scaling). Keep the 10% crit buffer
+        // as the actual target; retain capped progression health only when no
+        // online player has a usable critical hit.
+        double finalHealth = criticalHealthFloor > 1.0D
+                ? criticalHealthFloor
+                : Math.min(2_000_000.0D, scaledHealth);
         setExtendedMobMaxHealth(mob, finalHealth);
         // Keep the vanilla attribute valid, but use LivingEntity's normal Health
         // value with the extended getMaxHealth override for the real maximum.
