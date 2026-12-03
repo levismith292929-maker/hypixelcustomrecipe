@@ -205,9 +205,12 @@ public final class LividEncounter {
                 double angle = level.getRandom().nextDouble() * Math.PI * 2.0D;
                 double x = player.getX() + Math.cos(angle) * (7.0D + wave * 2.0D);
                 double z = player.getZ() + Math.sin(angle) * (7.0D + wave * 2.0D);
-                Vec3 launch = new Vec3(player.getX() - x, 0.22D, player.getZ() - z).normalize()
-                        .scale(0.82D + wave * 0.12D);
-                spawnMover(x, center.getY() + 1.0D, z, launch, 28 + wave * 8, Attack.POUNCE);
+                double speed = 0.82D + wave * 0.12D;
+                Vec3 horizontal = new Vec3(player.getX() - x, 0.0D, player.getZ() - z)
+                        .normalize().scale(speed);
+                // A deliberate upward launch plus simulated gravity creates a real leap.
+                Vec3 launch = new Vec3(horizontal.x, 0.18D, horizontal.z);
+                spawnMover(x, player.getY() + 0.05D, z, launch, 30 + wave * 8, Attack.POUNCE);
             }
         }
         announce("POUNCE PARTY! Watch the cats and dodge their leaps!");
