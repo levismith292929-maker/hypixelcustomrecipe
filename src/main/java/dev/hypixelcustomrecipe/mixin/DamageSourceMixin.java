@@ -61,10 +61,5 @@ public abstract class DamageSourceMixin {
             cir.setReturnValue(Component.literal(victimName + " was killed by the darkness of " + enemyName));
             return;
         }
-        if (itemId.contains("sword")
-                || itemId.contains("katana") || itemId.contains("dagger")
-                || itemId.contains("claymore") || itemId.contains("blade")) {
-            cir.setReturnValue(Component.literal(victimName + " was sliced by " + enemyName));
-        }
     }
 }
