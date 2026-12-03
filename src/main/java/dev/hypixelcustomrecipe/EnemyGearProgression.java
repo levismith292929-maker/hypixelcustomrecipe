@@ -46,7 +46,6 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Long> LAST_DODGE = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_DAMAGE_DODGE = new ConcurrentHashMap<>();
     private static final Map<UUID, Mob> PENDING_EQUIPMENT = new ConcurrentHashMap<>();
-    private static volatile boolean averagesInitialized = false;
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
@@ -138,8 +137,12 @@ public final class EnemyGearProgression {
             Map.entry("admin_ring", 10)
     ));
 
-    private static volatile Averages averages = Averages.EMPTY;
-    private static volatile double strongestPlayerCriticalDamage = 0.0D;
+    // Enemy progression is isolated by dimension: players in one world never
+    // raise equipment or health scaling in another world.
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Averages>
+            WORLD_AVERAGES = new ConcurrentHashMap<>();
+    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Double>
+            WORLD_CRITICAL_DAMAGE = new ConcurrentHashMap<>();
     private static long lastPlayerScan = Long.MIN_VALUE;
 
     private EnemyGearProgression() {}
@@ -170,7 +173,7 @@ public final class EnemyGearProgression {
             // New mobs can load before the first player-progression scan. Defer
             // their first equipment roll so they never permanently spawn unequipped.
             if (mob.tickCount == 0) {
-                if (averagesInitialized) equipForCurrentProgression(mob, level);
+                if (WORLD_AVERAGES.containsKey(level.dimension())) equipForCurrentProgression(mob, level);
                 else PENDING_EQUIPMENT.put(mob.getUUID(), mob);
             }
         });
@@ -180,16 +183,21 @@ public final class EnemyGearProgression {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) scanPlayer(player);
             if (gameTime % 20L == 0L || lastPlayerScan == Long.MIN_VALUE) {
                 lastPlayerScan = gameTime;
-                averages = calculateAverages(server);
-                strongestPlayerCriticalDamage = calculateHighestPlayerCriticalDamage(server);
-                averagesInitialized = true;
+                for (ServerLevel world : server.getAllLevels()) {
+                    WORLD_AVERAGES.put(world.dimension(), calculateAverages(server, world));
+                    WORLD_CRITICAL_DAMAGE.put(world.dimension(),
+                            calculateHighestPlayerCriticalDamage(world));
+                }
                 for (Mob pending : PENDING_EQUIPMENT.values()) {
                     if (pending.isAlive() && !pending.isRemoved()
-                            && pending.level() instanceof ServerLevel pendingLevel) {
+                            && pending.level() instanceof ServerLevel pendingLevel
+                            && WORLD_AVERAGES.containsKey(pendingLevel.dimension())) {
                         equipForCurrentProgression(pending, pendingLevel);
                     }
                 }
-                PENDING_EQUIPMENT.clear();
+                PENDING_EQUIPMENT.entrySet().removeIf(entry ->
+                        entry.getValue() == null || entry.getValue().isRemoved()
+                                || WORLD_AVERAGES.containsKey(entry.getValue().level().dimension()));
             }
             LAST_DODGE.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
             NEXT_ABILITY.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
@@ -260,8 +268,9 @@ public final class EnemyGearProgression {
         if (usable > progress.usable) progress.usable = usable;
     }
 
-    private static Averages calculateAverages(MinecraftServer server) {
-        List<ServerPlayer> players = server.getPlayerList().getPlayers();
+    private static Averages calculateAverages(MinecraftServer server, ServerLevel world) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers().stream()
+                .filter(player -> player.level() == world).toList();
         if (players.isEmpty()) return Averages.EMPTY;
         double weapon = 0.0D;
         double usable = 0.0D;
@@ -370,7 +379,7 @@ public final class EnemyGearProgression {
     }
 
     private static void equipForCurrentProgression(Mob mob, ServerLevel level) {
-        Averages current = averages;
+        Averages current = WORLD_AVERAGES.getOrDefault(level.dimension(), Averages.EMPTY);
         // Clear vanilla random equipment so it cannot bypass the progression cap.
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
@@ -407,8 +416,10 @@ public final class EnemyGearProgression {
         // Enemy durability follows the live average weapon tier as well as its
         // equipped armor. This prevents late-game weapons from one-tapping
         // ordinary-health mobs while keeping early-game mobs close to vanilla.
+        Averages worldAverages = mob.level() instanceof ServerLevel world
+                ? WORLD_AVERAGES.getOrDefault(world.dimension(), Averages.EMPTY) : Averages.EMPTY;
         double weaponProgressionScale = Math.max(1.0D,
-                Math.min(50.0D, averages.weapon * 2.0D));
+                Math.min(50.0D, worldAverages.weapon * 2.0D));
         double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
         // The strongest online player's fully charged potential critical hit is
         // the minimum durability target for every newly spawned managed enemy.
@@ -419,7 +430,9 @@ public final class EnemyGearProgression {
                 effectiveDefense / (effectiveDefense + 30333.3333333333D));
         // Size enemies against the crit players actually deal after enemy
         // armor and the existing 10% player-to-managed-enemy damage tuning.
-        double expectedAppliedCrit = strongestPlayerCriticalDamage * (1.0D - enemyReduction) * 0.90D;
+        double worldCriticalDamage = mob.level() instanceof ServerLevel world
+                ? WORLD_CRITICAL_DAMAGE.getOrDefault(world.dimension(), 0.0D) : 0.0D;
+        double expectedAppliedCrit = worldCriticalDamage * (1.0D - enemyReduction) * 0.90D;
         double criticalHealthFloor = Math.ceil(expectedAppliedCrit * 1.05D) + 1.0D;
         // When a player can critically hit, size managed enemies around that
         // real combat benchmark. The old armor/weapon progression multiplier
@@ -489,9 +502,10 @@ public final class EnemyGearProgression {
         }
     }
 
-    private static double calculateHighestPlayerCriticalDamage(MinecraftServer server) {
+    private static double calculateHighestPlayerCriticalDamage(ServerLevel world) {
         double highest = 0.0D;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        for (ServerPlayer player : world.getServer().getPlayerList().getPlayers()) {
+            if (player.level() != world) continue;
             SkyblockPlayerState state = SkyblockPlayerState.get(player);
             SkyblockStats stats = state.applyCategoryBonuses(
                     VanillaWeaponStats.applyHeldWeapon(
