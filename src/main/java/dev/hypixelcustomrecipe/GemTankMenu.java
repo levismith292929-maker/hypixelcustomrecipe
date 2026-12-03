@@ -30,6 +30,11 @@ public final class GemTankMenu {
 
     private GemTankMenu() {}
 
+    /** Clears the in-memory Gem Tank cache when a world is closed. */
+    public static void clearWorldCache() {
+        CONTENTS.clear();
+    }
+
     private static NonNullList<ItemStack> contents(ServerPlayer player) {
         return CONTENTS.computeIfAbsent(player.getUUID(), ignored ->
                 NonNullList.withSize(SIZE, ItemStack.EMPTY));
