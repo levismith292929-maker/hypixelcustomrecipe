@@ -49,6 +49,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         StormEncounter.initialize();
         GoldorEncounter.initialize();
         NecronEncounter.initialize();
+        LividEncounter.initialize();
         BossTestCommand.initialize();
         LOGGER.info("Registered the migrated SkyBlock item, recipe, stat, and ability systems. Holy Dragon content is excluded.");
     }
