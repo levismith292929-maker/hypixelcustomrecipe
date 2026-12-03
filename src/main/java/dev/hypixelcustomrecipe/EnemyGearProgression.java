@@ -376,11 +376,11 @@ public final class EnemyGearProgression {
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             mob.setItemSlot(slot, ItemStack.EMPTY);
         }
-        Item weapon = chooseWeapon(level, current.weapon);
+        Item weapon = chooseWeapon(level, current.weapon * 0.75D);
         if (weapon != null) mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(weapon));
 
         for (int slot = 0; slot < 4; slot++) {
-            Item armor = chooseArmor(level, slot, current.armor[slot]);
+            Item armor = chooseArmor(level, slot, current.armor[slot] * 0.75D);
             if (armor != null) {
                 EquipmentSlot equipmentSlot = switch (slot) {
                     case 0 -> EquipmentSlot.HEAD;
@@ -392,7 +392,7 @@ public final class EnemyGearProgression {
             }
         }
 
-        Item usable = chooseUsable(level, current.usable);
+        Item usable = chooseUsable(level, current.usable * 0.75D);
         if (usable != null) mob.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(usable));
         applyMobSpawnHealth(mob);
         disableEquipmentDrops(mob);
@@ -408,19 +408,19 @@ public final class EnemyGearProgression {
         // equipped armor. This prevents late-game weapons from one-tapping
         // ordinary-health mobs while keeping early-game mobs close to vanilla.
         double weaponProgressionScale = Math.max(1.0D,
-                Math.min(75.0D, averages.weapon * 3.0D));
+                Math.min(50.0D, averages.weapon * 2.0D));
         double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
         // The strongest online player's fully charged potential critical hit is
         // the minimum durability target for every newly spawned managed enemy.
         // Account for enemy armor and the player-vs-managed-enemy damage modifier
         // so the health floor is 10% above the damage players actually deal.
-        double effectiveDefense = stats.defense() * 30.0D;
+        double effectiveDefense = stats.defense() * 20.0D;
         double enemyReduction = Math.min(0.60D,
                 effectiveDefense / (effectiveDefense + 30333.3333333333D));
         // Size enemies against the crit players actually deal after enemy
         // armor and the existing 10% player-to-managed-enemy damage tuning.
         double expectedAppliedCrit = strongestPlayerCriticalDamage * (1.0D - enemyReduction) * 0.90D;
-        double criticalHealthFloor = Math.ceil(expectedAppliedCrit * 1.10D) + 1.0D;
+        double criticalHealthFloor = Math.ceil(expectedAppliedCrit * 1.05D) + 1.0D;
         // When a player can critically hit, size managed enemies around that
         // real combat benchmark. The old armor/weapon progression multiplier
         // could otherwise overwhelm the crit floor and produce tens of millions
@@ -450,7 +450,7 @@ public final class EnemyGearProgression {
 
         double oldMaximum = mob.getMaxHealth();
         double requiredMaximum = Math.min((double) Float.MAX_VALUE / 4.0D,
-                Math.ceil(criticalDamage * 1.10D) + 1.0D);
+                Math.ceil(criticalDamage * 1.05D) + 1.0D);
         if (requiredMaximum <= oldMaximum) return;
 
         float oldHealth = mob.getHealth();
@@ -1051,7 +1051,7 @@ public final class EnemyGearProgression {
                 damage *= 1.10D;
             }
         }
-        return (float) Math.max(1.0D, Math.min(Float.MAX_VALUE, damage));
+        return (float) Math.max(1.0D, Math.min(Float.MAX_VALUE, damage * 0.75D));
     }
 
     private static String itemPath(Item item) {
