@@ -126,6 +126,23 @@ public record SkyblockStats(
         );
     }
 
+    /** Scales every numeric SkyBlock stat by the supplied multiplier. */
+    public SkyblockStats multiplyStats(double multiplier) {
+        return new SkyblockStats(
+                Math.max(1, (int) Math.floor(health * multiplier)),
+                Math.max(0, (int) Math.floor(defense * multiplier)),
+                (int) Math.floor(strength * multiplier),
+                (int) Math.floor(armorStrength * multiplier),
+                (int) Math.floor(weaponStrength * multiplier),
+                (int) Math.floor(critChance * multiplier),
+                Math.max(0, (int) Math.floor(critDamage * multiplier)),
+                (int) Math.floor(intelligence * multiplier),
+                Math.max(1, (int) Math.floor(manaMaximum * multiplier)),
+                Math.max(0, (int) Math.floor(manaRegeneration * multiplier)),
+                weaponDamage * multiplier
+        );
+    }
+
     public SkyblockStats withWeaponDamage(double damage) {
         return new SkyblockStats(
                 health, defense, strength, armorStrength, weaponStrength, critChance,
