@@ -582,18 +582,18 @@ public final class SkyblockAbilityHandler {
     private static double scytheCurrentHealth(LivingEntity target) {
         if (target instanceof ServerPlayer player) return SkyblockPlayerState.get(player).currentHealth();
         double backingHealth = target.getHealth();
-        if (MaxorEncounter.isMaxor(target)) return MaxorEncounter.toLogicalDamage(backingHealth);
-        if (StormEncounter.isStorm(target)) return StormEncounter.toLogicalDamage(backingHealth);
-        if (GoldorEncounter.isGoldor(target)) return GoldorEncounter.toLogicalDamage(backingHealth);
-        if (NecronEncounter.isNecron(target)) return NecronEncounter.toLogicalDamage(backingHealth);
+        if (MaxorEncounter.isMaxor(target) || StormEncounter.isStorm(target)
+                || GoldorEncounter.isGoldor(target) || NecronEncounter.isNecron(target)) {
+            return backingHealth / Math.max(1.0D, target.getMaxHealth()) * scytheMaximumHealth(target);
+        }
         return backingHealth;
     }
 
     private static double scytheToEntityDamage(LivingEntity target, double logicalDamage) {
-        if (MaxorEncounter.isMaxor(target)) return MaxorEncounter.toEntityDamage(logicalDamage);
-        if (StormEncounter.isStorm(target)) return StormEncounter.toEntityDamage(logicalDamage);
-        if (GoldorEncounter.isGoldor(target)) return GoldorEncounter.toEntityDamage(logicalDamage);
-        if (NecronEncounter.isNecron(target)) return NecronEncounter.toEntityDamage(logicalDamage);
+        if (MaxorEncounter.isMaxor(target) || StormEncounter.isStorm(target)
+                || GoldorEncounter.isGoldor(target) || NecronEncounter.isNecron(target)) {
+            return logicalDamage * target.getMaxHealth() / Math.max(1.0D, scytheMaximumHealth(target));
+        }
         return logicalDamage;
     }
 
