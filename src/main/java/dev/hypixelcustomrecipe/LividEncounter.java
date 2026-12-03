@@ -61,7 +61,7 @@ public final class LividEncounter {
     }
 
     public static boolean summonForTesting(ServerPlayer starter) {
-        if (isActive() || MaxorEncounter.isActive() || StormEncounter.isActive() || GoldorEncounter.isActive()) {
+        if (isActive() || MaxorEncounter.isActive() || StormEncounter.isActive() || GoldorEncounter.isActive() || NecronEncounter.isActive()) {
             return false;
         }
         ServerLevel world = (ServerLevel) starter.level();
