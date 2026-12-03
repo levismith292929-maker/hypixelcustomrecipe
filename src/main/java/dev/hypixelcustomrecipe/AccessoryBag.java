@@ -237,6 +237,13 @@ public final class AccessoryBag {
         return items.stream().anyMatch(stack -> stack.is(DatapackItems.ADMIN_RING));
     }
 
+    /** Clears in-memory player caches when an integrated/server world closes. */
+    public static void clearWorldCache() {
+        CONTENTS.clear();
+        RECENT_KILLS.clear();
+        TARANTULA_HITS.clear();
+    }
+
     private static NonNullList<ItemStack> contents(ServerPlayer player) {
         return CONTENTS.computeIfAbsent(player.getUUID(), ignored ->
                 NonNullList.withSize(SIZE, ItemStack.EMPTY));
