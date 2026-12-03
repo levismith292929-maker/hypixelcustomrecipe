@@ -3,7 +3,8 @@
   "package": "dev.hypixelcustomrecipe.mixin.client",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "DamageIndicatorParticleMixin"
+    "DamageIndicatorParticleMixin",
+    "HideVanillaHeartsMixin"
   ],
   "injectors": {
     "defaultRequire": 1
