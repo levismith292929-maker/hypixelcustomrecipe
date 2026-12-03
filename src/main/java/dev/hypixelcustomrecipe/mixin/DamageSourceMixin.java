@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -62,7 +61,7 @@ public abstract class DamageSourceMixin {
             cir.setReturnValue(Component.literal(victimName + " was killed by the darkness of " + enemyName));
             return;
         }
-        if (weapon.getItem() instanceof SwordItem || itemId.contains("sword")
+        if (itemId.contains("sword")
                 || itemId.contains("katana") || itemId.contains("dagger")
                 || itemId.contains("claymore") || itemId.contains("blade")) {
             cir.setReturnValue(Component.literal(victimName + " was sliced by " + enemyName));
