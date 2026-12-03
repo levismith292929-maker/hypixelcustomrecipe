@@ -78,11 +78,11 @@ public final class DatapackItems {
             "Each activation strikes every tick for 10 ticks.",
             "Hold right-click to repeat 10-tick sweeping attacks.",
             "Hits enemies and bosses up to 3 blocks ahead.",
-            "Removes (5 - max Health digit count)% of current Health per tick.",
+            "Removes (9 - max Health digit count)% of current Health per tick.",
             "Minimum damage: 0.5% of current Health (at least 1 HP) per tick.",
             "Works on Maxor, Storm, Goldor, Necron, and vanilla bosses.",
             "Every 50 strikes, fires a Wither Skull at the nearest enemy within 64 blocks.",
-            "Mana Cost: 1 per 10-tick attack",
+            "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
             "No cooldown");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
             "Damage: 305", "Strength: 100", "Crit Damage: 50%", "Intelligence: 300");
