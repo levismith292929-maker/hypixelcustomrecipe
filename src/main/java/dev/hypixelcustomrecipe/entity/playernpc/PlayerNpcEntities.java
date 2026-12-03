@@ -56,7 +56,7 @@ public final class PlayerNpcEntities {
 
     public static final class PlayerNpc extends Zombie {
         private static final Map<UUID, UUID> FOLLOW_TARGETS = new ConcurrentHashMap<>();
-        private static final Map<UUID, Integer> TRUST = new ConcurrentHashMap<>();
+        private static final Map<String, Integer> TRUST = new ConcurrentHashMap<>();
         private int followRefresh;
 
         public PlayerNpc(EntityType<? extends Zombie> type, Level level) {
