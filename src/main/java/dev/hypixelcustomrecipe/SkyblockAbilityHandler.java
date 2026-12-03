@@ -252,22 +252,26 @@ public final class SkyblockAbilityHandler {
 
         int armorDistance = switch (pieces) {
             case 1 -> 3;
-            case 2 -> 5;
-            case 3 -> 8;
-            case 4 -> 11;
+            case 2 -> 6;
+            case 3 -> 9;
+            case 4 -> 12;
             default -> 0;
         };
-        int armorCostPercent = pieces * 2;
-        int talismanDistance = hasTalisman ? 5 : 0;
+        int armorCostPercent = switch (pieces) {
+            case 1 -> 1;
+            case 2 -> 3;
+            case 3 -> 5;
+            case 4 -> 6;
+            default -> 0;
+        };
 
-        // The talisman supplies a 5-block, 6%-mana dash. When armor exceeds
-        // that distance, its dash gains 3 blocks and costs one extra percentage point.
-        if (hasTalisman && armorDistance > talismanDistance) {
-            int distance = armorDistance + 3;
-            int costPercent = armorCostPercent + 1;
-            useDash(player, "dash_armor", costPercent, distance);
+        // The talisman adds five blocks and four percentage points to the
+        // equipped Dash Armor's cost. By itself it provides a 10-block dash
+        // for 5% of maximum Mana.
+        if (hasTalisman && pieces > 0) {
+            useDash(player, "dash_armor", armorCostPercent + 4, armorDistance + 5);
         } else if (hasTalisman) {
-            useDash(player, "speed_talisman", 6, 5);
+            useDash(player, "speed_talisman", 5, 10);
         } else {
             useDash(player, "dash_armor", armorCostPercent, armorDistance);
         }
