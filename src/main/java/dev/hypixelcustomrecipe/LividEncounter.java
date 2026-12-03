@@ -12,7 +12,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.illager.Illusioner;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -209,7 +209,7 @@ public final class LividEncounter {
     }
 
     private static void spawnMover(double x, double y, double z, Vec3 velocity, int lifetime, Attack kind) {
-        Cat cat = EntityTypes.CAT.create(level, EntitySpawnReason.MOB_SUMMONED);
+        Mob cat = EntityTypes.CAT.create(level, EntitySpawnReason.MOB_SUMMONED);
         if (cat == null) return;
         cat.setNoAi(true);
         cat.setNoGravity(true);
@@ -225,7 +225,7 @@ public final class LividEncounter {
         while (iterator.hasNext()) {
             CatMover mover = iterator.next();
             Entity entity = level.getEntity(mover.id);
-            if (!(entity instanceof Cat cat) || cat.isRemoved() || mover.life-- <= 0) {
+            if (!(entity instanceof Mob cat) || cat.isRemoved() || mover.life-- <= 0) {
                 if (entity != null) entity.discard();
                 iterator.remove();
                 continue;
@@ -277,7 +277,21 @@ public final class LividEncounter {
     private static void announce(String message) {
         level.getServer().getPlayerList().broadcastSystemMessage(
                 Component.literal(message).withStyle(s -> s.withColor(0xFF55FF).withBold(true)), false);
-        level.playSound(null, center, SoundEvents.CAT_AMBIENT, SoundSource.HOSTILE, 2.0F, 0.8F);
+        level.playSound(null, center, SoundEvents.NOTE_BLOCK_PLING, SoundSource.HOSTILE, 2.0F, 0.8F);
+    }
+
+    private static final class CatMover {
+        private final UUID id;
+        private final Vec3 velocity;
+        private int life;
+        private final Attack kind;
+
+        private CatMover(UUID id, Vec3 velocity, int life, Attack kind) {
+            this.id = id;
+            this.velocity = velocity;
+            this.life = life;
+            this.kind = kind;
+        }
     }
 
     private static void clear() {
