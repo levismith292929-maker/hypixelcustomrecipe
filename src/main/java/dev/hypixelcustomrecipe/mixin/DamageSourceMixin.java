@@ -19,7 +19,8 @@ public abstract class DamageSourceMixin {
     private void hypixelcustomrecipe$customPlayerDeathMessages(
             LivingEntity victim, CallbackInfoReturnable<Component> cir) {
         DamageSource source = (DamageSource) (Object) this;
-        if (!(source.getEntity() instanceof LivingEntity attacker)) return;
+        if (!(victim instanceof net.minecraft.server.level.ServerPlayer)
+                || !(source.getEntity() instanceof LivingEntity attacker)) return;
 
         String victimName = victim.getDisplayName().getString();
         String enemyName = attacker.getDisplayName().getString();
@@ -60,6 +61,14 @@ public abstract class DamageSourceMixin {
         if (ModArmorItems.isWearingFullRoaringSet(attacker)) {
             cir.setReturnValue(Component.literal(victimName + " was killed by the darkness of " + enemyName));
             return;
+        }
+        // Custom slicing text is reserved for modded weapons; vanilla weapons
+        // keep Minecraft's normal localized death messages.
+        if (!"minecraft".equals(BuiltInRegistries.ITEM.getKey(weapon.getItem()).getNamespace())
+                && (itemId.contains("sword") || itemId.contains("katana")
+                || itemId.contains("dagger") || itemId.contains("claymore")
+                || itemId.contains("blade"))) {
+            cir.setReturnValue(Component.literal(victimName + " was sliced by " + enemyName));
         }
     }
 }
