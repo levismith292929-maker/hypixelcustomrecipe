@@ -2,7 +2,6 @@ package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,17 +36,6 @@ public final class AutoPickupHandler {
             collectFreshDrops(level, player, entity.getBoundingBox().inflate(2.5D), 4);
         });
 
-        // Some loot tables emit drops later in the death processing tick.
-        // A second short pass catches those fresh entities without sweeping up
-        // old ground items or items deliberately thrown by a player.
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                if (!SkyblockPlayerState.get(player).autoPickupEnabled()) continue;
-                ServerLevel level = player.serverLevel();
-                AABB nearby = player.getBoundingBox().inflate(1.25D);
-                collectFreshDrops(level, player, nearby, 2);
-            }
-        });
     }
 
     private static void collectFreshDrops(ServerLevel level, ServerPlayer player,
@@ -60,9 +48,8 @@ public final class AutoPickupHandler {
         for (ItemEntity drop : drops) {
             if (!drop.isAlive() || drop.getOwner() != null) continue;
             var stack = drop.getItem();
-            if (player.getInventory().add(stack)) {
-                drop.discard();
-            } else if (stack.isEmpty()) {
+            player.getInventory().add(stack);
+            if (stack.isEmpty()) {
                 drop.discard();
             } else {
                 drop.setItem(stack);
