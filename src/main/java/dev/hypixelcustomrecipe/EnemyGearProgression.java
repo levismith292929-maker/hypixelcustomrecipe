@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -167,6 +168,26 @@ public final class EnemyGearProgression {
     }
 
     public static void initialize() {
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            PLAYER_PROGRESS.clear();
+            LAST_DODGE.clear();
+            LAST_DAMAGE_DODGE.clear();
+            PENDING_EQUIPMENT.clear();
+            NEXT_ABILITY.clear();
+            TARANTULA_HITS.clear();
+            SCYTHE_USES.clear();
+            REAPER_KILLS.clear();
+            LAST_HEALTHBAR_UPDATE.clear();
+            EXTENDED_MOB_MAX_HEALTH.clear();
+            BLOODLUST.clear();
+            ROARING_LAST_POSITIONS.clear();
+            ROARING_TRAILS.clear();
+            WORLD_AVERAGES.clear();
+            WORLD_CRITICAL_DAMAGE.clear();
+            lastPlayerScan = Long.MIN_VALUE;
+            AccessoryBag.clearWorldCache();
+            GemTankMenu.clearWorldCache();
+        });
         ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> {
             if (!(entity instanceof Mob mob) || !isEligibleMob(mob)) return;
             disableEquipmentDrops(mob);
