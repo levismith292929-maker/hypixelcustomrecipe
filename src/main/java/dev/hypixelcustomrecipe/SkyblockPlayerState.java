@@ -274,6 +274,27 @@ public final class SkyblockPlayerState {
         return (int) cost;
     }
 
+    /** Awards real Combat/Mining XP until the requested SkyBlock level is reached. */
+    public void awardCategoryExperienceUntilLevel(ServerPlayer player, int targetLevel) {
+        targetLevel = Math.max(0, targetLevel);
+        if (targetLevel <= skyblockLevel) {
+            skyblockLevel = targetLevel;
+            levelExperience = 0;
+            return;
+        }
+        int safety = 0;
+        while (skyblockLevel < targetLevel && safety++ < 200000) {
+            boolean combat = combatLevel <= miningLevel;
+            int required = combat ? combatExperienceRequired() : miningExperienceRequired();
+            int current = combat ? combatExperience : miningExperience;
+            int missing = Math.max(1, required - current);
+            int baseAmount = (int) Math.min(Integer.MAX_VALUE,
+                    Math.ceil(missing / categoryExperienceMultiplier()));
+            if (combat) addCombatExperience(player, Math.max(1, baseAmount));
+            else addMiningExperience(player, Math.max(1, baseAmount));
+        }
+    }
+
     public void addCombatExperience(ServerPlayer player, int baseAmount) {
         addCategoryExperience(player, baseAmount, true);
     }
