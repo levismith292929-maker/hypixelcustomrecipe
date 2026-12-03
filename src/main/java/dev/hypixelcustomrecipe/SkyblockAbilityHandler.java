@@ -923,7 +923,7 @@ public final class SkyblockAbilityHandler {
         player.sendSystemMessage(Component.literal("Your Stats").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
         player.sendSystemMessage(Component.literal("SkyBlock Level: " + state.level()
                 + " (" + state.levelExperience() + "/" + state.levelExperienceRequired() + " XP)"));
-        player.sendSystemMessage(Component.literal("Damage: " + String.format(java.util.Locale.ROOT, "%.0f", stats.calculateWeaponDamage(false) * state.activePet().damageMultiplier()
+        player.sendSystemMessage(Component.literal("Damage: " + String.format(java.util.Locale.ROOT, "%.0f", stats.calculateWeaponDamage(false) * state.damageMultiplier()
                 * AccessoryBag.damageBonusMultiplier(player))));
         player.sendSystemMessage(Component.literal("Strength: " + stats.strength()));
         player.sendSystemMessage(Component.literal("Armor Strength: " + stats.armorStrength()));
@@ -994,7 +994,7 @@ public final class SkyblockAbilityHandler {
         SkyblockStats stats = state.stats();
         double base = baseDamage + (stats.strength() + stats.armorStrength()) * 0.1D
                 + stats.intelligence() * 0.2D;
-        double damage = base * state.activePet().damageMultiplier()
+        double damage = base * state.damageMultiplier()
                 * AccessoryBag.damageBonusMultiplier(player);
         int chance = Math.max(0, Math.min(100, stats.critChance()));
         return damage * (1.0D + chance / 100.0D * (stats.criticalMultiplier() - 1.0D));
@@ -1005,7 +1005,7 @@ public final class SkyblockAbilityHandler {
         SkyblockStats stats = state.stats();
         double base = baseDamage + (stats.strength() + stats.armorStrength()) * 0.1
                 + stats.intelligence() * 0.2;
-        double damage = Math.round(base * state.activePet().damageMultiplier()
+        double damage = Math.round(base * state.damageMultiplier()
                 * AccessoryBag.damageBonusMultiplier(player));
 
         int chance = Math.min(100, stats.critChance());
