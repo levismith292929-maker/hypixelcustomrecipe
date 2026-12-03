@@ -105,6 +105,16 @@ public final class SkyblockAbilityHandler {
                         showLevels(context.getSource().getPlayerOrException());
                         return 1;
                     }))
+                    .then(Commands.literal("togglekeepinventory").executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+                        state.toggleKeepInventory();
+                        player.sendSystemMessage(Component.literal("Keep Inventory: "
+                                + (state.keepInventoryEnabled() ? "ON (-5% all stats)" : "OFF"))
+                                .withStyle(style -> style.withColor(0x55FFFF)));
+                        showStatViewerMenu(player);
+                        return 1;
+                    }))
                     .then(Commands.literal("toggleautopickup").executes(context -> {
                         ServerPlayer player = context.getSource().getPlayerOrException();
                         SkyblockPlayerState state = SkyblockPlayerState.get(player);
@@ -880,6 +890,11 @@ public final class SkyblockAbilityHandler {
                 .withStyle(style -> style.withColor(enabled ? 0x55FF55 : 0xFF5555)
                         .withUnderlined(true)
                         .withClickEvent(new ClickEvent.RunCommand("/statviewer togglelevelmessages"))));
+        boolean keepInventory = SkyblockPlayerState.get(player).keepInventoryEnabled();
+        player.sendSystemMessage(Component.literal("[Keep Inventory: " + (keepInventory ? "ON (-5% Stats)" : "OFF") + "]")
+                .withStyle(style -> style.withColor(keepInventory ? 0x55FF55 : 0xFF5555)
+                        .withUnderlined(true)
+                        .withClickEvent(new ClickEvent.RunCommand("/statviewer togglekeepinventory"))));
         boolean autoPickup = SkyblockPlayerState.get(player).autoPickupEnabled();
         player.sendSystemMessage(Component.literal("[Auto Pickup: " + (autoPickup ? "ON" : "OFF") + "]")
                 .withStyle(style -> style.withColor(autoPickup ? 0x55FF55 : 0xFF5555)
@@ -903,6 +918,7 @@ public final class SkyblockAbilityHandler {
         SkyblockStats stats = state.applyPetStatBonuses(AccessoryBag.applyAdminRing(player, state.applyCategoryBonuses(
                 SkyblockLevelBonuses.apply(VanillaWeaponStats.applyHeldWeapon(
                         ModArmorItems.getSkyblockStats(player), player.getMainHandItem()), state.level()))));
+        stats = state.applyKeepInventoryPenalty(stats);
         SkyblockManaState mana = state.mana();
         player.sendSystemMessage(Component.literal("Your Stats").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
         player.sendSystemMessage(Component.literal("SkyBlock Level: " + state.level()
