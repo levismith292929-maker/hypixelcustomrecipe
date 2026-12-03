@@ -228,8 +228,8 @@ public abstract class LivingEntityMixin {
             adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             if (source.getEntity() instanceof Mob mobAttacker
                     && EnemyGearProgression.isManagedMob(mobAttacker)) {
-                // Reduce all managed-enemy damage to players by a further 15%.
-                adjusted *= 0.85F;
+                // Reduce all managed-enemy damage to players by 40%.
+                adjusted *= 0.60F;
             }
             if (adjusted <= 0.0F || defender.isInvulnerableTo(level, source)) {
                 // This player hit is handled here; do not let the RETURN hook
