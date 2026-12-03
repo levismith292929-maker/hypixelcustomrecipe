@@ -145,7 +145,8 @@ public final class DatapackItems {
             "Cooldown: 30 seconds");
     public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR,
             "Open your SkyBlock Menu.",
-            "Manage stats, accessories, levels, and settings.");
+            "Manage stats, accessories, levels, and settings.",
+            "Keep Inventory: toggle per-player keep inventory with a 5% stat penalty.");
     public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,
             "Accessory", "Take 10% less damage from Undead mobs.");
     public static final Item DEVOUR_RING = register("devour_ring", "Devour Ring", Items.GOLDEN_APPLE,
