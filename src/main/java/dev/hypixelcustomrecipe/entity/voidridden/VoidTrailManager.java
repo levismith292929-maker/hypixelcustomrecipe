@@ -89,14 +89,7 @@ public final class VoidTrailManager {
             if (insideTrail) {
                 // The trail removes 5% of the player's current maximum health once per second.
                 float damage = (float) (player.getMaxHealth() * 0.05D);
-                // Attribute the custom trail hit to its owner so the death message
-                // can name the correct Roaring Enderman instead of saying "generic".
-                var owner = level.getEntity(trail.ownerId);
-                if (owner instanceof net.minecraft.server.level.ServerPlayer playerOwner) {
-                    player.hurtServer(level, level.damageSources().playerAttack(playerOwner), damage);
-                } else {
-                    player.hurtServer(level, level.damageSources().generic(), damage);
-                }
+                player.hurtServer(level, level.damageSources().generic(), damage);
             }
         }
     }
