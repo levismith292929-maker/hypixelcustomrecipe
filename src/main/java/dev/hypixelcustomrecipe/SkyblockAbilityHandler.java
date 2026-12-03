@@ -153,6 +153,10 @@ public final class SkyblockAbilityHandler {
                 useAstraea(serverPlayer);
             } else if (stack.is(DatapackItems.AOTD)) {
                 useAotd(serverPlayer);
+            } else if (stack.is(DatapackItems.NECRONS_SCYTHE)) {
+                // The initial click is handled by the normal item-use event;
+                // the client packet repeats the strike while right-click stays held.
+                useNecronsScythe(serverPlayer);
             } else if (stack.is(DatapackItems.SOUL_BLADE)) {
                 useSoulBlade(serverPlayer);
             } else if (stack.is(DatapackItems.ZOMBIE_SWORD)) {

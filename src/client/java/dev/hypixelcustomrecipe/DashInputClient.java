@@ -7,6 +7,7 @@ import org.lwjgl.glfw.GLFW;
 /** Sends an empty-hand dash request; the server chooses the strongest available dash. */
 public final class DashInputClient {
     private static boolean wasPressed;
+    private static boolean wasScytheHeld;
 
     private DashInputClient() {}
 
@@ -14,6 +15,7 @@ public final class DashInputClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (client.player == null || client.getWindow() == null) {
                 wasPressed = false;
+                wasScytheHeld = false;
                 return;
             }
 
@@ -27,9 +29,12 @@ public final class DashInputClient {
                 ClientPlayNetworking.send(new DashRequestPayload(true));
             }
             // Send every tick while held: up to 20 scythe strikes per second.
-            if (scytheHeld && ClientPlayNetworking.canSend(ScytheUsePayload.TYPE)) {
+            // The initial click is handled by UseItemCallback on the server.
+            // Begin packet repeats on the next tick to avoid a double first strike.
+            if (scytheHeld && wasScytheHeld && ClientPlayNetworking.canSend(ScytheUsePayload.TYPE)) {
                 ClientPlayNetworking.send(new ScytheUsePayload(true));
             }
+            wasScytheHeld = scytheHeld;
             wasPressed = rightPressed;
         });
     }
