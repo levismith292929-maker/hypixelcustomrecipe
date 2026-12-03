@@ -277,7 +277,7 @@ public final class LividEncounter {
     private static void announce(String message) {
         level.getServer().getPlayerList().broadcastSystemMessage(
                 Component.literal(message).withStyle(s -> s.withColor(0xFF55FF).withBold(true)), false);
-        level.playSound(null, center, SoundEvents.NOTE_BLOCK_PLING, SoundSource.HOSTILE, 2.0F, 0.8F);
+        level.playSound(null, center, SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.HOSTILE, 2.0F, 0.8F);
     }
 
     private static final class CatMover {
