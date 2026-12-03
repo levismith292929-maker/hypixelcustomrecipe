@@ -105,6 +105,16 @@ public final class SkyblockAbilityHandler {
                         showLevels(context.getSource().getPlayerOrException());
                         return 1;
                     }))
+                    .then(Commands.literal("toggleautopickup").executes(context -> {
+                        ServerPlayer player = context.getSource().getPlayerOrException();
+                        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+                        state.toggleAutoPickup();
+                        player.sendSystemMessage(Component.literal("Automatic loot pickup: "
+                                + (state.autoPickupEnabled() ? "ON" : "OFF"))
+                                .withStyle(style -> style.withColor(0x55FFFF)));
+                        showStatViewerMenu(player);
+                        return 1;
+                    }))
                     .then(Commands.literal("togglelevelmessages").executes(context -> {
                         ServerPlayer player = context.getSource().getPlayerOrException();
                         SkyblockPlayerState state = SkyblockPlayerState.get(player);
@@ -858,7 +868,7 @@ public final class SkyblockAbilityHandler {
 
 
     public static void showStatViewerMenu(ServerPlayer player) {
-        player.sendSystemMessage(Component.literal("Stat Viewer").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
+        player.sendSystemMessage(Component.literal("SkyBlock Menu").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
         player.sendSystemMessage(Component.literal("[Stats]").withStyle(style -> style.withColor(0x55FFFF).withUnderlined(true)
                 .withClickEvent(new ClickEvent.RunCommand("/statviewer stats"))));
         player.sendSystemMessage(Component.literal("[Accessory Bag]").withStyle(style -> style.withColor(0x55FFFF).withUnderlined(true)
@@ -870,6 +880,11 @@ public final class SkyblockAbilityHandler {
                 .withStyle(style -> style.withColor(enabled ? 0x55FF55 : 0xFF5555)
                         .withUnderlined(true)
                         .withClickEvent(new ClickEvent.RunCommand("/statviewer togglelevelmessages"))));
+        boolean autoPickup = SkyblockPlayerState.get(player).autoPickupEnabled();
+        player.sendSystemMessage(Component.literal("[Auto Pickup: " + (autoPickup ? "ON" : "OFF") + "]")
+                .withStyle(style -> style.withColor(autoPickup ? 0x55FF55 : 0xFF5555)
+                        .withUnderlined(true)
+                        .withClickEvent(new ClickEvent.RunCommand("/statviewer toggleautopickup"))));
     }
 
     public static void showLevels(ServerPlayer player) {
