@@ -14,7 +14,8 @@ public final class LevelCommand {
     public static void initialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
                 dispatcher.register(Commands.literal("level")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> source.getEntity() instanceof ServerPlayer player
+                                && source.getServer().getPlayerList().isOp(player.nameAndId()))
                         .then(Commands.argument("level", IntegerArgumentType.integer(0, 100000))
                                 .executes(context -> {
                                     ServerPlayer target = context.getSource().getPlayerOrException();
