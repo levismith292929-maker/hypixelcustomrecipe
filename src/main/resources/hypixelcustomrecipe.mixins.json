@@ -21,7 +21,8 @@
     "PistonMovingBlockEntityMixin",
     "ExplosionMixin",
     "EndCrystalExplosionMixin",
-    "GemstoneOreExposureMixin"
+    "GemstoneOreExposureMixin",
+    "EntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1
