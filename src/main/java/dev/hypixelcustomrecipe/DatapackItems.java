@@ -143,8 +143,9 @@ public final class DatapackItems {
             "within 32 blocks in your current dimension.",
             "Mana Cost: 100",
             "Cooldown: 30 seconds");
-    public static final Item STAT_VIEWER = register("stat_viewer", "View Stats", Items.NETHER_STAR,
-            "Click in your inventory to view your stats, including your held weapon.");
+    public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR,
+            "Open your SkyBlock Menu.",
+            "Manage stats, accessories, levels, and settings.");
     public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,
             "Accessory", "Take 10% less damage from Undead mobs.");
     public static final Item DEVOUR_RING = register("devour_ring", "Devour Ring", Items.GOLDEN_APPLE,
