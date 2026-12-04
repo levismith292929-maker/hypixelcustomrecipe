@@ -1,7 +1,7 @@
 package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
-import net.fabricmc.fabric.api.entity.event.v1.EntityPickupItemEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,22 +20,23 @@ public final class AutoPickupHandler {
     private AutoPickupHandler() {}
 
     public static void initialize() {
-        EntityPickupItemEvents.ALLOW.register((player, item) -> {
-            if (player instanceof ServerPlayer serverPlayer && PersonalDeletorHandler.shouldDelete(serverPlayer, item.getItem())) {
-                item.discard();
-                return false;
-            }
-            if (player instanceof ServerPlayer serverPlayer && SackHandler.storeIfSupported(serverPlayer, item.getItem())) {
-                item.discard();
-                return false;
-            }
-            return true;
-        });
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (world instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer
                     && SkyblockPlayerState.get(serverPlayer).autoPickupEnabled()) {
                 collectFreshDrops(level, serverPlayer,
                         new AABB(pos).inflate(1.75D), 4);
+            }
+        });
+
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                var nearby = player.serverLevel().getEntitiesOfClass(ItemEntity.class,
+                        player.getBoundingBox().inflate(1.25D),
+                        item -> item.isAlive() && !item.getItem().isEmpty());
+                for (ItemEntity item : nearby) {
+                    if (PersonalDeletorHandler.shouldDelete(player, item.getItem())
+                            || SackHandler.storeIfSupported(player, item.getItem())) item.discard();
+                }
             }
         });
 
