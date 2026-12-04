@@ -81,9 +81,24 @@ public final class PersonalDeletorHandler {
     }
 
     public static boolean shouldDelete(ServerPlayer player, ItemStack stack) {
-        if(stack.isEmpty() || !hasDeletor(player)) return false;
-        return FILTERS.getOrDefault(player.getUUID(),List.of())
+        if (stack.isEmpty() || !hasDeletor(player)) return false;
+        return FILTERS.getOrDefault(player.getUUID(), List.of())
                 .contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    /**
+     * Mirrors /clear for the configured item types: remove matching stacks
+     * from the player's inventory, rather than killing dropped item entities.
+     */
+    public static void clearMatchingInventory(ServerPlayer player) {
+        if (!hasDeletor(player)) return;
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (shouldDelete(player, stack)) {
+                inventory.setItem(slot, ItemStack.EMPTY);
+            }
+        }
     }
 
     public static void save(ServerPlayer player, ValueOutput output) {
