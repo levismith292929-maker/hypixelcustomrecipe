@@ -30,12 +30,17 @@ public final class AutoPickupHandler {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                // Personal Deletor behaves like /clear: items are removed from inventory
+                // after pickup, and existing matching stacks are cleared too.
+                PersonalDeletorHandler.clearMatchingInventory(player);
+
                 var nearby = ((ServerLevel) player.level()).getEntitiesOfClass(ItemEntity.class,
                         player.getBoundingBox().inflate(1.25D),
                         item -> item.isAlive() && !item.getItem().isEmpty());
                 for (ItemEntity item : nearby) {
-                    if (PersonalDeletorHandler.shouldDelete(player, item.getItem())
-                            || SackHandler.storeIfSupported(player, item.getItem())) item.discard();
+                    // Sacks may collect dropped items directly; the Deletor does not kill
+                    // item entities before they enter the player's inventory.
+                    if (SackHandler.storeIfSupported(player, item.getItem())) item.discard();
                 }
             }
         });
@@ -61,7 +66,7 @@ public final class AutoPickupHandler {
         for (ItemEntity drop : drops) {
             if (!drop.isAlive() || drop.getOwner() != null) continue;
             var stack = drop.getItem();
-            if (PersonalDeletorHandler.shouldDelete(player, stack) || SackHandler.storeIfSupported(player, stack)) { drop.discard(); continue; }
+            if (SackHandler.storeIfSupported(player, stack)) { drop.discard(); continue; }
             player.getInventory().add(stack);
             if (stack.isEmpty()) {
                 drop.discard();
@@ -69,5 +74,6 @@ public final class AutoPickupHandler {
                 drop.setItem(stack);
             }
         }
+        PersonalDeletorHandler.clearMatchingInventory(player);
     }
 }
