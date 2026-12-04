@@ -129,11 +129,78 @@ public final class SackHandler {
         if(stack.is(ModItems.FARMING_SACK)) return Type.FARMING;
         return null;
     }
+    private static final java.util.Set<String> FARMING_ITEMS = java.util.Set.of(
+            "wheat", "wheat_seeds", "carrot", "potato", "poisonous_potato",
+            "beetroot", "beetroot_seeds", "melon", "melon_slice", "pumpkin",
+            "sugar_cane", "cactus", "nether_wart", "cocoa_beans",
+            "sweet_berries", "glow_berries", "apple", "hay_block",
+            "brown_mushroom", "red_mushroom", "mushroom_stew",
+            "dandelion", "poppy", "blue_orchid", "allium", "azure_bluet",
+            "red_tulip", "orange_tulip", "white_tulip", "pink_tulip",
+            "oxeye_daisy", "cornflower", "lily_of_the_valley",
+            "sunflower", "lilac", "rose_bush", "peony",
+            "fern", "large_fern", "short_grass", "tall_grass",
+            "vine", "lily_pad", "sea_pickle", " kelp", "dried_kelp"
+    );
+    private static final java.util.Set<String> COMBAT_ITEMS = java.util.Set.of(
+            "rotten_flesh", "bone", "string", "gunpowder", "spider_eye",
+            "fermented_spider_eye", "ender_pearl", "blaze_rod", "ghast_tear",
+            "slime_ball", "magma_cream", "leather", "feather", "arrow",
+            "spectral_arrow", "prismarine_shard", "prismarine_crystals",
+            "phantom_membrane", "shulker_shell", "rabbit_hide", "rabbit_foot",
+            "rabbit", "cooked_rabbit", "porkchop", "cooked_porkchop",
+            "beef", "cooked_beef", "chicken", "cooked_chicken",
+            "mutton", "cooked_mutton", "cod", "cooked_cod",
+            "salmon", "cooked_salmon", "tropical_fish", "pufferfish",
+            "nautilus_shell", "trident", "wither_skeleton_skull",
+            "skeleton_skull", "creeper_head", "zombie_head", "dragon_head",
+            "music_disc_13", "music_disc_cat", "music_disc_blocks",
+            "music_disc_chirp", "music_disc_far", "music_disc_mall",
+            "music_disc_mellohi", "music_disc_stal", "music_disc_strad",
+            "music_disc_ward", "music_disc_11", "music_disc_wait",
+            "music_disc_otherside", "music_disc_5", "music_disc_pigstep",
+            "music_disc_relic", "echo_shard", "ominous_trial_key",
+            "trial_key", "breeze_rod", "wind_charge"
+    );
+    private static final java.util.Set<String> MINING_ITEMS = java.util.Set.of(
+            "stone", "cobblestone", "cobbled_deepslate", "deepslate",
+            "andesite", "diorite", "granite", "tuff", "calcite",
+            "dripstone_block", "blackstone", "basalt", "smooth_basalt",
+            "gravel", "flint", "sand", "red_sand", "clay",
+            "coal", "charcoal", "raw_iron", "raw_copper", "raw_gold",
+            "iron_ingot", "copper_ingot", "gold_ingot", "iron_nugget",
+            "gold_nugget", "copper_nugget", "iron_block", "copper_block",
+            "gold_block", "diamond", "emerald", "lapis_lazuli",
+            "redstone", "quartz", "amethyst_shard", "prismarine",
+            "prismarine_bricks", "dark_prismarine", "obsidian",
+            "crying_obsidian", "ancient_debris", "netherite_scrap",
+            "netherite_ingot", "netherite_block", "diamond_block",
+            "emerald_block", "lapis_block", "redstone_block",
+            "coal_block", "quartz_block", "amethyst_block",
+            "copper_ore", "deepslate_copper_ore", "iron_ore",
+            "deepslate_iron_ore", "gold_ore", "deepslate_gold_ore",
+            "redstone_ore", "deepslate_redstone_ore", "lapis_ore",
+            "deepslate_lapis_ore", "diamond_ore", "deepslate_diamond_ore",
+            "emerald_ore", "deepslate_emerald_ore", "coal_ore",
+            "deepslate_coal_ore", "nether_quartz_ore", "nether_gold_ore",
+            "ruby", "rough_ruby", "flawed_ruby", "fine_ruby", "flawless_ruby", "perfect_ruby",
+            "amethyst", "rough_amethyst", "flawed_amethyst", "fine_amethyst", "flawless_amethyst", "perfect_amethyst",
+            "amber", "rough_amber", "flawed_amber", "fine_amber", "flawless_amber", "perfect_amber",
+            "topaz", "rough_topaz", "flawed_topaz", "fine_topaz", "flawless_topaz", "perfect_topaz",
+            "sapphire", "rough_sapphire", "flawed_sapphire", "fine_sapphire", "flawless_sapphire", "perfect_sapphire",
+            "jade", "rough_jade", "flawed_jade", "fine_jade", "flawless_jade", "perfect_jade",
+            "opal", "rough_opal", "flawed_opal", "fine_opal", "flawless_opal", "perfect_opal",
+            "jasper", "rough_jasper", "flawed_jasper", "fine_jasper", "flawless_jasper", "perfect_jasper",
+            "rainbow_gem", "mining_essence"
+    );
+
     private static Type category(ItemStack stack) {
-        String id=BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if(id.matches(".*(wheat|seed|carrot|potato|beetroot|melon|pumpkin|sugar_cane|cactus|nether_wart|cocoa|sweet_berries|apple|hay_block|mushroom|flower).*")) return Type.FARMING;
-        if(id.matches(".*(rotten_flesh|bone|string|gunpowder|spider_eye|ender_pearl|blaze_rod|ghast_tear|slime_ball|magma_cream|leather|feather|arrow|prismarine_shard).*")) return Type.COMBAT;
-        if(id.matches(".*(stone|cobblestone|deepslate|ore|raw_|ingot|nugget|diamond|emerald|lapis|redstone|coal|quartz|amethyst|copper|gold|iron|flint|gravel|sand|clay|gemstone).*")) return Type.MINING;
+        if (stack.isEmpty()) return null;
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (FARMING_ITEMS.contains(id)) return Type.FARMING;
+        if (COMBAT_ITEMS.contains(id)) return Type.COMBAT;
+        if (MINING_ITEMS.contains(id)) return Type.MINING;
         return null;
     }
+}
 }
