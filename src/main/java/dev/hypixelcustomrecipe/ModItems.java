@@ -17,6 +17,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -118,9 +120,9 @@ public final class ModItems {
             "Mana Cost: 15",
             "Cooldown: 2 ticks");
 
-    public static final Item MINING_SACK = registerTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Only accepts existing mining materials, ores, minerals, and gemstones.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in storage.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw one stack; shift-click to withdraw all.", "Right-click to open its 54-slot storage.");
-    public static final Item COMBAT_SACK = registerTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Only accepts existing mob drops and combat loot.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in storage.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw one stack; shift-click to withdraw all.", "Right-click to open its 54-slot storage.");
-    public static final Item FARMING_SACK = registerTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Only accepts existing crops, seeds, and farming materials.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in storage.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw one stack; shift-click to withdraw all.", "Right-click to open its 54-slot storage.");
+    public static final Item MINING_SACK = registerNonPlaceableTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Only accepts existing mining materials, ores, minerals, and gemstones.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in storage.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw one stack; shift-click to withdraw all.", "Right-click to open its 54-slot storage.");
+    public static final Item COMBAT_SACK = registerNonPlaceableTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Only accepts existing mob drops and combat loot.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in storage.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw one stack; shift-click to withdraw all.", "Right-click to open its 54-slot storage.");
+    public static final Item FARMING_SACK = registerNonPlaceableTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Only accepts existing crops, seeds, and farming materials.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in storage.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw one stack; shift-click to withdraw all.", "Right-click to open its 54-slot storage.");
 
     private ModItems() {
     }
@@ -139,6 +141,11 @@ public final class ModItems {
                         .withBold(true).withItalic(false)))
                 .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
         Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
+            @Override
+            public InteractionResult useOn(BlockPlaceContext context) {
+                return nonPlaceable ? InteractionResult.FAIL : super.useOn(context);
+            }
+
             @Override
             public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context,
                                                     HolderLookup.Provider lookup) {
@@ -179,6 +186,15 @@ public final class ModItems {
         return registerTexturedHeadFromValue(path, displayName, textureValue, maxStackSize);
     }
 
+    private static Item registerNonPlaceableTexturedHead(String path, String displayName, String textureHash,
+                                                          int maxStackSize, String... loreLines) {
+        String textureJson = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/"
+                + textureHash + "\"}}}";
+        String textureValue = Base64.getEncoder().encodeToString(textureJson.getBytes(StandardCharsets.UTF_8));
+        return registerTexturedHeadFromValue(path, displayName, textureValue, maxStackSize,
+                String.join("\n", loreLines), true);
+    }
+
     private static Item registerTexturedHead(String path, String displayName, String textureHash,
                                              int maxStackSize, String... loreLines) {
         String textureJson = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/"
@@ -217,6 +233,11 @@ public final class ModItems {
     }
 
     private static Item registerTexturedHeadFromValue(String path, String displayName, String textureValue, int maxStackSize, String description) {
+        return registerTexturedHeadFromValue(path, displayName, textureValue, maxStackSize, description, false);
+    }
+
+    private static Item registerTexturedHeadFromValue(String path, String displayName, String textureValue,
+                                                       int maxStackSize, String description, boolean nonPlaceable) {
         ResourceKey<Item> key = ResourceKey.create(
                 Registries.ITEM,
                 Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, path)
