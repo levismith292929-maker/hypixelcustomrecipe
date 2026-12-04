@@ -66,6 +66,12 @@ public final class RecipeUnlocker {
                 ).orElseThrow().value()
         );
 
+        RecipeSynchronization.synchronizeRecipeSerializer(
+                BuiltInRegistries.RECIPE_SERIALIZER.get(
+                        Identifier.fromNamespaceAndPath("minecraft", "crafting_shapeless")
+                ).orElseThrow().value()
+        );
+
         // Give every mod recipe to players when they join, making it available in the
         // recipe book immediately. Include the custom vanilla-namespace recipes without
         // unlocking the entire vanilla recipe book.
