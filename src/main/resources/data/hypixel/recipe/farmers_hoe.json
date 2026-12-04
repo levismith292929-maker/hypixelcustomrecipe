@@ -3,9 +3,9 @@
   "show_notification": true,
   "category": "equipment",
   "pattern": [
-    "g d",
-    "d h",
-    "d g"
+    "g d g",
+    "d h d",
+    "g d g"
   ],
   "key": {
     "g": [
