@@ -13,7 +13,9 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -36,8 +38,7 @@ public final class SackHandler {
         if(type==null || !hasSack(player,type)) return false;
         NonNullList<ItemStack> items=contents(player,type);
         for(ItemStack stored:items) {
-            if(!stored.isEmpty() && ItemStack.isSameItemSameComponents(stored,stack)
-                    && stored.getCount()+stack.getCount()<=stored.getMaxStackSize()) {
+            if(!stored.isEmpty() && ItemStack.isSameItemSameComponents(stored,stack)) {
                 stored.grow(stack.getCount());
                 return true;
             }
@@ -65,14 +66,34 @@ public final class SackHandler {
             }
         }
         boolean[] loading={true};
+        boolean[] compacting={false};
         SimpleContainer container=new SimpleContainer(SIZE) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) {
                 return category(stack) == type;
             }
 
+            // Sack entries are virtual stacks: automatic pickup can accumulate
+            // more than a normal inventory stack in one visible slot.
+            @Override public int getMaxStackSize() {
+                return Integer.MAX_VALUE;
+            }
+
             @Override public void setChanged() {
                 super.setChanged();
-                if(!loading[0]) {
+                if(!loading[0] && !compacting[0]) {
+                    compacting[0]=true;
+                    for(int i=0;i<SIZE;i++) {
+                        ItemStack first=getItem(i);
+                        if(first.isEmpty()) continue;
+                        for(int j=i+1;j<SIZE;j++) {
+                            ItemStack other=getItem(j);
+                            if(!other.isEmpty() && ItemStack.isSameItemSameComponents(first,other)) {
+                                first.grow(other.getCount());
+                                super.setItem(j,ItemStack.EMPTY);
+                            }
+                        }
+                    }
+                    compacting[0]=false;
                     NonNullList<ItemStack> next=NonNullList.withSize(SIZE,ItemStack.EMPTY);
                     for(int i=0;i<SIZE;i++) next.set(i,getItem(i).copy());
                     contents(player,type,next);
@@ -83,7 +104,29 @@ public final class SackHandler {
         loading[0]=false;
         String title=switch(type){case MINING->"Mining Sack";case COMBAT->"Combat Sack";case FARMING->"Farming Sack";};
         player.openMenu(new SimpleMenuProvider((id,inventory,owner)->
-                new ChestMenu(MenuType.GENERIC_9x6,id,inventory,container,6),Component.literal(title)));
+                new ChestMenu(MenuType.GENERIC_9x6,id,inventory,container,6) {
+                    @Override public void clicked(int slotId,int button,ClickType clickType,Player clicker) {
+                        if(slotId>=0 && slotId<SIZE && clicker instanceof ServerPlayer serverPlayer
+                                && getCarried().isEmpty()) {
+                            ItemStack stored=container.getItem(slotId);
+                            if(!stored.isEmpty()) {
+                                int amount;
+                                if(clickType==ClickType.QUICK_MOVE) amount=stored.getCount();
+                                else if(clickType==ClickType.PICKUP && button==0)
+                                    amount=Math.min(stored.getCount(),stored.getMaxStackSize());
+                                else if(clickType==ClickType.PICKUP && button==1) amount=1;
+                                else { super.clicked(slotId,button,clickType,clicker); return; }
+                                ItemStack withdrawn=stored.copyWithCount(amount);
+                                serverPlayer.getInventory().add(withdrawn);
+                                if(!withdrawn.isEmpty()) serverPlayer.drop(withdrawn,false);
+                                stored.shrink(amount);
+                                container.setItem(slotId,stored.isEmpty()?ItemStack.EMPTY:stored);
+                                return;
+                            }
+                        }
+                        super.clicked(slotId,button,clickType,clicker);
+                    }
+                },Component.literal(title)));
     }
 
     public static void save(ServerPlayer player, ValueOutput output) {
@@ -206,12 +249,15 @@ public final class SackHandler {
             "jade", "rough_jade", "flawed_jade", "fine_jade", "flawless_jade", "perfect_jade",
             "opal", "rough_opal", "flawed_opal", "fine_opal", "flawless_opal", "perfect_opal",
             "jasper", "rough_jasper", "flawed_jasper", "fine_jasper", "flawless_jasper", "perfect_jasper",
-            "rainbow_gem", "mining_essence"
+            "rainbow_gem", "mining_essence", "iron_alloy", "drill_bit",
+            "enchanted_diamond", "enchanted_diamond_block"
     );
 
     private static Type category(ItemStack stack) {
         if (stack.isEmpty()) return null;
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (id.endsWith("_gemstone")) return Type.MINING;
+        if (id.equals("farming_essence")) return Type.FARMING;
         if (FARMING_ITEMS.contains(id)) return Type.FARMING;
         if (COMBAT_ITEMS.contains(id)) return Type.COMBAT;
         if (MINING_ITEMS.contains(id)) return Type.MINING;
