@@ -105,6 +105,8 @@ public final class SkyblockPlayerState {
     private int combatExperience;
     private int miningLevel;
     private int miningExperience;
+    private int farmingLevel;
+    private int farmingExperience;
     private boolean levelMessagesEnabled = true;
     private boolean autoPickupEnabled = true;
     private boolean keepInventoryEnabled = false;
@@ -233,6 +235,8 @@ public final class SkyblockPlayerState {
         combatExperience = 0;
         miningLevel = 0;
         miningExperience = 0;
+        farmingLevel = 0;
+        farmingExperience = 0;
         maxorLaserStacks = 0;
         AccessoryBag.clear(player);
         GemTankMenu.clear(player);
@@ -254,6 +258,9 @@ public final class SkyblockPlayerState {
     public int miningLevel() { return miningLevel; }
     public int miningExperience() { return miningExperience; }
     public int miningExperienceRequired() { return categoryExperienceRequired(250, miningLevel); }
+    public int farmingLevel() { return farmingLevel; }
+    public int farmingExperience() { return farmingExperience; }
+    public int farmingExperienceRequired() { return categoryExperienceRequired(250, farmingLevel); }
     public double categoryExperienceMultiplier() { return 1.0D + 0.10D * skyblockLevel; }
     public boolean levelMessagesEnabled() { return levelMessagesEnabled; }
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
@@ -301,6 +308,34 @@ public final class SkyblockPlayerState {
 
     public void addMiningExperience(ServerPlayer player, int baseAmount) {
         addCategoryExperience(player, baseAmount, false);
+    }
+    public void addFarmingExperience(ServerPlayer player, int baseAmount) {
+        if (baseAmount <= 0) return;
+        int gained = Math.max(1, (int) Math.floor(baseAmount * categoryExperienceMultiplier()));
+        hypixelcustomrecipe$playExperienceSound(player);
+        farmingExperience = Math.addExact(farmingExperience, gained);
+        while (farmingExperience >= farmingExperienceRequired()) {
+            farmingExperience -= farmingExperienceRequired();
+            farmingLevel++;
+            categoryLevelUp(player, "Farming", farmingLevel);
+        }
+        recentExperienceActionBar = "+" + gained + " Farming XP";
+        recentExperienceActionBarTicks = 40;
+        if (player.getRandom().nextFloat() < 0.01F) {
+            ItemStack essence = new ItemStack(DatapackItems.FARMING_ESSENCE);
+            if (!player.getInventory().add(essence)) player.drop(essence, false);
+        }
+    }
+    public int farmingFortune(ServerPlayer player) {
+        int fortune = farmingLevel;
+        String held = BuiltInRegistries.ITEM.getKey(player.getMainHandItem().getItem()).getPath();
+        fortune += switch (held) {
+            case "wooden_hoe" -> 1; case "stone_hoe" -> 2; case "copper_hoe" -> 4;
+            case "iron_hoe" -> 6; case "golden_hoe" -> 10; case "diamond_hoe" -> 15;
+            case "netherite_hoe" -> 20; case "gardeners_hoe" -> 50;
+            case "farmers_hoe" -> 100; case "ranchers_hoe" -> 200; default -> 0;
+        };
+        return fortune;
     }
 
     private void addCategoryExperience(ServerPlayer player, int baseAmount, boolean combat) {
@@ -423,6 +458,8 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_combat_xp", combatExperience);
         output.putInt("hypixel_mining_level", miningLevel);
         output.putInt("hypixel_mining_xp", miningExperience);
+        output.putInt("hypixel_farming_level", farmingLevel);
+        output.putInt("hypixel_farming_xp", farmingExperience);
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
@@ -460,6 +497,9 @@ public final class SkyblockPlayerState {
         miningLevel = Math.max(0, input.getIntOr("hypixel_mining_level", 0));
         miningExperience = Math.max(0, input.getIntOr("hypixel_mining_xp", 0));
         miningExperience = Math.min(miningExperience, miningExperienceRequired() - 1);
+        farmingLevel = Math.max(0, input.getIntOr("hypixel_farming_level", 0));
+        farmingExperience = Math.max(0, input.getIntOr("hypixel_farming_xp", 0));
+        farmingExperience = Math.min(farmingExperience, farmingExperienceRequired() - 1);
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
@@ -703,7 +743,7 @@ public final class SkyblockPlayerState {
     }
 
     public SkyblockStats applyCategoryBonuses(SkyblockStats base) {
-        int totalCategoryLevels = combatLevel + miningLevel;
+        int totalCategoryLevels = combatLevel + miningLevel + farmingLevel;
         return base.add(totalCategoryLevels * 50, totalCategoryLevels, 0, 0, 0, 0, 0, 0, 0);
     }
 
