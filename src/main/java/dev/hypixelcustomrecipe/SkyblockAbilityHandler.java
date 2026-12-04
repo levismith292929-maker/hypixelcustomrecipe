@@ -190,8 +190,10 @@ public final class SkyblockAbilityHandler {
                 useOrnateZombieSword(serverPlayer);
             } else if (stack.is(DatapackItems.EMBELLISHED_ZOMBIE_SWORD)) {
                 useEmbellishedZombieSword(serverPlayer);
-            } else if (stack.is(DatapackItems.ORE_TRACKER)) {
-                useOreTracker(serverPlayer);
+            } else if (stack.is(DatapackItems.ORE_TRACKER) || stack.is(DatapackItems.ORE_TRACKER_2)
+                    || stack.is(DatapackItems.ORE_TRACKER_3) || stack.is(DatapackItems.ORE_TRACKER_4)
+                    || stack.is(DatapackItems.ORE_TRACKER_5)) {
+                useOreTracker(serverPlayer, stack);
             } else if (stack.is(DatapackItems.STAT_VIEWER)) {
                 showStatViewerMenu(serverPlayer);
             } else if (stack.is(DatapackItems.PET_ENDERMAN)) {
@@ -944,10 +946,14 @@ public final class SkyblockAbilityHandler {
                         .withClickEvent(new ClickEvent.RunCommand("/accessorybag"))));
     }
 
-    /** Searches the current dimension for the nearest diamond ore or ancient debris. */
-    private static void useOreTracker(ServerPlayer player) {
-        if (!beginAbility(player, "ore_tracker", 100, 600)) return;
-        OreTrackerSearch.start(player);
+    /** Starts the ore scan using the tier of tracker held by the player. */
+    private static void useOreTracker(ServerPlayer player, ItemStack stack) {
+        int tier = stack.is(DatapackItems.ORE_TRACKER_5) ? 5
+                : stack.is(DatapackItems.ORE_TRACKER_4) ? 4
+                : stack.is(DatapackItems.ORE_TRACKER_3) ? 3
+                : stack.is(DatapackItems.ORE_TRACKER_2) ? 2 : 1;
+        if (!beginAbility(player, "ore_tracker_" + tier, 100, 600)) return;
+        OreTrackerSearch.start(player, tier);
     }
 
     private static void activatePet(ServerPlayer player, SkyblockPlayerState.Pet pet) {
