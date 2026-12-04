@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "rrr",
+    "rdr",
+    "rrr"
+  ],
+  "key": {
+    "r": [
+      "minecraft:raw_iron_block"
+    ],
+    "d": [
+      "hypixel:personal_deletor_1"
+    ]
+  },
+  "result": {
+    "id": "hypixel:personal_deletor_2",
+    "count": 1
+  }
+}

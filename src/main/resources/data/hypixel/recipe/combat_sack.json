@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "equipment",
+  "ingredients": [
+    [
+      "minecraft:bundle"
+    ],
+    [
+      "hypixel:combat_essence"
+    ]
+  ],
+  "result": {
+    "id": "hypixel:combat_sack",
+    "count": 1
+  }
+}

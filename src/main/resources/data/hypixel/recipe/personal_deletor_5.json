@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "ddd",
+    "dxd",
+    "ddd"
+  ],
+  "key": {
+    "d": [
+      "minecraft:diamond"
+    ],
+    "x": [
+      "hypixel:personal_deletor_4"
+    ]
+  },
+  "result": {
+    "id": "hypixel:personal_deletor_5",
+    "count": 1
+  }
+}

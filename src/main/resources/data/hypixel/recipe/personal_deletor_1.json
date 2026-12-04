@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "iii",
+    "ici",
+    "iii"
+  ],
+  "key": {
+    "i": [
+      "minecraft:iron_ingot"
+    ],
+    "c": [
+      "minecraft:chest"
+    ]
+  },
+  "result": {
+    "id": "hypixel:personal_deletor_1",
+    "count": 1
+  }
+}

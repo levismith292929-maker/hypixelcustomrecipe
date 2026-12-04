@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "ggg",
+    "gdg",
+    "ggg"
+  ],
+  "key": {
+    "g": [
+      "minecraft:gold_ingot"
+    ],
+    "d": [
+      "hypixel:personal_deletor_2"
+    ]
+  },
+  "result": {
+    "id": "hypixel:personal_deletor_3",
+    "count": 1
+  }
+}
