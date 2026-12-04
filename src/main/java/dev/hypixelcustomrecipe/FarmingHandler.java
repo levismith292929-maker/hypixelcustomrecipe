@@ -55,10 +55,11 @@ public final class FarmingHandler {
 
     private static boolean fullyGrown(BlockState state) {
         if (state.getBlock() instanceof CropBlock crop) return crop.isMaxAge(state);
-        var age = state.getValues().entrySet().stream()
-                .filter(e -> e.getKey().getName().equals("age")).findFirst();
-        if (age.isPresent() && age.get().getKey() instanceof net.minecraft.world.level.block.state.properties.IntegerProperty p) {
-            return state.getValue(p).equals(p.getPossibleValues().stream().max(Integer::compareTo).orElse(0));
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3)) {
+            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3) == 3;
+        }
+        if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_2)) {
+            return state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_2) == 2;
         }
         return true;
     }
