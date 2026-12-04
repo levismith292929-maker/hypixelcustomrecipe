@@ -1,7 +1,6 @@
 package dev.hypixelcustomrecipe;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -9,27 +8,30 @@ import net.minecraft.world.level.block.Blocks;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Incremental nearest-ore scan, ordered from the player outward. */
+/** Incremental ore scan that reports every matching ore block in range. */
 public final class OreTrackerSearch {
     private static final int MAX_RADIUS = 60;
     private static final int POSITIONS_PER_TICK = 4000;
+    private static final int MESSAGE_CHUNK_LENGTH = 1400;
     private static final List<Offset> OFFSETS = createOffsets();
     private static final Map<UUID, Search> ACTIVE = new ConcurrentHashMap<>();
 
     private OreTrackerSearch() {}
 
     public static void start(ServerPlayer player, int tier) {
-        int radius = tier * 10 + 10;
+        int safeTier = Math.max(1, Math.min(5, tier));
+        int radius = safeTier * 10 + 10;
         ACTIVE.put(player.getUUID(), new Search((ServerLevel) player.level(),
-                player.blockPosition().immutable(), tier, radius));
+                player.blockPosition().immutable(), safeTier, radius));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Ore Tracker " + roman(tier) + ": searching for " + oreNames(tier)
-                        + " within " + radius + " blocks..."));
+                "Ore Tracker " + roman(safeTier) + ": scanning for every "
+                        + oreNames(safeTier) + " ore block within " + radius + " blocks..."));
     }
 
     public static void tick(ServerPlayer player) {
@@ -48,22 +50,46 @@ public final class OreTrackerSearch {
             if (search.level.hasChunkAt(pos)) {
                 Block block = search.level.getBlockState(pos).getBlock();
                 if (isTrackedOre(block, search.tier)) {
-                    ACTIVE.remove(player.getUUID());
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                            "Nearest " + oreName(block) + " vein found at: X: " + pos.getX()
-                                    + "  Y: " + pos.getY() + "  Z: " + pos.getZ()));
-                    search.level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
-                            pos.getX() + 0.5, pos.getY() + 0.8, pos.getZ() + 0.5,
-                            8, 0.25, 0.25, 0.25, 0.02);
-                    return;
+                    String name = oreName(block);
+                    search.locations.computeIfAbsent(name, ignored -> new ArrayList<>())
+                            .add(pos.getX() + " " + pos.getY() + " " + pos.getZ());
                 }
             }
             if (++processed >= POSITIONS_PER_TICK) return;
         }
 
         ACTIVE.remove(player.getUUID());
+        reportResults(player, search);
+    }
+
+    private static void reportResults(ServerPlayer player, Search search) {
+        int total = search.locations.values().stream().mapToInt(List::size).sum();
+        if (total == 0) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "No tracked ore blocks found within " + search.radius + " blocks in this dimension."));
+            return;
+        }
+
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "No tracked ore vein found within " + search.radius + " blocks in this dimension."));
+                "Ore Tracker " + roman(search.tier) + " found " + total
+                        + " ore block(s) within " + search.radius + " blocks:"));
+
+        for (Map.Entry<String, List<String>> entry : search.locations.entrySet()) {
+            String prefix = entry.getKey() + " (" + entry.getValue().size() + "): ";
+            StringBuilder line = new StringBuilder(prefix);
+            for (String location : entry.getValue()) {
+                String addition = (line.length() == prefix.length() ? "" : ", ") + location;
+                if (line.length() + addition.length() > MESSAGE_CHUNK_LENGTH) {
+                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line.toString()));
+                    line = new StringBuilder(entry.getKey() + " (continued): " + location);
+                } else {
+                    line.append(addition);
+                }
+            }
+            if (line.length() > 0) {
+                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line.toString()));
+            }
+        }
     }
 
     public static void clear() { ACTIVE.clear(); }
@@ -124,6 +150,7 @@ public final class OreTrackerSearch {
         private final BlockPos origin;
         private final int tier;
         private final int radius;
+        private final Map<String, List<String>> locations = new LinkedHashMap<>();
         private int cursor;
         private Search(ServerLevel level, BlockPos origin, int tier, int radius) {
             this.level = level; this.origin = origin; this.tier = tier; this.radius = radius;
