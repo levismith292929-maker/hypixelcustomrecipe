@@ -7,11 +7,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -32,9 +32,6 @@ public final class PersonalDeletorHandler {
         SimpleContainer container = new SimpleContainer(18) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) {
                 return slot < limit && !stack.isEmpty() && !isDeletor(stack);
-            }
-            @Override public boolean canTakeItem(int slot, Player player) {
-                return slot < limit;
             }
             @Override public void setChanged() {
                 super.setChanged();
@@ -57,12 +54,26 @@ public final class PersonalDeletorHandler {
         // The chest menu is always 9x2, so visibly seal unused filter positions.
         // canPlaceItem and canTakeItem prevent inserting, taking, or shift-clicking panes.
         for (int slot = limit; slot < 18; slot++) {
-            container.setItem(slot, new ItemStack(Items.BLACK_STAINED_GLASS_PANE));
+            container.setItem(slot, new ItemStack(Blocks.BLACK_STAINED_GLASS_PANE));
         }
         loading[0]=false;
-        player.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
-                new ChestMenu(MenuType.GENERIC_9x2,id,inventory,container,2),
-                Component.literal("Personal Deletor Filters")));
+        player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> {
+            ChestMenu menu = new ChestMenu(MenuType.GENERIC_9x2, id, inventory, container, 2);
+            // Seal the unused positions at the Slot layer so they cannot be picked up,
+            // shift-clicked into, swapped, or dragged out of the menu.
+            for (int slot = limit; slot < 18; slot++) {
+                menu.slots.set(slot, new Slot(container, slot,
+                        8 + (slot % 9) * 18, 18 + (slot / 9) * 18) {
+                    @Override public boolean mayPickup(Player player) {
+                        return false;
+                    }
+                    @Override public boolean mayPlace(ItemStack stack) {
+                        return false;
+                    }
+                });
+            }
+            return menu;
+        }, Component.literal("Personal Deletor Filters")));
     }
 
     public static boolean shouldDelete(ServerPlayer player, ItemStack stack) {
