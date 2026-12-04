@@ -118,7 +118,7 @@ public final class ModItems {
             "Mana Cost: 15",
             "Cooldown: 2 ticks");
 
-    public static final Item MINING_SACK = registerTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Only accepts mining materials such as ores, minerals, and gemstones.", "Automatically stores matching drops while this sack is in your inventory.", "Right-click to open its 54-slot storage.");
+    public static final Item MINING_SACK = registerTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Only accepts mining materials such as ores, minerals, and gemstones.", "Automatically stores matching drops while this sack is in your inventory.", "Only matching category items can be placed in the storage.", "Right-click to open its 54-slot storage.");
     public static final Item COMBAT_SACK = registerTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Only accepts mob drops and combat loot.", "Automatically stores matching drops while this sack is in your inventory.", "Right-click to open its 54-slot storage.");
     public static final Item FARMING_SACK = registerTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Only accepts crops, seeds, and farming materials.", "Automatically stores matching drops while this sack is in your inventory.", "Right-click to open its 54-slot storage.");
 
