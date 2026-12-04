@@ -241,6 +241,20 @@ public final class DatapackItems {
     public static final Item PET_REMOVER = registerProfileHead("pet_remover", "Pet Remover", "MHF_TNT2", null,
             "Ability: Dismiss Pet", "Removes your active pet and restores your normal mana stats.");
 
+    public static final Item FARMING_ESSENCE = registerStackableGlint("farming_essence", "Farming Essence", Items.WHEAT, "A rare drop from actions that grant Farming XP.");
+    public static final Item MINING_ESSENCE = registerStackableGlint("mining_essence", "Mining Essence", Items.STONE, "A rare drop from actions that grant Mining XP.");
+    public static final Item COMBAT_ESSENCE = registerStackableGlint("combat_essence", "Combat Essence", Items.ROTTEN_FLESH, "A rare drop from actions that grant Combat XP.");
+    public static final Item PERSONAL_DELETOR_1 = registerStackableGlint("personal_deletor_1", "Personal Deletor I", Items.DROPPER, "Right-click to configure 4 item types.", "Matching items are deleted immediately when picked up.");
+    public static final Item PERSONAL_DELETOR_2 = registerStackableGlint("personal_deletor_2", "Personal Deletor II", Items.DROPPER, "Right-click to configure 6 item types.", "Matching items are deleted immediately when picked up.");
+    public static final Item PERSONAL_DELETOR_3 = registerStackableGlint("personal_deletor_3", "Personal Deletor III", Items.DROPPER, "Right-click to configure 8 item types.", "Matching items are deleted immediately when picked up.");
+    public static final Item PERSONAL_DELETOR_4 = registerStackableGlint("personal_deletor_4", "Personal Deletor IV", Items.DROPPER, "Right-click to configure 10 item types.", "Matching items are deleted immediately when picked up.");
+    public static final Item PERSONAL_DELETOR_5 = registerStackableGlint("personal_deletor_5", "Personal Deletor V", Items.DROPPER, "Right-click to configure 12 item types.", "Matching items are deleted immediately when picked up.");
+    public static final Item MATHEMATICAL_HOE_BLUEPRINT = registerStackableGlint("mathematical_hoe_blueprint", "Mathematical Hoe Blueprint", Items.PAPER, "Used to craft the Gardener's Hoe.");
+    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby fully grown crops.");
+    public static final Item FARMERS_HOE = register("farmers_hoe", "Farmer's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +100", "Only breaks fully grown crops.", "Harvests 5 nearby fully grown crops.", "Tills a 2x2 area.");
+    public static final Item RANCHERS_HOE = register("ranchers_hoe", "Rancher's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +200", "Only breaks fully grown crops.", "Harvests 9 nearby fully grown crops.", "Tills a 5x5 area with water in the center.");
+    public static final Item TREECAPITATOR = register("treecapitator", "Treecapitator", Items.DIAMOND_AXE, "Chops connected tree logs with one swing.");
+
     private DatapackItems() {}
 
     private static Item registerHealingSword(String path, String name, String... loreLines) {
@@ -361,7 +375,7 @@ public final class DatapackItems {
                     "sapphire_drill", "jade_drill", "opal_drill", "jasper_drill", "gemstone_gauntlet",
                     "aotv", "aotd", "astraea", "hyperion", "voidsplit_katana",
                     "livid_dagger", "dark_claymore", "halberd_of_the_shredded",
-                    "zombie_sword", "ornate_zombie_sword", "embellished_zombie_sword" -> true;
+                    "zombie_sword", "ornate_zombie_sword", "embellished_zombie_sword", "gardeners_hoe", "farmers_hoe", "ranchers_hoe", "treecapitator" -> true;
             default -> false;
         };
     }
