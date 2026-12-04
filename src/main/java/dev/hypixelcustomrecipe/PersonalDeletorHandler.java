@@ -45,8 +45,8 @@ public final class PersonalDeletorHandler {
         for(int i=0;i<Math.min(limit,saved.size());i++) {
             var id=net.minecraft.resources.Identifier.tryParse(saved.get(i));
             if(id!=null) {
-                Item item=BuiltInRegistries.ITEM.get(id);
-                if(item!=null && item!=net.minecraft.world.item.Items.AIR) container.setItem(i,new ItemStack(item));
+                Item item=BuiltInRegistries.ITEM.get(id).map(ref -> ref.value()).orElse(net.minecraft.world.item.Items.AIR);
+                if(item!=net.minecraft.world.item.Items.AIR) container.setItem(i,new ItemStack(item));
             }
         }
         loading[0]=false;
