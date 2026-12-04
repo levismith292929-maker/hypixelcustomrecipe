@@ -137,8 +137,10 @@ public final class SackHandler {
                             return;
                         }
                         // The catalog is read-only: no placing, dragging, or taking
-                        // decorative controls from the sack interface.
+                        // decorative controls from the sack interface. Shift-clicking
+                        // from the player inventory must not insert into the catalog.
                         if(slotId>=0 && slotId<SIZE) return;
+                        if(slotId>=SIZE && clickType==ContainerInput.QUICK_MOVE) return;
                         super.clicked(slotId,button,clickType,clicker);
                     }
                 },Component.literal(title)));
