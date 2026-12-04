@@ -30,7 +30,7 @@ public final class AutoPickupHandler {
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                var nearby = player.serverLevel().getEntitiesOfClass(ItemEntity.class,
+                var nearby = ((ServerLevel) player.level()).getEntitiesOfClass(ItemEntity.class,
                         player.getBoundingBox().inflate(1.25D),
                         item -> item.isAlive() && !item.getItem().isEmpty());
                 for (ItemEntity item : nearby) {
