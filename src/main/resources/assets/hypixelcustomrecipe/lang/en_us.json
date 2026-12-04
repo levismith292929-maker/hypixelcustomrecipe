@@ -11,5 +11,21 @@
   "item.hypixel.pure_void_shard": "Pure Void Shard",
   "item.hypixel.soul_shard": "Soul Shard",
   "item.hypixel.soul": "Soul",
-  "item.hypixel.soul_blade": "Soul Blade"
+  "item.hypixel.soul_blade": "Soul Blade",
+  "item.hypixel.farming_essence": "Farming Essence",
+  "item.hypixel.mining_essence": "Mining Essence",
+  "item.hypixel.combat_essence": "Combat Essence",
+  "item.hypixel.personal_deletor_1": "Personal Deletor I",
+  "item.hypixel.personal_deletor_2": "Personal Deletor II",
+  "item.hypixel.personal_deletor_3": "Personal Deletor III",
+  "item.hypixel.personal_deletor_4": "Personal Deletor IV",
+  "item.hypixel.personal_deletor_5": "Personal Deletor V",
+  "item.hypixel.mathematical_hoe_blueprint": "Mathematical Hoe Blueprint",
+  "item.hypixel.gardeners_hoe": "Gardener's Hoe",
+  "item.hypixel.farmers_hoe": "Farmer's Hoe",
+  "item.hypixel.ranchers_hoe": "Rancher's Hoe",
+  "item.hypixel.treecapitator": "Treecapitator",
+  "item.hypixel.mining_sack": "Mining Sack",
+  "item.hypixel.combat_sack": "Combat Sack",
+  "item.hypixel.farming_sack": "Farming Sack"
 }
