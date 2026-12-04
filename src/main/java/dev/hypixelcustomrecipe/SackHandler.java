@@ -90,7 +90,7 @@ public final class SackHandler {
                                 Component.literal("Shift-click: withdraw all"))));
                 menuInventory.setItem(index-from,display);
             }
-            ItemStack previous=new ItemStack(page[0]>0?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.GRAY_STAINED_GLASS_PANE);
+            ItemStack previous=new ItemStack(page[0]>0?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.BARRIER);
             previous.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                     Component.literal(page[0]>0?"Previous Page":" "));
             menuInventory.setItem(45,previous);
@@ -98,7 +98,7 @@ public final class SackHandler {
             pageInfo.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                     Component.literal("Page "+(page[0]+1)+" / "+pageCount));
             menuInventory.setItem(49,pageInfo);
-            ItemStack next=new ItemStack(page[0]+1<pageCount?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.GRAY_STAINED_GLASS_PANE);
+            ItemStack next=new ItemStack(page[0]+1<pageCount?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.BARRIER);
             next.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                     Component.literal(page[0]+1<pageCount?"Next Page":" "));
             menuInventory.setItem(53,next);
