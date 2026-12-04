@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "grg",
+    "gtg",
+    "ggg"
+  ],
+  "key": {
+    "r": [
+      "minecraft:redstone_block"
+    ],
+    "t": [
+      "hypixel:ore_tracker"
+    ],
+    "g": [
+      "minecraft:gold_ingot"
+    ]
+  },
+  "result": {
+    "id": "hypixel:ore_tracker_2",
+    "count": 1
+  }
+}
