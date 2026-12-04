@@ -54,79 +54,129 @@ public final class SackHandler {
         Type type=typeOfSack(sack);
         if(type==null) return;
         NonNullList<ItemStack> saved=contents(player,type);
-        // Older versions allowed arbitrary items in the menu. Return those
-        // invalid stacks to the player's inventory instead of keeping them in
-        // the wrong sack after this update.
-        for (int i = 0; i < SIZE; i++) {
-            ItemStack stored = saved.get(i);
-            if (!stored.isEmpty() && category(stored) != type) {
-                ItemStack returned = stored.copy();
-                saved.set(i, ItemStack.EMPTY);
-                if (!player.getInventory().add(returned)) player.drop(returned, false);
+        // Remove legacy entries that do not belong in this sack.
+        for(int i=0;i<SIZE;i++) {
+            ItemStack stored=saved.get(i);
+            if(!stored.isEmpty() && category(stored)!=type) {
+                ItemStack returned=stored.copy();
+                saved.set(i,ItemStack.EMPTY);
+                if(!player.getInventory().add(returned)) player.drop(returned,false);
             }
         }
-        boolean[] loading={true};
-        boolean[] compacting={false};
-        SimpleContainer container=new SimpleContainer(SIZE) {
-            @Override public boolean canPlaceItem(int slot, ItemStack stack) {
-                return category(stack) == type;
-            }
 
-            // Sack entries are virtual stacks: automatic pickup can accumulate
-            // more than a normal inventory stack in one visible slot.
-            @Override public int getMaxStackSize() {
-                return Integer.MAX_VALUE;
-            }
-
-            @Override public void setChanged() {
-                super.setChanged();
-                if(!loading[0] && !compacting[0]) {
-                    compacting[0]=true;
-                    for(int i=0;i<SIZE;i++) {
-                        ItemStack first=getItem(i);
-                        if(first.isEmpty()) continue;
-                        for(int j=i+1;j<SIZE;j++) {
-                            ItemStack other=getItem(j);
-                            if(!other.isEmpty() && ItemStack.isSameItemSameComponents(first,other)) {
-                                first.grow(other.getCount());
-                                super.setItem(j,ItemStack.EMPTY);
-                            }
-                        }
-                    }
-                    compacting[0]=false;
-                    NonNullList<ItemStack> next=NonNullList.withSize(SIZE,ItemStack.EMPTY);
-                    for(int i=0;i<SIZE;i++) next.set(i,getItem(i).copy());
-                    contents(player,type,next);
+        java.util.List<net.minecraft.world.item.Item> catalog=supportedItems(type);
+        final int pageSize=45;
+        final int pageCount=Math.max(1,(catalog.size()+pageSize-1)/pageSize);
+        final int[] page={0};
+        SimpleContainer menuInventory=new SimpleContainer(SIZE);
+        Runnable refresh=()->{
+            for(int i=0;i<SIZE;i++) menuInventory.setItem(i,ItemStack.EMPTY);
+            int from=page[0]*pageSize;
+            int to=Math.min(catalog.size(),from+pageSize);
+            for(int index=from;index<to;index++) {
+                net.minecraft.world.item.Item item=catalog.get(index);
+                ItemStack display=null;
+                for(ItemStack stored:saved) if(!stored.isEmpty() && stored.getItem()==item) {
+                    display=stored.copyWithCount(1);
+                    break;
                 }
+                if(display==null) display=new ItemStack(item);
+                int amount=storedAmount(saved,item);
+                display.set(net.minecraft.core.component.DataComponents.LORE,
+                        new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+                                Component.literal("Stored: "+amount),
+                                Component.literal("Left-click: withdraw a stack"),
+                                Component.literal("Right-click: withdraw 1"),
+                                Component.literal("Shift-click: withdraw all"))));
+                menuInventory.setItem(index-from,display);
             }
+            ItemStack previous=new ItemStack(page[0]>0?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.GRAY_STAINED_GLASS_PANE);
+            previous.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.literal(page[0]>0?"Previous Page":" "));
+            menuInventory.setItem(45,previous);
+            ItemStack pageInfo=new ItemStack(net.minecraft.world.item.Items.PAPER);
+            pageInfo.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.literal("Page "+(page[0]+1)+" / "+pageCount));
+            menuInventory.setItem(49,pageInfo);
+            ItemStack next=new ItemStack(page[0]+1<pageCount?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.GRAY_STAINED_GLASS_PANE);
+            next.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
+                    Component.literal(page[0]+1<pageCount?"Next Page":" "));
+            menuInventory.setItem(53,next);
         };
-        for(int i=0;i<SIZE;i++) container.setItem(i,saved.get(i).copy());
-        loading[0]=false;
+        refresh.run();
         String title=switch(type){case MINING->"Mining Sack";case COMBAT->"Combat Sack";case FARMING->"Farming Sack";};
         player.openMenu(new SimpleMenuProvider((id,inventory,owner)->
-                new ChestMenu(MenuType.GENERIC_9x6,id,inventory,container,6) {
+                new ChestMenu(MenuType.GENERIC_9x6,id,inventory,menuInventory,6) {
                     @Override public void clicked(int slotId,int button,ContainerInput clickType,Player clicker) {
-                        if(slotId>=0 && slotId<SIZE && clicker instanceof ServerPlayer serverPlayer
-                                && getCarried().isEmpty()) {
-                            ItemStack stored=container.getItem(slotId);
-                            if(!stored.isEmpty()) {
-                                int amount;
-                                if(clickType==ContainerInput.QUICK_MOVE) amount=stored.getCount();
-                                else if(clickType==ContainerInput.PICKUP && button==0)
-                                    amount=Math.min(stored.getCount(),stored.getMaxStackSize());
-                                else if(clickType==ContainerInput.PICKUP && button==1) amount=1;
-                                else { super.clicked(slotId,button,clickType,clicker); return; }
-                                ItemStack withdrawn=stored.copyWithCount(amount);
-                                serverPlayer.getInventory().add(withdrawn);
-                                if(!withdrawn.isEmpty()) serverPlayer.drop(withdrawn,false);
-                                stored.shrink(amount);
-                                container.setItem(slotId,stored.isEmpty()?ItemStack.EMPTY:stored);
-                                return;
-                            }
+                        if(!(clicker instanceof ServerPlayer serverPlayer)) return;
+                        if(slotId==45 && clickType==ContainerInput.PICKUP && button==0) {
+                            if(page[0]>0) page[0]--;
+                            refresh.run();
+                            return;
                         }
+                        if(slotId==53 && clickType==ContainerInput.PICKUP && button==0) {
+                            if(page[0]+1<pageCount) page[0]++;
+                            refresh.run();
+                            return;
+                        }
+                        if(slotId>=0 && slotId<pageSize && getCarried().isEmpty()) {
+                            int catalogIndex=page[0]*pageSize+slotId;
+                            if(catalogIndex>=catalog.size()) return;
+                            net.minecraft.world.item.Item selected=catalog.get(catalogIndex);
+                            int available=storedAmount(saved,selected);
+                            if(available<=0) return;
+                            int amount;
+                            if(clickType==ContainerInput.QUICK_MOVE) amount=available;
+                            else if(clickType==ContainerInput.PICKUP && button==0)
+                                amount=Math.min(available,selected.getDefaultMaxStackSize());
+                            else if(clickType==ContainerInput.PICKUP && button==1) amount=1;
+                            else return;
+                            withdraw(serverPlayer,saved,selected,amount);
+                            contents(serverPlayer,type,saved);
+                            refresh.run();
+                            return;
+                        }
+                        // The catalog is read-only: no placing, dragging, or taking
+                        // decorative controls from the sack interface.
+                        if(slotId>=0 && slotId<SIZE) return;
                         super.clicked(slotId,button,clickType,clicker);
                     }
                 },Component.literal(title)));
+    }
+
+    private static java.util.List<net.minecraft.world.item.Item> supportedItems(Type type) {
+        java.util.List<net.minecraft.world.item.Item> result=new java.util.ArrayList<>();
+        for(net.minecraft.world.item.Item item:BuiltInRegistries.ITEM) {
+            if(category(new ItemStack(item))==type) result.add(item);
+        }
+        result.sort(java.util.Comparator.comparing(item->BuiltInRegistries.ITEM.getKey(item).toString()));
+        return result;
+    }
+
+    private static int storedAmount(NonNullList<ItemStack> saved,net.minecraft.world.item.Item item) {
+        long total=0;
+        for(ItemStack stack:saved) if(!stack.isEmpty() && stack.getItem()==item) total+=stack.getCount();
+        return (int)Math.min(Integer.MAX_VALUE,total);
+    }
+
+    private static void withdraw(ServerPlayer player,NonNullList<ItemStack> saved,
+                                 net.minecraft.world.item.Item item,int amount) {
+        int remaining=amount;
+        for(int i=0;i<SIZE && remaining>0;i++) {
+            ItemStack stored=saved.get(i);
+            if(stored.isEmpty() || stored.getItem()!=item) continue;
+            int take=Math.min(remaining,stored.getCount());
+            int left=take;
+            while(left>0) {
+                int chunk=Math.min(left,stored.getMaxStackSize());
+                ItemStack output=stored.copyWithCount(chunk);
+                if(!player.getInventory().add(output)) player.drop(output,false);
+                left-=chunk;
+            }
+            stored.shrink(take);
+            if(stored.isEmpty()) saved.set(i,ItemStack.EMPTY);
+            remaining-=take;
+        }
     }
 
     public static void save(ServerPlayer player, ValueOutput output) {
