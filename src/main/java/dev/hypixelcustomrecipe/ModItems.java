@@ -17,7 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.component.ItemLore;
@@ -142,11 +142,6 @@ public final class ModItems {
                 .component(DataComponents.PROFILE, ResolvableProfile.createResolved(profile));
         Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
             @Override
-            public InteractionResult useOn(BlockPlaceContext context) {
-                return nonPlaceable ? InteractionResult.FAIL : super.useOn(context);
-            }
-
-            @Override
             public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context,
                                                     HolderLookup.Provider lookup) {
                 var skullProfile = stack.get(DataComponents.PROFILE);
@@ -270,6 +265,11 @@ public final class ModItems {
                     ItemFormatting.lore(description))));
         }
         Item item = new SimplePolymerItem(itemProperties, Items.PLAYER_HEAD) {
+            @Override
+            public InteractionResult useOn(UseOnContext context) {
+                return nonPlaceable ? InteractionResult.FAIL : super.useOn(context);
+            }
+
             @Override
             public void modifyBasePolymerItemStack(ItemStack out, ItemStack stack, PacketContext context, HolderLookup.Provider lookup) {
                 ResolvableProfile skullProfile = stack.get(DataComponents.PROFILE);
