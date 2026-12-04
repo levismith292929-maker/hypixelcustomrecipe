@@ -1,6 +1,8 @@
 package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -33,6 +35,29 @@ public final class FarmingHandler {
             }
             return true;
         });
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
+            if (world.isClientSide() || !(world instanceof ServerLevel level)
+                    || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
+            ItemStack tool = sp.getItemInHand(hand);
+            boolean farmer = tool.is(DatapackItems.FARMERS_HOE);
+            boolean rancher = tool.is(DatapackItems.RANCHERS_HOE);
+            if (!farmer && !rancher) return InteractionResult.PASS;
+            BlockPos center = hit.getBlockPos().relative(hit.getDirection());
+            if (!isTillable(level.getBlockState(center))) return InteractionResult.PASS;
+            if (rancher) {
+                for (int dx=-2; dx<=2; dx++) for (int dz=-2; dz<=2; dz++) {
+                    BlockPos p=center.offset(dx,0,dz);
+                    if (dx==0 && dz==0) level.setBlock(p, Blocks.WATER.defaultBlockState(), 3);
+                    else if (isTillable(level.getBlockState(p))) level.setBlock(p, Blocks.FARMLAND.defaultBlockState(), 3);
+                }
+            } else {
+                for (int dx=0; dx<2; dx++) for (int dz=0; dz<2; dz++) {
+                    BlockPos p=center.offset(dx,0,dz);
+                    if (isTillable(level.getBlockState(p))) level.setBlock(p, Blocks.FARMLAND.defaultBlockState(), 3);
+                }
+            }
+            return InteractionResult.SUCCESS;
+        });
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer sp)
                     || player.getAbilities().instabuild) return;
@@ -44,6 +69,12 @@ public final class FarmingHandler {
             if (state.is(BlockTags.LOGS) && sp.getMainHandItem().is(DatapackItems.TREECAPITATOR)
                     && !EXTRA_BREAKS.contains(sp.getUUID())) chopTree(level, sp, pos);
         });
+    }
+
+    private static boolean isTillable(BlockState state) {
+        return state.is(Blocks.DIRT) || state.is(Blocks.GRASS_BLOCK)
+                || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT)
+                || state.is(Blocks.DIRT_PATH);
     }
 
     private static boolean isCrop(BlockState state) {
