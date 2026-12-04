@@ -3,19 +3,19 @@
   "show_notification": true,
   "category": "equipment",
   "pattern": [
-    " r ",
-    "ici",
-    " r "
+    "iri",
+    "iti",
+    "iii"
   ],
   "key": {
     "r": [
       "minecraft:redstone_block"
     ],
-    "i": [
-      "minecraft:diamond"
-    ],
-    "c": [
+    "t": [
       "minecraft:compass"
+    ],
+    "i": [
+      "minecraft:iron_ingot"
     ]
   },
   "result": {
