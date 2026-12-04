@@ -53,8 +53,23 @@ public final class SackHandler {
         Type type=typeOfSack(sack);
         if(type==null) return;
         NonNullList<ItemStack> saved=contents(player,type);
+        // Older versions allowed arbitrary items in the menu. Return those
+        // invalid stacks to the player's inventory instead of keeping them in
+        // the wrong sack after this update.
+        for (int i = 0; i < SIZE; i++) {
+            ItemStack stored = saved.get(i);
+            if (!stored.isEmpty() && category(stored) != type) {
+                ItemStack returned = stored.copy();
+                saved.set(i, ItemStack.EMPTY);
+                if (!player.getInventory().add(returned)) player.drop(returned, false);
+            }
+        }
         boolean[] loading={true};
         SimpleContainer container=new SimpleContainer(SIZE) {
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+                return category(stack) == type;
+            }
+
             @Override public void setChanged() {
                 super.setChanged();
                 if(!loading[0]) {
