@@ -20,6 +20,14 @@ public abstract class BlockItemPlacementMixin {
             BlockPlaceContext context,
             CallbackInfoReturnable<InteractionResult> cir
     ) {
+        // Sacks use a player-head Polymer fallback for their appearance. Reject
+        // placement on both client and server so there is no one-tick ghost block.
+        String heldName = context.getItemInHand().get(net.minecraft.core.component.DataComponents.CUSTOM_NAME) == null
+                ? "" : context.getItemInHand().get(net.minecraft.core.component.DataComponents.CUSTOM_NAME).getString();
+        if (heldName.equals("Mining Sack") || heldName.equals("Combat Sack") || heldName.equals("Farming Sack")) {
+            cir.setReturnValue(InteractionResult.FAIL);
+            return;
+        }
         if (context.getPlayer() instanceof ServerPlayer player
                 && context.getLevel() instanceof ServerLevel
                 && !BossArena.canPlaceBlock(player, context.getClickedPos())) {
