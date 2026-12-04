@@ -919,6 +919,7 @@ public final class SkyblockAbilityHandler {
         player.sendSystemMessage(Component.literal("Your Levels").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
         player.sendSystemMessage(Component.literal(state.combatExperience() + "/" + state.combatExperienceRequired() + " Combat xp (Level " + state.combatLevel() + ")"));
         player.sendSystemMessage(Component.literal(state.miningExperience() + "/" + state.miningExperienceRequired() + " Mining xp (Level " + state.miningLevel() + ")"));
+        player.sendSystemMessage(Component.literal(state.farmingExperience() + "/" + state.farmingExperienceRequired() + " Farming xp (Level " + state.farmingLevel() + ")"));
         player.sendSystemMessage(Component.literal(state.levelExperience() + "/50 Player xp (Level " + state.level() + ")"));
     }
 
