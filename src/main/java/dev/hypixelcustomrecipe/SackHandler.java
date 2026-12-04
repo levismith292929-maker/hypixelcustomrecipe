@@ -321,7 +321,6 @@ public final class SackHandler {
     private static Type category(ItemStack stack) {
         if (stack.isEmpty()) return null;
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
-        if (id.endsWith("_gemstone")) return Type.MINING;
         if (id.equals("farming_essence")) return Type.FARMING;
         if (FARMING_ITEMS.contains(id)) return Type.FARMING;
         if (COMBAT_ITEMS.contains(id)) return Type.COMBAT;
