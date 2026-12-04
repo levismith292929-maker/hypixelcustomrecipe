@@ -194,6 +194,10 @@ public final class SkyblockAbilityHandler {
                     || stack.is(DatapackItems.ORE_TRACKER_3) || stack.is(DatapackItems.ORE_TRACKER_4)
                     || stack.is(DatapackItems.ORE_TRACKER_5)) {
                 useOreTracker(serverPlayer, stack);
+            } else if (stack.is(DatapackItems.PERSONAL_DELETOR_1) || stack.is(DatapackItems.PERSONAL_DELETOR_2)
+                    || stack.is(DatapackItems.PERSONAL_DELETOR_3) || stack.is(DatapackItems.PERSONAL_DELETOR_4)
+                    || stack.is(DatapackItems.PERSONAL_DELETOR_5)) {
+                PersonalDeletorHandler.open(serverPlayer, stack);
             } else if (stack.is(DatapackItems.STAT_VIEWER)) {
                 showStatViewerMenu(serverPlayer);
             } else if (stack.is(DatapackItems.PET_ENDERMAN)) {
