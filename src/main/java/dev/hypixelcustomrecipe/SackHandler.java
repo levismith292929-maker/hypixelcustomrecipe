@@ -241,6 +241,8 @@ public final class SackHandler {
                 sack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE,hasStoredItems);
             }
         }
+        // Force the updated component to be sent to the client immediately.
+        player.getInventory().setChanged();
     }
 
     private static NonNullList<ItemStack> contents(ServerPlayer player,Type type) {
