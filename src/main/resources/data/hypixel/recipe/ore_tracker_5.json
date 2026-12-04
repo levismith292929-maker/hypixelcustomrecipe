@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "nrn",
+    "ntn",
+    "nnn"
+  ],
+  "key": {
+    "r": [
+      "minecraft:redstone_block"
+    ],
+    "t": [
+      "hypixel:ore_tracker_4"
+    ],
+    "n": [
+      "minecraft:netherite_scrap"
+    ]
+  },
+  "result": {
+    "id": "hypixel:ore_tracker_5",
+    "count": 1
+  }
+}
