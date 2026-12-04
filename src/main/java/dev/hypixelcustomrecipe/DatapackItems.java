@@ -137,12 +137,26 @@ public final class DatapackItems {
             "Enemy wielders instead heal nearby non-player mobs for 3% (mob healing is halved).",
             "Base healing radius: 2.5 blocks (+0.2 blocks per Intelligence digit).",
             "Mana Cost: 300", "Cooldown: 10 seconds");
-    public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker", Items.COMPASS,
+    public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker I", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
-            "Find the nearest diamond ore or ancient debris",
-            "within 32 blocks in your current dimension.",
-            "Mana Cost: 100",
-            "Cooldown: 30 seconds");
+            "Finds the nearest coal, copper, or iron ore vein",
+            "within 20 blocks in your current dimension.", "Mana Cost: 100", "Cooldown: 30 seconds");
+    public static final Item ORE_TRACKER_2 = register("ore_tracker_2", "Ore Tracker II", Items.COMPASS,
+            "Ability: Ore Search  RIGHT CLICK",
+            "Finds the nearest coal, copper, iron, or gold ore vein",
+            "within 30 blocks in your current dimension.", "Mana Cost: 100", "Cooldown: 30 seconds");
+    public static final Item ORE_TRACKER_3 = register("ore_tracker_3", "Ore Tracker III", Items.COMPASS,
+            "Ability: Ore Search  RIGHT CLICK",
+            "Finds the nearest coal, copper, iron, gold, or diamond ore vein",
+            "within 40 blocks in your current dimension.", "Mana Cost: 100", "Cooldown: 30 seconds");
+    public static final Item ORE_TRACKER_4 = register("ore_tracker_4", "Ore Tracker IV", Items.COMPASS,
+            "Ability: Ore Search  RIGHT CLICK",
+            "Finds the nearest coal, copper, iron, gold, diamond, or emerald ore vein",
+            "within 50 blocks in your current dimension.", "Mana Cost: 100", "Cooldown: 30 seconds");
+    public static final Item ORE_TRACKER_5 = register("ore_tracker_5", "Ore Tracker V", Items.COMPASS,
+            "Ability: Ore Search  RIGHT CLICK",
+            "Finds the nearest coal, copper, iron, gold, diamond, emerald, or netherite vein",
+            "within 60 blocks in your current dimension.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR,
             "Open your SkyBlock Menu.",
             "Manage stats, accessories, levels, and settings.",
