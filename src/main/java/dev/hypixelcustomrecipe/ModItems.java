@@ -225,10 +225,6 @@ public final class ModItems {
         };
     }
 
-    private static Item registerTexturedHeadFromValue(String path, String displayName, String textureValue, int maxStackSize, String description) {
-        return registerTexturedHeadFromValue(path, displayName, textureValue, maxStackSize, description, false);
-    }
-
     private static Item registerTexturedHeadFromValue(String path, String displayName, String textureValue,
                                                        int maxStackSize, String description) {
         ResourceKey<Item> key = ResourceKey.create(
