@@ -1,0 +1,92 @@
+package dev.hypixelcustomrecipe;
+
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class PersonalDeletorHandler {
+    private static final Map<UUID, List<String>> FILTERS = new ConcurrentHashMap<>();
+    private PersonalDeletorHandler() {}
+
+    public static void open(ServerPlayer player, ItemStack deletor) {
+        int limit = capacity(deletor);
+        List<String> saved = FILTERS.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
+        SimpleContainer container = new SimpleContainer(18) {
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+                return slot < limit && !stack.isEmpty() && !isDeletor(stack);
+            }
+            @Override public void setChanged() {
+                super.setChanged();
+                List<String> next = new ArrayList<>();
+                for (int i=0;i<limit;i++) {
+                    ItemStack item=getItem(i);
+                    if(!item.isEmpty()) next.add(BuiltInRegistries.ITEM.getKey(item.getItem()).toString());
+                }
+                FILTERS.put(player.getUUID(), next);
+            }
+        };
+        boolean[] loading={true};
+        for(int i=0;i<Math.min(limit,saved.size());i++) {
+            var id=net.minecraft.resources.Identifier.tryParse(saved.get(i));
+            if(id!=null) {
+                Item item=BuiltInRegistries.ITEM.get(id);
+                if(item!=null && item!=net.minecraft.world.item.Items.AIR) container.setItem(i,new ItemStack(item));
+            }
+        }
+        loading[0]=false;
+        player.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
+                new ChestMenu(MenuType.GENERIC_9x2,id,inventory,container,2),
+                Component.literal("Personal Deletor Filters")));
+    }
+
+    public static boolean shouldDelete(ServerPlayer player, ItemStack stack) {
+        if(stack.isEmpty() || !hasDeletor(player)) return false;
+        return FILTERS.getOrDefault(player.getUUID(),List.of())
+                .contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    public static void save(ServerPlayer player, ValueOutput output) {
+        output.putString("hypixel_personal_deletor_filters",
+                String.join(",",FILTERS.getOrDefault(player.getUUID(),List.of())));
+    }
+
+    public static void load(ServerPlayer player, ValueInput input) {
+        String value=input.getStringOr("hypixel_personal_deletor_filters","");
+        List<String> filters=new ArrayList<>();
+        if(!value.isBlank()) for(String id:value.split(",")) if(!id.isBlank()) filters.add(id);
+        FILTERS.put(player.getUUID(),filters);
+    }
+
+    private static boolean hasDeletor(ServerPlayer player) {
+        for(int i=0;i<player.getInventory().getContainerSize();i++)
+            if(isDeletor(player.getInventory().getItem(i))) return true;
+        return false;
+    }
+    private static boolean isDeletor(ItemStack stack) {
+        return stack.is(DatapackItems.PERSONAL_DELETOR_1)||stack.is(DatapackItems.PERSONAL_DELETOR_2)
+                ||stack.is(DatapackItems.PERSONAL_DELETOR_3)||stack.is(DatapackItems.PERSONAL_DELETOR_4)
+                ||stack.is(DatapackItems.PERSONAL_DELETOR_5);
+    }
+    private static int capacity(ItemStack stack) {
+        if(stack.is(DatapackItems.PERSONAL_DELETOR_5)) return 12;
+        if(stack.is(DatapackItems.PERSONAL_DELETOR_4)) return 10;
+        if(stack.is(DatapackItems.PERSONAL_DELETOR_3)) return 8;
+        if(stack.is(DatapackItems.PERSONAL_DELETOR_2)) return 6;
+        return 4;
+    }
+}
