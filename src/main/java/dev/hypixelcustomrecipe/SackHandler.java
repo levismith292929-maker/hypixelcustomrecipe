@@ -13,7 +13,7 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -105,14 +105,14 @@ public final class SackHandler {
         String title=switch(type){case MINING->"Mining Sack";case COMBAT->"Combat Sack";case FARMING->"Farming Sack";};
         player.openMenu(new SimpleMenuProvider((id,inventory,owner)->
                 new ChestMenu(MenuType.GENERIC_9x6,id,inventory,container,6) {
-                    @Override public void clicked(int slotId,int button,ClickType clickType,Player clicker) {
+                    @Override public void clicked(int slotId,int button,ContainerInput clickType,Player clicker) {
                         if(slotId>=0 && slotId<SIZE && clicker instanceof ServerPlayer serverPlayer
                                 && getCarried().isEmpty()) {
                             ItemStack stored=container.getItem(slotId);
                             if(!stored.isEmpty()) {
                                 int amount;
-                                if(clickType==ClickType.QUICK_MOVE) amount=stored.getCount();
-                                else if(clickType==ClickType.PICKUP && button==0)
+                                if(clickType==ContainerInput.QUICK_MOVE) amount=stored.getCount();
+                                else if(clickType==ContainerInput.PICKUP && button==0)
                                     amount=Math.min(stored.getCount(),stored.getMaxStackSize());
                                 else if(clickType==ClickType.PICKUP && button==1) amount=1;
                                 else { super.clicked(slotId,button,clickType,clicker); return; }
