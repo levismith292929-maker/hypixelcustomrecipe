@@ -26,12 +26,14 @@ public final class PersonalDeletorHandler {
     public static void open(ServerPlayer player, ItemStack deletor) {
         int limit = capacity(deletor);
         List<String> saved = FILTERS.computeIfAbsent(player.getUUID(), id -> new ArrayList<>());
+        boolean[] loading={true};
         SimpleContainer container = new SimpleContainer(18) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) {
                 return slot < limit && !stack.isEmpty() && !isDeletor(stack);
             }
             @Override public void setChanged() {
                 super.setChanged();
+                if (loading[0]) return;
                 List<String> next = new ArrayList<>();
                 for (int i=0;i<limit;i++) {
                     ItemStack item=getItem(i);
@@ -40,7 +42,6 @@ public final class PersonalDeletorHandler {
                 FILTERS.put(player.getUUID(), next);
             }
         };
-        boolean[] loading={true};
         for(int i=0;i<Math.min(limit,saved.size());i++) {
             var id=net.minecraft.resources.Identifier.tryParse(saved.get(i));
             if(id!=null) {
