@@ -40,11 +40,13 @@ public final class SackHandler {
         for(ItemStack stored:items) {
             if(!stored.isEmpty() && ItemStack.isSameItemSameComponents(stored,stack)) {
                 stored.grow(stack.getCount());
+                refreshSackGlint(player,type);
                 return true;
             }
         }
         for(int i=0;i<SIZE;i++) if(items.get(i).isEmpty()) {
             items.set(i,stack.copy());
+            refreshSackGlint(player,type);
             return true;
         }
         return false;
@@ -54,6 +56,7 @@ public final class SackHandler {
         Type type=typeOfSack(sack);
         if(type==null) return;
         NonNullList<ItemStack> saved=contents(player,type);
+        refreshSackGlint(player,type);
         // Remove legacy entries that do not belong in this sack.
         for(int i=0;i<SIZE;i++) {
             ItemStack stored=saved.get(i);
@@ -133,6 +136,7 @@ public final class SackHandler {
                             else return;
                             withdraw(serverPlayer,saved,selected,amount);
                             contents(serverPlayer,type,saved);
+                            refreshSackGlint(serverPlayer,type);
                             refresh.run();
                             return;
                         }
@@ -219,6 +223,23 @@ public final class SackHandler {
                 HypixelCustomRecipe.LOGGER.error("Could not load {} sack for {}",type,player.getGameProfile().name(),e);
             }
             contents(player,type,items);
+            refreshSackGlint(player,type);
+        }
+    }
+
+    private static void refreshSackGlint(ServerPlayer player,Type type) {
+        boolean hasStoredItems=false;
+        for(ItemStack stored:contents(player,type)) {
+            if(!stored.isEmpty()) {
+                hasStoredItems=true;
+                break;
+            }
+        }
+        for(int i=0;i<player.getInventory().getContainerSize();i++) {
+            ItemStack sack=player.getInventory().getItem(i);
+            if(typeOfSack(sack)==type) {
+                sack.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE,hasStoredItems);
+            }
         }
     }
 
@@ -272,37 +293,29 @@ public final class SackHandler {
             "music_disc_relic", "echo_shard", "ominous_trial_key",
             "trial_key", "breeze_rod", "wind_charge"
     );
+    // Overworld stone and ore products, plus the explicitly allowed Nether
+    // resources (quartz and netherite). End gemstones and unrelated drops are excluded.
     private static final java.util.Set<String> MINING_ITEMS = java.util.Set.of(
-            "stone", "cobblestone", "cobbled_deepslate", "deepslate",
-            "andesite", "diorite", "granite", "tuff", "calcite",
-            "dripstone_block", "blackstone", "basalt", "smooth_basalt",
-            "gravel", "flint", "sand", "red_sand", "clay",
-            "coal", "charcoal", "raw_iron", "raw_copper", "raw_gold",
-            "iron_ingot", "copper_ingot", "gold_ingot", "iron_nugget",
-            "gold_nugget", "copper_nugget", "iron_block", "copper_block",
-            "gold_block", "diamond", "emerald", "lapis_lazuli",
-            "redstone", "quartz", "amethyst_shard", "prismarine",
-            "prismarine_bricks", "dark_prismarine", "obsidian",
-            "crying_obsidian", "ancient_debris", "netherite_scrap",
-            "netherite_ingot", "netherite_block", "diamond_block",
-            "emerald_block", "lapis_block", "redstone_block",
-            "coal_block", "quartz_block", "amethyst_block",
-            "copper_ore", "deepslate_copper_ore", "iron_ore",
-            "deepslate_iron_ore", "gold_ore", "deepslate_gold_ore",
-            "redstone_ore", "deepslate_redstone_ore", "lapis_ore",
-            "deepslate_lapis_ore", "diamond_ore", "deepslate_diamond_ore",
-            "emerald_ore", "deepslate_emerald_ore", "coal_ore",
-            "deepslate_coal_ore", "nether_quartz_ore", "nether_gold_ore",
-            "ruby", "rough_ruby", "flawed_ruby", "fine_ruby", "flawless_ruby", "perfect_ruby",
-            "amethyst", "rough_amethyst", "flawed_amethyst", "fine_amethyst", "flawless_amethyst", "perfect_amethyst",
-            "amber", "rough_amber", "flawed_amber", "fine_amber", "flawless_amber", "perfect_amber",
-            "topaz", "rough_topaz", "flawed_topaz", "fine_topaz", "flawless_topaz", "perfect_topaz",
-            "sapphire", "rough_sapphire", "flawed_sapphire", "fine_sapphire", "flawless_sapphire", "perfect_sapphire",
-            "jade", "rough_jade", "flawed_jade", "fine_jade", "flawless_jade", "perfect_jade",
-            "opal", "rough_opal", "flawed_opal", "fine_opal", "flawless_opal", "perfect_opal",
-            "jasper", "rough_jasper", "flawed_jasper", "fine_jasper", "flawless_jasper", "perfect_jasper",
-            "rainbow_gem", "mining_essence", "iron_alloy", "drill_bit",
-            "enchanted_diamond", "enchanted_diamond_block"
+            "stone", "cobblestone", "smooth_stone", "stone_bricks", "cracked_stone_bricks",
+            "mossy_stone_bricks", "chiseled_stone_bricks", "deepslate", "cobbled_deepslate",
+            "polished_deepslate", "deepslate_bricks", "cracked_deepslate_bricks",
+            "deepslate_tiles", "cracked_deepslate_tiles", "granite", "polished_granite",
+            "diorite", "polished_diorite", "andesite", "polished_andesite",
+            "tuff", "polished_tuff", "tuff_bricks", "chiseled_tuff",
+            "calcite", "dripstone_block", "obsidian",
+            "coal_ore", "deepslate_coal_ore", "iron_ore", "deepslate_iron_ore",
+            "copper_ore", "deepslate_copper_ore", "gold_ore", "deepslate_gold_ore",
+            "redstone_ore", "deepslate_redstone_ore", "lapis_ore", "deepslate_lapis_ore",
+            "diamond_ore", "deepslate_diamond_ore", "emerald_ore", "deepslate_emerald_ore",
+            "coal", "raw_iron", "raw_copper", "raw_gold",
+            "iron_ingot", "copper_ingot", "gold_ingot",
+            "iron_nugget", "copper_nugget", "gold_nugget",
+            "diamond", "emerald", "lapis_lazuli", "redstone",
+            "coal_block", "iron_block", "copper_block", "gold_block",
+            "diamond_block", "emerald_block", "lapis_block", "redstone_block",
+            "amethyst_shard", "amethyst_block",
+            "nether_quartz_ore", "quartz", "quartz_block",
+            "ancient_debris", "netherite_scrap", "netherite_ingot", "netherite_block"
     );
 
     private static Type category(ItemStack stack) {
