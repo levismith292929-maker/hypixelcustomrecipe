@@ -4,6 +4,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -54,7 +55,7 @@ public final class PersonalDeletorHandler {
         // The chest menu is always 9x2, so visibly seal unused filter positions.
         // canPlaceItem and canTakeItem prevent inserting, taking, or shift-clicking panes.
         for (int slot = limit; slot < 18; slot++) {
-            container.setItem(slot, new ItemStack(Blocks.BLACK_STAINED_GLASS_PANE));
+            container.setItem(slot, new ItemStack(Blocks.BLACK_STAINED_GLASS));
         }
         loading[0]=false;
         player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> {
