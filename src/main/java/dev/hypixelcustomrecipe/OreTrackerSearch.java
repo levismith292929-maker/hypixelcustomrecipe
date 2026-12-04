@@ -128,7 +128,7 @@ public final class OreTrackerSearch {
             }
         }
 
-        representatives.sort(Comparator.comparingLong(pos -> pos.distSqr(BlockPos.ZERO)));
+        representatives.sort(Comparator.comparingDouble(pos -> pos.distSqr(BlockPos.ZERO)));
         return representatives;
     }
 
