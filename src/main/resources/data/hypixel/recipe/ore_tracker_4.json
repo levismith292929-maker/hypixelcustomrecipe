@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "drd",
+    "dtd",
+    "dsd"
+  ],
+  "key": {
+    "r": [
+      "minecraft:redstone_block"
+    ],
+    "t": [
+      "hypixel:ore_tracker_3"
+    ],
+    "d": [
+      "minecraft:diamond_block"
+    ],
+    "s": [
+      "minecraft:netherite_scrap"
+    ]
+  },
+  "result": {
+    "id": "hypixel:ore_tracker_4",
+    "count": 1
+  }
+}
