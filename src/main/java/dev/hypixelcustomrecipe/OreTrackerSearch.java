@@ -17,7 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Incremental ore scan that reports one representative location per connected ore vein. */
+/** Incremental ore scan that reports only the nearest location for each tracked ore type. */
 public final class OreTrackerSearch {
     private static final int MAX_RADIUS = 60;
     private static final int POSITIONS_PER_TICK = 4000;
@@ -70,66 +70,28 @@ public final class OreTrackerSearch {
     }
 
     private static void reportResults(ServerPlayer player, Search search) {
-        Map<String, List<BlockPos>> veinsByOre = new LinkedHashMap<>();
-        int totalVeins = 0;
+        Map<String, BlockPos> nearestByOre = new LinkedHashMap<>();
         for (Map.Entry<String, Set<BlockPos>> entry : search.locations.entrySet()) {
-            List<BlockPos> representatives = findVeinRepresentatives(entry.getValue());
-            veinsByOre.put(entry.getKey(), representatives);
-            totalVeins += representatives.size();
+            entry.getValue().stream()
+                    .min(Comparator.comparingDouble(pos -> pos.distSqr(search.origin)))
+                    .ifPresent(pos -> nearestByOre.put(entry.getKey(), pos));
         }
 
-        if (totalVeins == 0) {
+        if (nearestByOre.isEmpty()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "No tracked ore veins found within " + search.radius + " blocks in this dimension."));
             return;
         }
 
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Ore Tracker " + roman(search.tier) + " found " + totalVeins
-                        + " vein(s) within " + search.radius + " blocks (one location per vein):"));
+                "Ore Tracker " + roman(search.tier) + " found " + nearestByOre.size()
+                        + " nearest ore vein(s) within " + search.radius + " blocks (one per ore type):"));
 
-        for (Map.Entry<String, List<BlockPos>> entry : veinsByOre.entrySet()) {
-            String prefix = entry.getKey() + " (" + entry.getValue().size() + " veins): ";
-            StringBuilder line = new StringBuilder(prefix);
-            for (BlockPos pos : entry.getValue()) {
-                String location = pos.getX() + " " + pos.getY() + " " + pos.getZ();
-                String addition = (line.length() == prefix.length() ? "" : ", ") + location;
-                if (line.length() + addition.length() > MESSAGE_CHUNK_LENGTH) {
-                    player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line.toString()));
-                    line = new StringBuilder(entry.getKey() + " (continued): " + location);
-                } else {
-                    line.append(addition);
-                }
-            }
-            if (line.length() > 0) {
-                player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line.toString()));
-            }
+        for (Map.Entry<String, BlockPos> entry : nearestByOre.entrySet()) {
+            BlockPos pos = entry.getValue();
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    entry.getKey() + ": " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
         }
-    }
-
-    /** Groups face-connected blocks of the same ore type into veins and returns one position per vein. */
-    private static List<BlockPos> findVeinRepresentatives(Set<BlockPos> oreBlocks) {
-        Set<BlockPos> unvisited = new HashSet<>(oreBlocks);
-        List<BlockPos> representatives = new ArrayList<>();
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-
-        while (!unvisited.isEmpty()) {
-            BlockPos representative = unvisited.iterator().next();
-            representatives.add(representative);
-            unvisited.remove(representative);
-            queue.add(representative);
-
-            while (!queue.isEmpty()) {
-                BlockPos current = queue.removeFirst();
-                for (BlockPos direction : NEIGHBORS) {
-                    BlockPos neighbor = current.offset(direction.getX(), direction.getY(), direction.getZ());
-                    if (unvisited.remove(neighbor)) queue.addLast(neighbor);
-                }
-            }
-        }
-
-        representatives.sort(Comparator.comparingDouble(pos -> pos.distSqr(BlockPos.ZERO)));
-        return representatives;
     }
 
     public static void clear() { ACTIVE.clear(); }
