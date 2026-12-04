@@ -10,6 +10,8 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -31,6 +33,9 @@ public final class PersonalDeletorHandler {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) {
                 return slot < limit && !stack.isEmpty() && !isDeletor(stack);
             }
+            @Override public boolean canTakeItem(int slot, Player player) {
+                return slot < limit;
+            }
             @Override public void setChanged() {
                 super.setChanged();
                 if (loading[0]) return;
@@ -48,6 +53,11 @@ public final class PersonalDeletorHandler {
                 Item item=BuiltInRegistries.ITEM.get(id).map(ref -> ref.value()).orElse(net.minecraft.world.item.Items.AIR);
                 if(item!=net.minecraft.world.item.Items.AIR) container.setItem(i,new ItemStack(item));
             }
+        }
+        // The chest menu is always 9x2, so visibly seal unused filter positions.
+        // canPlaceItem and canTakeItem prevent inserting, taking, or shift-clicking panes.
+        for (int slot = limit; slot < 18; slot++) {
+            container.setItem(slot, new ItemStack(Items.BLACK_STAINED_GLASS_PANE));
         }
         loading[0]=false;
         player.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
