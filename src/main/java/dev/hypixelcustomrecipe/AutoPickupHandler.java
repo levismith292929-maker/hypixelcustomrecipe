@@ -25,6 +25,10 @@ public final class AutoPickupHandler {
                 item.discard();
                 return false;
             }
+            if (player instanceof ServerPlayer serverPlayer && SackHandler.storeIfSupported(serverPlayer, item.getItem())) {
+                item.discard();
+                return false;
+            }
             return true;
         });
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
@@ -56,7 +60,7 @@ public final class AutoPickupHandler {
         for (ItemEntity drop : drops) {
             if (!drop.isAlive() || drop.getOwner() != null) continue;
             var stack = drop.getItem();
-            if (PersonalDeletorHandler.shouldDelete(player, stack)) { drop.discard(); continue; }
+            if (PersonalDeletorHandler.shouldDelete(player, stack) || SackHandler.storeIfSupported(player, stack)) { drop.discard(); continue; }
             player.getInventory().add(stack);
             if (stack.isEmpty()) {
                 drop.discard();
