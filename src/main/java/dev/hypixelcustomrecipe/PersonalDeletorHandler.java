@@ -12,7 +12,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -54,8 +54,11 @@ public final class PersonalDeletorHandler {
         }
         // The chest menu is always 9x2, so visibly seal unused filter positions.
         // canPlaceItem and canTakeItem prevent inserting, taking, or shift-clicking panes.
+        Item blackGlass = BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.Identifier.tryParse("minecraft:black_stained_glass"))
+                .map(ref -> ref.value()).orElse(Items.AIR);
         for (int slot = limit; slot < 18; slot++) {
-            container.setItem(slot, new ItemStack(Blocks.BLACK_STAINED_GLASS));
+            container.setItem(slot, new ItemStack(blackGlass));
         }
         loading[0]=false;
         player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> {
