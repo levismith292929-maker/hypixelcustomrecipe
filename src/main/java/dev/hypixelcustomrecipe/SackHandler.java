@@ -114,7 +114,7 @@ public final class SackHandler {
                                 if(clickType==ContainerInput.QUICK_MOVE) amount=stored.getCount();
                                 else if(clickType==ContainerInput.PICKUP && button==0)
                                     amount=Math.min(stored.getCount(),stored.getMaxStackSize());
-                                else if(clickType==ClickType.PICKUP && button==1) amount=1;
+                                else if(clickType==ContainerInput.PICKUP && button==1) amount=1;
                                 else { super.clicked(slotId,button,clickType,clicker); return; }
                                 ItemStack withdrawn=stored.copyWithCount(amount);
                                 serverPlayer.getInventory().add(withdrawn);
