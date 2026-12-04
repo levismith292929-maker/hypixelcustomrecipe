@@ -342,6 +342,10 @@ public final class SkyblockPlayerState {
         if (baseAmount <= 0) return;
         int gained = Math.max(1, (int) Math.floor(baseAmount * categoryExperienceMultiplier()));
         hypixelcustomrecipe$playExperienceSound(player);
+        if (player.getRandom().nextFloat() < 0.01F) {
+            ItemStack essence = new ItemStack(combat ? DatapackItems.COMBAT_ESSENCE : DatapackItems.MINING_ESSENCE);
+            if (!player.getInventory().add(essence)) player.drop(essence, false);
+        }
         if (combat) {
             combatExperience = Math.addExact(combatExperience, gained);
             while (combatExperience >= combatExperienceRequired()) {
