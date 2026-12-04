@@ -6,21 +6,29 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Incremental ore scan that reports every matching ore block in range. */
+/** Incremental ore scan that reports one representative location per connected ore vein. */
 public final class OreTrackerSearch {
     private static final int MAX_RADIUS = 60;
     private static final int POSITIONS_PER_TICK = 4000;
     private static final int MESSAGE_CHUNK_LENGTH = 1400;
     private static final List<Offset> OFFSETS = createOffsets();
     private static final Map<UUID, Search> ACTIVE = new ConcurrentHashMap<>();
+    private static final BlockPos[] NEIGHBORS = {
+            new BlockPos(1, 0, 0), new BlockPos(-1, 0, 0),
+            new BlockPos(0, 1, 0), new BlockPos(0, -1, 0),
+            new BlockPos(0, 0, 1), new BlockPos(0, 0, -1)
+    };
 
     private OreTrackerSearch() {}
 
@@ -30,8 +38,8 @@ public final class OreTrackerSearch {
         ACTIVE.put(player.getUUID(), new Search((ServerLevel) player.level(),
                 player.blockPosition().immutable(), safeTier, radius));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Ore Tracker " + roman(safeTier) + ": scanning for every "
-                        + oreNames(safeTier) + " ore block within " + radius + " blocks..."));
+                "Ore Tracker " + roman(safeTier) + ": scanning for ore veins (one location per vein) within "
+                        + radius + " blocks..."));
     }
 
     public static void tick(ServerPlayer player) {
@@ -51,8 +59,7 @@ public final class OreTrackerSearch {
                 Block block = search.level.getBlockState(pos).getBlock();
                 if (isTrackedOre(block, search.tier)) {
                     String name = oreName(block);
-                    search.locations.computeIfAbsent(name, ignored -> new ArrayList<>())
-                            .add(pos.getX() + " " + pos.getY() + " " + pos.getZ());
+                    search.locations.computeIfAbsent(name, ignored -> new HashSet<>()).add(pos.immutable());
                 }
             }
             if (++processed >= POSITIONS_PER_TICK) return;
@@ -63,21 +70,29 @@ public final class OreTrackerSearch {
     }
 
     private static void reportResults(ServerPlayer player, Search search) {
-        int total = search.locations.values().stream().mapToInt(List::size).sum();
-        if (total == 0) {
+        Map<String, List<BlockPos>> veinsByOre = new LinkedHashMap<>();
+        int totalVeins = 0;
+        for (Map.Entry<String, Set<BlockPos>> entry : search.locations.entrySet()) {
+            List<BlockPos> representatives = findVeinRepresentatives(entry.getValue());
+            veinsByOre.put(entry.getKey(), representatives);
+            totalVeins += representatives.size();
+        }
+
+        if (totalVeins == 0) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                    "No tracked ore blocks found within " + search.radius + " blocks in this dimension."));
+                    "No tracked ore veins found within " + search.radius + " blocks in this dimension."));
             return;
         }
 
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
-                "Ore Tracker " + roman(search.tier) + " found " + total
-                        + " ore block(s) within " + search.radius + " blocks:"));
+                "Ore Tracker " + roman(search.tier) + " found " + totalVeins
+                        + " vein(s) within " + search.radius + " blocks (one location per vein):"));
 
-        for (Map.Entry<String, List<String>> entry : search.locations.entrySet()) {
-            String prefix = entry.getKey() + " (" + entry.getValue().size() + "): ";
+        for (Map.Entry<String, List<BlockPos>> entry : veinsByOre.entrySet()) {
+            String prefix = entry.getKey() + " (" + entry.getValue().size() + " veins): ";
             StringBuilder line = new StringBuilder(prefix);
-            for (String location : entry.getValue()) {
+            for (BlockPos pos : entry.getValue()) {
+                String location = pos.getX() + " " + pos.getY() + " " + pos.getZ();
                 String addition = (line.length() == prefix.length() ? "" : ", ") + location;
                 if (line.length() + addition.length() > MESSAGE_CHUNK_LENGTH) {
                     player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line.toString()));
@@ -90,6 +105,31 @@ public final class OreTrackerSearch {
                 player.sendSystemMessage(net.minecraft.network.chat.Component.literal(line.toString()));
             }
         }
+    }
+
+    /** Groups face-connected blocks of the same ore type into veins and returns one position per vein. */
+    private static List<BlockPos> findVeinRepresentatives(Set<BlockPos> oreBlocks) {
+        Set<BlockPos> unvisited = new HashSet<>(oreBlocks);
+        List<BlockPos> representatives = new ArrayList<>();
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+
+        while (!unvisited.isEmpty()) {
+            BlockPos representative = unvisited.iterator().next();
+            representatives.add(representative);
+            unvisited.remove(representative);
+            queue.add(representative);
+
+            while (!queue.isEmpty()) {
+                BlockPos current = queue.removeFirst();
+                for (BlockPos direction : NEIGHBORS) {
+                    BlockPos neighbor = current.offset(direction.getX(), direction.getY(), direction.getZ());
+                    if (unvisited.remove(neighbor)) queue.addLast(neighbor);
+                }
+            }
+        }
+
+        representatives.sort(Comparator.comparingLong(pos -> pos.distSqr(BlockPos.ZERO)));
+        return representatives;
     }
 
     public static void clear() { ACTIVE.clear(); }
@@ -150,7 +190,7 @@ public final class OreTrackerSearch {
         private final BlockPos origin;
         private final int tier;
         private final int radius;
-        private final Map<String, List<String>> locations = new LinkedHashMap<>();
+        private final Map<String, Set<BlockPos>> locations = new LinkedHashMap<>();
         private int cursor;
         private Search(ServerLevel level, BlockPos origin, int tier, int radius) {
             this.level = level; this.origin = origin; this.tier = tier; this.radius = radius;
