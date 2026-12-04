@@ -1,0 +1,123 @@
+package dev.hypixelcustomrecipe;
+
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.phys.AABB;
+
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+public final class FarmingHandler {
+    private static final Set<UUID> EXTRA_BREAKS = ConcurrentHashMap.newKeySet();
+    private FarmingHandler() {}
+
+    public static void initialize() {
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
+            if (player instanceof ServerPlayer sp
+                    && (sp.getMainHandItem().is(DatapackItems.FARMERS_HOE)
+                    || sp.getMainHandItem().is(DatapackItems.RANCHERS_HOE))
+                    && state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
+                return false;
+            }
+            return true;
+        });
+        PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
+            if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer sp)
+                    || player.getAbilities().instabuild) return;
+            if (isCrop(state)) {
+                SkyblockPlayerState.get(sp).addFarmingExperience(sp, 1);
+                applyFarmingFortune(level, sp, pos);
+                if (!EXTRA_BREAKS.contains(sp.getUUID())) harvestNearby(level, sp, pos);
+            }
+            if (state.is(BlockTags.LOGS) && sp.getMainHandItem().is(DatapackItems.TREECAPITATOR)
+                    && !EXTRA_BREAKS.contains(sp.getUUID())) chopTree(level, sp, pos);
+        });
+    }
+
+    private static boolean isCrop(BlockState state) {
+        return state.getBlock() instanceof CropBlock || state.is(Blocks.NETHER_WART)
+                || state.is(Blocks.COCOA) || state.is(Blocks.SWEET_BERRY_BUSH)
+                || state.is(Blocks.MELON) || state.is(Blocks.PUMPKIN)
+                || state.is(Blocks.SUGAR_CANE) || state.is(Blocks.CACTUS);
+    }
+
+    private static boolean fullyGrown(BlockState state) {
+        if (state.getBlock() instanceof CropBlock crop) return crop.isMaxAge(state);
+        var age = state.getValues().entrySet().stream()
+                .filter(e -> e.getKey().getName().equals("age")).findFirst();
+        if (age.isPresent() && age.get().getKey() instanceof net.minecraft.world.level.block.state.properties.IntegerProperty p) {
+            return state.getValue(p).equals(p.getPossibleValues().stream().max(Integer::compareTo).orElse(0));
+        }
+        return true;
+    }
+
+    private static void harvestNearby(ServerLevel level, ServerPlayer player, BlockPos origin) {
+        ItemStack held=player.getMainHandItem();
+        int count=held.is(DatapackItems.GARDENERS_HOE)?2:
+                held.is(DatapackItems.FARMERS_HOE)?5:held.is(DatapackItems.RANCHERS_HOE)?9:0;
+        if (count==0) return;
+        int radius=held.is(DatapackItems.GARDENERS_HOE)?1:2;
+        int harvested=0;
+        EXTRA_BREAKS.add(player.getUUID());
+        try {
+            for(int dx=-radius;dx<=radius && harvested<count;dx++)
+                for(int dz=-radius;dz<=radius && harvested<count;dz++) {
+                    if(dx==0 && dz==0) continue;
+                    BlockPos p=origin.offset(dx,0,dz);
+                    BlockState candidate=level.getBlockState(p);
+                    if(isCrop(candidate) && fullyGrown(candidate)) {
+                        level.destroyBlock(p,true,player);
+                        harvested++;
+                    }
+                }
+        } finally { EXTRA_BREAKS.remove(player.getUUID()); }
+    }
+
+    private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        int fortune=SkyblockPlayerState.get(player).farmingFortune(player);
+        int bonus=fortune/50;
+        for(int i=0;i<fortune%50;i++) if(player.getRandom().nextFloat()<0.02F) bonus++;
+        if(bonus<=0) return;
+        var drops=level.getEntitiesOfClass(ItemEntity.class,new AABB(pos).inflate(1.5),
+                e->e.isAlive() && e.tickCount<=2 && e.getOwner()==null && !e.getItem().isEmpty());
+        if(drops.isEmpty()) return;
+        ItemEntity target=drops.get(0);
+        ItemStack stack=target.getItem().copy();
+        stack.grow(bonus);
+        target.setItem(stack);
+    }
+
+    private static void chopTree(ServerLevel level, ServerPlayer player, BlockPos origin) {
+        ArrayDeque<BlockPos> queue=new ArrayDeque<>();
+        Set<BlockPos> visited=new HashSet<>();
+        queue.add(origin); visited.add(origin);
+        EXTRA_BREAKS.add(player.getUUID());
+        try {
+            while(!queue.isEmpty() && visited.size()<=256) {
+                BlockPos p=queue.removeFirst();
+                for(Direction d:Direction.values()) {
+                    BlockPos next=p.relative(d);
+                    if(visited.contains(next) || next.distManhattan(origin)>16) continue;
+                    if(level.getBlockState(next).is(BlockTags.LOGS)) {
+                        visited.add(next); queue.addLast(next);
+                    }
+                }
+                if(!p.equals(origin) && level.getBlockState(p).is(BlockTags.LOGS)) {
+                    level.destroyBlock(p,true,player);
+                }
+            }
+        } finally { EXTRA_BREAKS.remove(player.getUUID()); }
+    }
+}
