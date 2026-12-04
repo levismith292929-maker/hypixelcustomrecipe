@@ -470,6 +470,7 @@ public final class SkyblockPlayerState {
         mana.savePersistentData(output);
         AccessoryBag.save(player, output);
         GemTankMenu.save(player, output);
+        PersonalDeletorHandler.save(player, output);
     }
 
     public void loadPersistentData(ServerPlayer player, ValueInput input) {
@@ -491,6 +492,7 @@ public final class SkyblockPlayerState {
         mana.loadPersistentData(input);
         AccessoryBag.load(player, input);
         GemTankMenu.load(player, input);
+        PersonalDeletorHandler.load(player, input);
         necronGuardCooldownTicks = Math.max(0, input.getIntOr("hypixel_necron_guard_cooldown", 0));
         skyblockLevel = Math.max(0, input.getIntOr("hypixel_skyblock_level", 0));
         levelExperience = Math.max(0, input.getIntOr("hypixel_skyblock_level_xp", 0));
