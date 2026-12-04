@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "equipment",
+  "ingredients": [
+    [
+      "minecraft:diamond_hoe"
+    ],
+    [
+      "hypixel:mathematical_hoe_blueprint"
+    ]
+  ],
+  "result": {
+    "id": "hypixel:gardeners_hoe",
+    "count": 1
+  }
+}

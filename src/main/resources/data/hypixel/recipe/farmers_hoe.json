@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "g d",
+    "d h",
+    "d g"
+  ],
+  "key": {
+    "g": [
+      "minecraft:gold_block"
+    ],
+    "d": [
+      "minecraft:diamond"
+    ],
+    "h": [
+      "hypixel:gardeners_hoe"
+    ]
+  },
+  "result": {
+    "id": "hypixel:farmers_hoe",
+    "count": 1
+  }
+}

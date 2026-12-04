@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "equipment",
+  "ingredients": [
+    [
+      "minecraft:bundle"
+    ],
+    [
+      "hypixel:farming_essence"
+    ]
+  ],
+  "result": {
+    "id": "hypixel:farming_sack",
+    "count": 1
+  }
+}

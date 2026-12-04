@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "gdg",
+    "dad",
+    "g g"
+  ],
+  "key": {
+    "g": [
+      "minecraft:gold_block"
+    ],
+    "d": [
+      "minecraft:diamond"
+    ],
+    "a": [
+      "minecraft:diamond_axe"
+    ]
+  },
+  "result": {
+    "id": "hypixel:treecapitator",
+    "count": 1
+  }
+}

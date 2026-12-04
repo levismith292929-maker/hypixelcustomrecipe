@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "ddd",
+    "dhd",
+    "ddd"
+  ],
+  "key": {
+    "d": [
+      "minecraft:diamond"
+    ],
+    "h": [
+      "minecraft:diamond_hoe"
+    ]
+  },
+  "result": {
+    "id": "hypixel:mathematical_hoe_blueprint",
+    "count": 1
+  }
+}
