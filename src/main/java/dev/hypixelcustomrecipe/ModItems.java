@@ -118,9 +118,9 @@ public final class ModItems {
             "Mana Cost: 15",
             "Cooldown: 2 ticks");
 
-    public static final Item MINING_SACK = registerItemOnlyTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Stores Overworld ores, ore drops, minerals, and stone.", "Also accepts Nether quartz and netherite materials.", "Does not accept End gemstones or unrelated mining drops.", "Automatically stores matching items while in your inventory.", "Left-click to withdraw a stack; right-click for one; shift-click for all.", "Glows when it contains stored items.", "Item only: no block is registered for this sack.", "Right-click to view supported items and stored counts.");
-    public static final Item COMBAT_SACK = registerItemOnlyTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Only accepts existing mob drops and combat loot.", "Automatically stores matching drops while this sack is in your inventory.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw a stack; right-click for one; shift-click for all.", "Glows when it contains stored items.", "Item only: no block is registered for this sack.", "Right-click to view supported items and stored counts.");
-    public static final Item FARMING_SACK = registerItemOnlyTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Only accepts existing crops, seeds, and farming materials.", "Automatically stores matching drops while this sack is in your inventory.", "Matching items combine into a virtual count beyond normal stack limits.", "Left-click to withdraw a stack; right-click for one; shift-click for all.", "Glows when it contains stored items.", "Item only: no block is registered for this sack.", "Right-click to view supported items and stored counts.");
+    public static final Item MINING_SACK = registerItemOnlyTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Stores Overworld ores, minerals, and stone.", "Also stores Nether quartz and netherite.", "Right-click to view and withdraw items.");
+    public static final Item COMBAT_SACK = registerItemOnlyTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Stores mob drops and combat loot.", "Automatically collects matching drops.", "Right-click to view and withdraw items.");
+    public static final Item FARMING_SACK = registerItemOnlyTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Stores crops, seeds, and farming materials.", "Automatically collects matching drops.", "Right-click to view and withdraw items.");
 
     private ModItems() {
     }
@@ -264,6 +264,12 @@ public final class ModItems {
                 ResolvableProfile skullProfile = stack.get(DataComponents.PROFILE);
                 if (skullProfile != null) {
                     out.set(DataComponents.PROFILE, skullProfile);
+                }
+                // Polymer sends a vanilla player-head fallback to clients. Copy the
+                // dynamic glint component onto that fallback stack as well.
+                Boolean glint = stack.get(DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+                if (glint != null) {
+                    out.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
                 }
             }
         };
