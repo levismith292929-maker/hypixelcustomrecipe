@@ -748,8 +748,13 @@ public final class SkyblockPlayerState {
         if (isArmorPiece(player, EquipmentSlot.LEGS, "necron_leggings")) armorBonusPerFourSeconds += 100.0;
         if (isArmorPiece(player, EquipmentSlot.FEET, "necron_boots")) armorBonusPerFourSeconds += 25.0;
 
+        if (player instanceof ServerPlayer serverPlayer) {
+            for (EquipmentSlot slot : slots) {
+                armorBonusPerFourSeconds += EnchantmentSupport.level(serverPlayer, player.getItemBySlot(slot), "rejuvenate") * 10.0;
+            }
+        }
         double healthPerFourSeconds = 25.0 + armorBonusPerFourSeconds;
-        
+
         healthRegenerationProgress += healthPerFourSeconds / 80.0;
 
         int wholeHealth = (int) healthRegenerationProgress;
