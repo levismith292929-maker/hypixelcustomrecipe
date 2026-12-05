@@ -23,16 +23,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class FarmingHandler {
     private static final Set<UUID> EXTRA_BREAKS = ConcurrentHashMap.newKeySet();
-    private static final Set<BlockPos> NATURALLY_GROWN_SUGARCANE = ConcurrentHashMap.newKeySet();
     private static final ConcurrentHashMap<BreakKey, Integer> PENDING_SUGARCANE_XP = new ConcurrentHashMap<>();
 
     private record BreakKey(UUID playerId, BlockPos pos) {}
 
     private FarmingHandler() {}
-
-    public static void markNaturalSugarCaneGrowth(BlockPos pos) {
-        NATURALLY_GROWN_SUGARCANE.add(pos.immutable());
-    }
 
     public static void initialize() {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
@@ -143,20 +138,19 @@ public final class FarmingHandler {
 
         if (topY - bottomY + 1 < 2) return 0;
 
+        // Every cane block in the harvested portion of a mature stalk grants 1 XP.
+        // Count the actual blocks rather than growth markers, which can be missed
+        // when random ticks are skipped or the player joins after growth occurred.
         int xp = 0;
         for (int y = brokenPos.getY(); y <= topY; y++) {
-            BlockPos part = new BlockPos(brokenPos.getX(), y, brokenPos.getZ());
-            if (world.getBlockState(part).is(Blocks.SUGAR_CANE)
-                    && NATURALLY_GROWN_SUGARCANE.contains(part)) xp++;
+            if (world.getBlockState(new BlockPos(brokenPos.getX(), y, brokenPos.getZ()))
+                    .is(Blocks.SUGAR_CANE)) xp++;
         }
         return xp;
     }
 
     private static void clearSugarCaneMarkersAbove(BlockPos pos) {
-        NATURALLY_GROWN_SUGARCANE.remove(pos);
-        for (int y = pos.getY() + 1; y <= pos.getY() + 16; y++) {
-            NATURALLY_GROWN_SUGARCANE.remove(new BlockPos(pos.getX(), y, pos.getZ()));
-        }
+        // No per-block growth markers are needed; XP is counted from the stalk itself.
     }
 
     private static void harvestNearby(ServerLevel level, ServerPlayer player, BlockPos origin) {
