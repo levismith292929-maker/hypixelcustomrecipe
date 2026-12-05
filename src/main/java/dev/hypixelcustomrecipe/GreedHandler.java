@@ -71,7 +71,7 @@ public final class GreedHandler {
                 if (ancientDebris) {
                     // Match vanilla's ore_drops bonus formula: multiply the base
                     // drop by a random integer from 1 through (Greed level + 1).
-                    int fortuneMultiplier = 1 + level.random.nextInt(greed + 1);
+                    int fortuneMultiplier = 1 + serverPlayer.getRandom().nextInt(greed + 1);
                     setDropCount(level, drop, drop.getItem().getCount() * fortuneMultiplier);
                 } else {
                     setDropCount(level, drop, drop.getItem().getCount() + additiveBonus);
