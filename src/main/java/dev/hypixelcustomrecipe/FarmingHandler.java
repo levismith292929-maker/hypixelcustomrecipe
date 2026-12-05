@@ -226,7 +226,7 @@ public final class FarmingHandler {
         if (seed == null || planted == null || !level.getBlockState(pos).isAir()) return;
         BlockState ground = level.getBlockState(pos.below());
         boolean validGround = crop == Blocks.NETHER_WART
-                ? (ground.is(Blocks.SOUL_SAND) || ground.is(Blocks.SOUL_SOIL))
+                ? ground.is(Blocks.SOUL_SAND)
                 : crop == Blocks.SUGAR_CANE
                     ? isSugarCaneGround(level, pos)
                     : crop == Blocks.SWEET_BERRY_BUSH
