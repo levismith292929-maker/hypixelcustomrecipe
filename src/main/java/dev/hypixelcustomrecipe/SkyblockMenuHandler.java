@@ -1,0 +1,125 @@
+package dev.hypixelcustomrecipe;
+
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.server.level.ServerPlayer;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Chest-GUI based SkyBlock menu and stat/level screens. */
+public final class SkyblockMenuHandler {
+    private SkyblockMenuHandler() {}
+
+    public static void openMain(ServerPlayer player) {
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        SimpleContainer c = container(9);
+        c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
+        c.setItem(2, icon(Items.BUNDLE, "Accessory Bag", "Open your accessory storage."));
+        c.setItem(3, icon(Items.EXPERIENCE_BOTTLE, "Levels", "View your Player, Combat, Mining, and Farming levels."));
+        c.setItem(4, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
+        c.setItem(5, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled()));
+        c.setItem(6, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled()));
+        open(player, c, MenuType.GENERIC_9x1, 1, "Menu");
+    }
+
+    public static void openStats(ServerPlayer player) {
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        SkyblockStats stats = state.applyPetStatBonuses(AccessoryBag.applyAdminRing(player, state.applyCategoryBonuses(
+                SkyblockLevelBonuses.apply(VanillaWeaponStats.applyHeldWeapon(
+                        ModArmorItems.getSkyblockStats(player), player.getMainHandItem()), state.level()))));
+        stats = state.applyKeepInventoryPenalty(stats);
+        SkyblockManaState mana = state.mana();
+        SimpleContainer c = filled(54);
+        c.setItem(10, icon(Items.EXPERIENCE_BOTTLE, "Player Levels",
+                "Level: " + state.level(), "Experience: " + state.levelExperience() + "/" + state.levelExperienceRequired()));
+        c.setItem(11, icon(Items.DIAMOND_AXE, "Strength", "Strength: " + stats.strength()));
+        c.setItem(12, icon(Items.CHAINMAIL_CHESTPLATE, "Strength from Armor", "Strength from Armor: " + stats.armorStrength()));
+        c.setItem(14, icon(Items.IRON_SPEAR, "Crit Chance", "Crit Chance: " + stats.critChance() + "%"));
+        c.setItem(15, icon(Items.NETHERITE_SPEAR, "Crit Damage", "Crit Damage: " + stats.critDamage() + "%"));
+        c.setItem(16, icon(Items.LAPIS_LAZULI, "Maximum Mana", "Maximum Mana: " + mana.maximumMana()));
+        c.setItem(29, glintIcon(Items.LAPIS_BLOCK, "Mana Regen", true, "Mana Regeneration: " + mana.regenerationPerSecond() + " per second"));
+        c.setItem(30, icon(Items.DIAMOND_CHESTPLATE, "Defense", "Defense: " + stats.defense()));
+        c.setItem(32, icon(Items.NETHERITE_CHESTPLATE, "True Defense", "True Defense: " + state.activePet().trueDefenseBonus()));
+        c.setItem(33, icon(Items.PLAYER_HEAD, "Intelligence", "Intelligence: " + stats.intelligence()));
+        c.setItem(49, icon(Items.BARRIER, "Go Back", "Return to the Menu."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Stats");
+    }
+
+    public static void openLevels(ServerPlayer player) {
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        SimpleContainer c = filled(27);
+        c.setItem(10, icon(Items.PLAYER_HEAD, "Player Level",
+                "Level: " + state.level(), "XP: " + state.levelExperience() + "/" + state.levelExperienceRequired()));
+        c.setItem(12, icon(Items.STONE, "Mining Level",
+                "Level: " + state.miningLevel(), "XP: " + state.miningExperience() + "/" + state.miningExperienceRequired()));
+        c.setItem(14, icon(Items.IRON_SWORD, "Combat Level",
+                "Level: " + state.combatLevel(), "XP: " + state.combatExperience() + "/" + state.combatExperienceRequired()));
+        c.setItem(16, icon(Items.WHEAT, "Farming Level",
+                "Level: " + state.farmingLevel(), "XP: " + state.farmingExperience() + "/" + state.farmingExperienceRequired()));
+        c.setItem(22, icon(Items.BARRIER, "Go Back", "Return to the Menu."));
+        open(player, c, MenuType.GENERIC_9x3, 3, "Levels");
+    }
+
+    /** Prevents GUI icons from being picked up and routes button clicks. */
+    public static boolean handleMenuClick(ServerPlayer player, String title, int slot, int button) {
+        int size = switch (title) { case "Menu" -> 9; case "Stats" -> 54; case "Levels" -> 27; default -> 0; };
+        if (size == 0 || slot >= size) return false;
+        if (button != 0 && button != 1) return true;
+        if (title.equals("Menu")) {
+            switch (slot) {
+                case 1 -> openStats(player);
+                case 2 -> AccessoryBag.open(player);
+                case 3 -> openLevels(player);
+                case 4 -> { SkyblockPlayerState.get(player).toggleLevelMessages(); openMain(player); }
+                case 5 -> { SkyblockPlayerState.get(player).toggleKeepInventory(); openMain(player); }
+                case 6 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
+            }
+        } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
+            openMain(player);
+        } else if (title.equals("Stats") && slot == 10) {
+            openLevels(player);
+        }
+        return true;
+    }
+
+    private static SimpleContainer container(int size) {
+        return new SimpleContainer(size) {
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
+        };
+    }
+    private static SimpleContainer filled(int size) {
+        SimpleContainer c = container(size);
+        ItemStack filler = icon(Items.PURPLE_STAINED_GLASS_PANE, " ", "");
+        for (int i = 0; i < size; i++) c.setItem(i, filler.copy());
+        return c;
+    }
+    private static ItemStack toggle(Item item, String name, boolean enabled) {
+        return glintIcon(item, name, enabled, enabled ? "Enabled" : "Disabled", "Click to toggle.");
+    }
+    private static ItemStack glintIcon(Item item, String name, boolean glint, String... lore) {
+        ItemStack stack = icon(item, name, lore);
+        stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, glint);
+        return stack;
+    }
+    private static ItemStack icon(Item item, String name, String... lore) {
+        ItemStack stack = new ItemStack(item);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name));
+        List<Component> lines = new ArrayList<>();
+        for (String line : lore) lines.add(Component.literal(line));
+        if (!lines.isEmpty()) stack.set(DataComponents.LORE, new ItemLore(lines));
+        return stack;
+    }
+    private static void open(ServerPlayer player, SimpleContainer c, MenuType<?> type, int rows, String title) {
+        player.openMenu(new SimpleMenuProvider(
+                (id, inventory, owner) -> new ChestMenu(type, id, inventory, c, rows),
+                Component.literal(title)));
+    }
+}
