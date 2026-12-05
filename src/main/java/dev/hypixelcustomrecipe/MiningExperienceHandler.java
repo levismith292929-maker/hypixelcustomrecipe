@@ -147,6 +147,7 @@ public final class MiningExperienceHandler {
         if (!mined) return;
 
         AutoPickupHandler.collectFreshDrops(level, player, area, existing);
+        MidasPickaxeHandler.multiplySpreadDrops(level, player, candidate, area, existing);
         if (playerPlaced) {
             PlayerPlacedBlockData.get(level).remove(level, target);
         } else {
