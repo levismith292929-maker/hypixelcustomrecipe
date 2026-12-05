@@ -316,6 +316,10 @@ public final class ModArmorItems {
                 defense += VANILLA_ARMOR_DEFENSE.getOrDefault(itemId.getPath(), 0);
                 armorStrength += VANILLA_ARMOR_STRENGTH.getOrDefault(itemId.getPath(), 0);
             }
+            if (player instanceof ServerPlayer serverPlayer) {
+                health += EnchantmentSupport.level(serverPlayer, equipped, "growth") * 25;
+                intelligence += EnchantmentSupport.level(serverPlayer, equipped, "mana_vampire") * 50;
+            }
         }
 
         boolean darkRoaring = isWearingFullDarkRoaringSet(player);
