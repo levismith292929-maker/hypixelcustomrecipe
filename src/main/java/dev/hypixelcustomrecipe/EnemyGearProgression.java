@@ -55,6 +55,7 @@ public final class EnemyGearProgression {
     // Extended maxima are stored separately because Minecraft's MAX_HEALTH
     // attribute is clamped to its vanilla attribute range.
     private static final Map<UUID, Double> EXTENDED_MOB_MAX_HEALTH = new ConcurrentHashMap<>();
+    private static final Map<UUID, Double> BASE_MOB_MAX_HEALTH = new ConcurrentHashMap<>();
     private static final Map<UUID, Bloodlust> BLOODLUST = new ConcurrentHashMap<>();
     private static final Map<UUID, Vec3> ROARING_LAST_POSITIONS = new ConcurrentHashMap<>();
     private static final Map<UUID, List<TrailSegment>> ROARING_TRAILS = new ConcurrentHashMap<>();
@@ -176,6 +177,7 @@ public final class EnemyGearProgression {
             REAPER_KILLS.clear();
             LAST_HEALTHBAR_UPDATE.clear();
             EXTENDED_MOB_MAX_HEALTH.clear();
+            BASE_MOB_MAX_HEALTH.clear();
             BLOODLUST.clear();
             ROARING_LAST_POSITIONS.clear();
             ROARING_TRAILS.clear();
@@ -203,6 +205,15 @@ public final class EnemyGearProgression {
                 lastPlayerScan = gameTime;
                 GLOBAL_AVERAGES = calculateAverages(server);
                 GLOBAL_AVERAGE_PLAYER_DAMAGE = calculateAveragePlayerNormalDamage(server);
+                // Refresh already-loaded mobs too, preserving their current health percentage.
+                for (ServerLevel world : server.getAllLevels()) {
+                    for (net.minecraft.world.entity.Entity entity : world.getAllEntities()) {
+                        if (entity instanceof Mob mob && isEligibleMob(mob)
+                                && BASE_MOB_MAX_HEALTH.containsKey(mob.getUUID())) {
+                            applyMobSpawnHealth(mob);
+                        }
+                    }
+                }
                 for (Mob pending : PENDING_EQUIPMENT.values()) {
                     if (pending.isAlive() && !pending.isRemoved()
                             && pending.level() instanceof ServerLevel pendingLevel
@@ -425,6 +436,10 @@ public final class EnemyGearProgression {
         SkyblockStats stats = applyMobAccessoryStats(mob, ModArmorItems.getSkyblockStats(mob));
         var maxHealth = mob.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth == null) return;
+        double previousMaximum = Math.max(1.0D, mob.getMaxHealth());
+        double previousHealthRatio = Math.max(0.0D, Math.min(1.0D, mob.getHealth() / previousMaximum));
+        double baseMaximum = BASE_MOB_MAX_HEALTH.computeIfAbsent(
+                mob.getUUID(), ignored -> maxHealth.getBaseValue());
         double armorHealthScale = Math.max(0.1D,
                 stats.health() / (double) SkyblockStats.BASE.health());
         // Enemy durability follows the live average weapon tier as well as its
@@ -433,7 +448,7 @@ public final class EnemyGearProgression {
         Averages averages = GLOBAL_AVERAGES;
         double weaponProgressionScale = Math.max(1.0D,
                 Math.min(50.0D, averages.weapon * 2.0D));
-        double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
+        double scaledHealth = baseMaximum * armorHealthScale * weaponProgressionScale;
         // Every managed mob, in every dimension, uses five times the average
         // online player's normal (non-critical) melee damage as its health.
         double averagePlayerNormalDamage = GLOBAL_AVERAGE_PLAYER_DAMAGE;
@@ -444,7 +459,7 @@ public final class EnemyGearProgression {
         // Keep the vanilla attribute valid, but use LivingEntity's normal Health
         // value with the extended getMaxHealth override for the real maximum.
         maxHealth.setBaseValue(Math.max(1.0D, Math.min(1024.0D, finalHealth)));
-        mob.setHealth((float) mob.getMaxHealth());
+        mob.setHealth((float) Math.max(1.0D, Math.min(finalHealth, finalHealth * previousHealthRatio)));
     }
 
     public static double getExtendedMobMaxHealth(Mob mob) {
@@ -463,6 +478,8 @@ public final class EnemyGearProgression {
         if (!(entity instanceof Mob mob) || !isManagedMob(mob)) return;
         double maximum = getExtendedMobMaxHealth(mob);
         if (maximum > 0.0D) output.putDouble("hypixel_extended_max_health", maximum);
+        double baseMaximum = BASE_MOB_MAX_HEALTH.getOrDefault(mob.getUUID(), 0.0D);
+        if (baseMaximum > 0.0D) output.putDouble("hypixel_enemy_base_max_health", baseMaximum);
     }
 
     public static void loadExtendedMobHealth(LivingEntity entity,
@@ -471,6 +488,10 @@ public final class EnemyGearProgression {
         double maximum = input.getDoubleOr("hypixel_extended_max_health", 0.0D);
         if (maximum > 0.0D && Double.isFinite(maximum)) {
             setExtendedMobMaxHealth(mob, maximum);
+        }
+        double baseMaximum = input.getDoubleOr("hypixel_enemy_base_max_health", 0.0D);
+        if (baseMaximum > 0.0D && Double.isFinite(baseMaximum)) {
+            BASE_MOB_MAX_HEALTH.put(mob.getUUID(), baseMaximum);
         }
     }
 
