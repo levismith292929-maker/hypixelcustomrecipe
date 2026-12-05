@@ -138,12 +138,9 @@ public final class EnemyGearProgression {
             Map.entry("admin_ring", 10)
     ));
 
-    // Enemy progression is isolated by dimension: players in one world never
-    // raise equipment or health scaling in another world.
-    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Averages>
-            WORLD_AVERAGES = new ConcurrentHashMap<>();
-    private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Double>
-            WORLD_BEST_PLAYER_DAMAGE = new ConcurrentHashMap<>();
+    // One server-wide progression average drives every managed mob in every dimension.
+    private static volatile Averages GLOBAL_AVERAGES = Averages.EMPTY;
+    private static volatile double GLOBAL_AVERAGE_PLAYER_DAMAGE;
     private static long lastPlayerScan = Long.MIN_VALUE;
 
     private EnemyGearProgression() {}
@@ -182,8 +179,8 @@ public final class EnemyGearProgression {
             BLOODLUST.clear();
             ROARING_LAST_POSITIONS.clear();
             ROARING_TRAILS.clear();
-            WORLD_AVERAGES.clear();
-            WORLD_BEST_PLAYER_DAMAGE.clear();
+            GLOBAL_AVERAGES = Averages.EMPTY;
+            GLOBAL_AVERAGE_PLAYER_DAMAGE = 0.0D;
             lastPlayerScan = Long.MIN_VALUE;
             AccessoryBag.clearWorldCache();
             GemTankMenu.clearWorldCache();
@@ -194,7 +191,7 @@ public final class EnemyGearProgression {
             // New mobs can load before the first player-progression scan. Defer
             // their first equipment roll so they never permanently spawn unequipped.
             if (mob.tickCount == 0) {
-                if (WORLD_AVERAGES.containsKey(level.dimension())) equipForCurrentProgression(mob, level);
+                if (GLOBAL_AVERAGES != Averages.EMPTY) equipForCurrentProgression(mob, level);
                 else PENDING_EQUIPMENT.put(mob.getUUID(), mob);
             }
         });
@@ -204,21 +201,18 @@ public final class EnemyGearProgression {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) scanPlayer(player);
             if (gameTime % 20L == 0L || lastPlayerScan == Long.MIN_VALUE) {
                 lastPlayerScan = gameTime;
-                for (ServerLevel world : server.getAllLevels()) {
-                    WORLD_AVERAGES.put(world.dimension(), calculateAverages(server, world));
-                    WORLD_BEST_PLAYER_DAMAGE.put(world.dimension(),
-                            calculateBestPlayerNormalDamage(world));
-                }
+                GLOBAL_AVERAGES = calculateAverages(server);
+                GLOBAL_AVERAGE_PLAYER_DAMAGE = calculateAveragePlayerNormalDamage(server);
                 for (Mob pending : PENDING_EQUIPMENT.values()) {
                     if (pending.isAlive() && !pending.isRemoved()
                             && pending.level() instanceof ServerLevel pendingLevel
-                            && WORLD_AVERAGES.containsKey(pendingLevel.dimension())) {
+                            && GLOBAL_AVERAGES != Averages.EMPTY) {
                         equipForCurrentProgression(pending, pendingLevel);
                     }
                 }
                 PENDING_EQUIPMENT.entrySet().removeIf(entry ->
                         entry.getValue() == null || entry.getValue().isRemoved()
-                                || WORLD_AVERAGES.containsKey(entry.getValue().level().dimension()));
+                                || GLOBAL_AVERAGES != Averages.EMPTY);
             }
             LAST_DODGE.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
             NEXT_ABILITY.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
@@ -289,9 +283,8 @@ public final class EnemyGearProgression {
         if (usable > progress.usable) progress.usable = usable;
     }
 
-    private static Averages calculateAverages(MinecraftServer server, ServerLevel world) {
-        List<ServerPlayer> players = server.getPlayerList().getPlayers().stream()
-                .filter(player -> player.level() == world).toList();
+    private static Averages calculateAverages(MinecraftServer server) {
+        List<ServerPlayer> players = server.getPlayerList().getPlayers();
         if (players.isEmpty()) return Averages.EMPTY;
         double weapon = 0.0D;
         double usable = 0.0D;
@@ -400,7 +393,7 @@ public final class EnemyGearProgression {
     }
 
     private static void equipForCurrentProgression(Mob mob, ServerLevel level) {
-        Averages current = WORLD_AVERAGES.getOrDefault(level.dimension(), Averages.EMPTY);
+        Averages current = GLOBAL_AVERAGES;
         // Clear vanilla random equipment so it cannot bypass the progression cap.
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND,
                 EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
@@ -437,17 +430,15 @@ public final class EnemyGearProgression {
         // Enemy durability follows the live average weapon tier as well as its
         // equipped armor. This prevents late-game weapons from one-tapping
         // ordinary-health mobs while keeping early-game mobs close to vanilla.
-        Averages worldAverages = mob.level() instanceof ServerLevel world
-                ? WORLD_AVERAGES.getOrDefault(world.dimension(), Averages.EMPTY) : Averages.EMPTY;
+        Averages averages = GLOBAL_AVERAGES;
         double weaponProgressionScale = Math.max(1.0D,
-                Math.min(50.0D, worldAverages.weapon * 2.0D));
+                Math.min(50.0D, averages.weapon * 2.0D));
         double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
-        // Each managed mob has five times the strongest player's normal,
-        // non-critical melee attack damage in this dimension.
-        double bestPlayerNormalDamage = mob.level() instanceof ServerLevel world
-                ? WORLD_BEST_PLAYER_DAMAGE.getOrDefault(world.dimension(), 0.0D) : 0.0D;
-        double finalHealth = bestPlayerNormalDamage > 0.0D
-                ? Math.max(1.0D, Math.ceil(bestPlayerNormalDamage * 5.0D))
+        // Every managed mob, in every dimension, uses five times the average
+        // online player's normal (non-critical) melee damage as its health.
+        double averagePlayerNormalDamage = GLOBAL_AVERAGE_PLAYER_DAMAGE;
+        double finalHealth = averagePlayerNormalDamage > 0.0D
+                ? Math.max(1.0D, Math.ceil(averagePlayerNormalDamage * 5.0D))
                 : Math.min(2_000_000.0D, scaledHealth);
         setExtendedMobMaxHealth(mob, finalHealth);
         // Keep the vanilla attribute valid, but use LivingEntity's normal Health
@@ -483,10 +474,10 @@ public final class EnemyGearProgression {
         }
     }
 
-    private static double calculateBestPlayerNormalDamage(ServerLevel world) {
-        double bestDamage = 0.0D;
-        for (ServerPlayer player : world.getServer().getPlayerList().getPlayers()) {
-            if (player.level() != world) continue;
+    private static double calculateAveragePlayerNormalDamage(MinecraftServer server) {
+        double totalDamage = 0.0D;
+        int playerCount = 0;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             SkyblockPlayerState state = SkyblockPlayerState.get(player);
             SkyblockStats stats = state.applyCategoryBonuses(
                     VanillaWeaponStats.applyHeldWeapon(
@@ -502,11 +493,12 @@ public final class EnemyGearProgression {
             double damage = stats.calculateWeaponDamage(false)
                     * state.activePet().damageMultiplier()
                     * AccessoryBag.damageBonusMultiplier(player);
-            if (Double.isFinite(damage) && damage > bestDamage) {
-                bestDamage = damage;
+            if (Double.isFinite(damage) && damage >= 0.0D) {
+                totalDamage += damage;
+                playerCount++;
             }
         }
-        return bestDamage;
+        return playerCount == 0 ? 0.0D : totalDamage / playerCount;
     }
 
     private static void disableEquipmentDrops(Mob mob) {
