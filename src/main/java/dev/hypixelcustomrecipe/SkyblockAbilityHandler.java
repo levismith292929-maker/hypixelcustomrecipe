@@ -196,6 +196,8 @@ public final class SkyblockAbilityHandler {
                 useOreTracker(serverPlayer, stack);
             } else if (stack.is(ModItems.MINING_SACK) || stack.is(ModItems.COMBAT_SACK) || stack.is(ModItems.FARMING_SACK)) {
                 SackHandler.open(serverPlayer, stack);
+            } else if (stack.is(ModItems.DEEP_POCKET)) {
+                DeepPocketHandler.open(serverPlayer);
             } else if (stack.is(DatapackItems.PERSONAL_DELETOR_1) || stack.is(DatapackItems.PERSONAL_DELETOR_2)
                     || stack.is(DatapackItems.PERSONAL_DELETOR_3) || stack.is(DatapackItems.PERSONAL_DELETOR_4)
                     || stack.is(DatapackItems.PERSONAL_DELETOR_5)) {
