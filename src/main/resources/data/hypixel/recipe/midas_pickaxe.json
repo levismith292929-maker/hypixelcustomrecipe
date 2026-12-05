@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "BIB",
+    "IPI",
+    "BIB"
+  ],
+  "key": {
+    "B": [
+      "hypixel:compact_gold_block"
+    ],
+    "I": [
+      "hypixel:compact_gold_ingot"
+    ],
+    "P": [
+      "minecraft:golden_pickaxe"
+    ]
+  },
+  "result": {
+    "id": "hypixel:midas_pickaxe",
+    "count": 1
+  }
+}
