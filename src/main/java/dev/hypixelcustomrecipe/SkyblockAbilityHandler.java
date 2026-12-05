@@ -902,6 +902,10 @@ public final class SkyblockAbilityHandler {
 
     /** Starts the ore scan using the tier of tracker held by the player. */
     private static void useOreTracker(ServerPlayer player, ItemStack stack) {
+        if (OreTrackerSearch.stopIfActive(player)) {
+            player.sendSystemMessage(Component.literal("Ore Tracker beams disabled."));
+            return;
+        }
         int tier = stack.is(DatapackItems.ORE_TRACKER_5) ? 5
                 : stack.is(DatapackItems.ORE_TRACKER_4) ? 4
                 : stack.is(DatapackItems.ORE_TRACKER_3) ? 3
