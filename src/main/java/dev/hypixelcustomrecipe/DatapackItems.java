@@ -264,6 +264,7 @@ public final class DatapackItems {
         Item.Properties properties = new Item.Properties()
                 .setId(key)
                 .stacksTo(1)
+                .enchantable(15)
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(name, ItemFormatting.rarityColor(path)))
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY)
@@ -330,7 +331,7 @@ public final class DatapackItems {
                 .component(DataComponents.CUSTOM_NAME, displayName)
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !isMiningTool(path))
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, fallbackAttributeModifiers(fallback));
-        if (isGemstoneDrill(path)) {
+        if (isEnchantableGear(path)) {
             properties.enchantable(15);
         }
         // Explicitly point the client at this mod's item definition so Polymer
@@ -365,6 +366,18 @@ public final class DatapackItems {
         return switch (path) {
             case "ruby_drill", "amethyst_drill", "amber_drill", "topaz_drill",
                     "sapphire_drill", "jade_drill", "opal_drill", "jasper_drill" -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean isEnchantableGear(String path) {
+        return isGemstoneDrill(path) || switch (path) {
+            case "gemstone_gauntlet", "admin_drill",
+                    "gardeners_hoe", "farmers_hoe", "ranchers_hoe",
+                    "aotv", "aotd", "astraea", "hyperion", "voidsplit_katana",
+                    "atomsplit_katana", "livid_dagger", "dark_claymore", "hunter_knife",
+                    "zombie_sword", "ornate_zombie_sword", "embellished_zombie_sword",
+                    "soul_blade", "necrons_scythe" -> true;
             default -> false;
         };
     }
