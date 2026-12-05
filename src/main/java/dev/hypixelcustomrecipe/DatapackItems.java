@@ -96,6 +96,8 @@ public final class DatapackItems {
     public static final Item COMPACT_IRON_BLOCK = registerStackableGlint("compact_iron_block", "Compact Iron Block", Items.IRON_BLOCK);
     public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT);
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
+    public static final Item MIDAS_PICKAXE = register("midas_pickaxe", "Midas Pickaxe", Items.GOLDEN_PICKAXE,
+            "Mining Ability: Midas Touch", "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 10.");
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
             "A compact, deadly hunting blade.", "Supports Auto-Smelt.");
     public static final Item RAIDER_AXE = register("raider_axe", "Raider Axe", Items.IRON_AXE,
@@ -380,7 +382,7 @@ public final class DatapackItems {
 
     private static boolean isEnchantableGear(String path) {
         return isGemstoneDrill(path) || switch (path) {
-            case "gemstone_gauntlet", "admin_drill",
+            case "gemstone_gauntlet", "admin_drill", "midas_pickaxe",
                     "gardeners_hoe", "farmers_hoe", "ranchers_hoe",
                     "aotv", "aotd", "astraea", "hyperion", "voidsplit_katana",
                     "atomsplit_katana", "livid_dagger", "dark_claymore", "hunter_knife",
