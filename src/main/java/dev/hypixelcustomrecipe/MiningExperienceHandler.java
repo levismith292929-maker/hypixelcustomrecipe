@@ -90,11 +90,25 @@ public final class MiningExperienceHandler {
             mineSpreadBlock(level, player, corners[i - 4]);
         }
 
-        // IX-X complete the next 3x3 layer one block ahead.
-        // XI-XIV add one complete 3x3 layer per level.
-        // XV adds two final complete layers.
-        int fullLayers = spread >= 15 ? 7 : Math.max(0, spread - 8);
-        for (int layer = 1; layer <= fullLayers; layer++) {
+        // Spread IX adds the four sides one block ahead; X adds its corners.
+        BlockPos nextCenter = origin.relative(forwardDirection);
+        if (spread >= 9) {
+            mineSpreadBlock(level, player, nextCenter.relative(rightDirection));
+            mineSpreadBlock(level, player, nextCenter.relative(rightDirection.getOpposite()));
+            mineSpreadBlock(level, player, nextCenter.relative(upDirection));
+            mineSpreadBlock(level, player, nextCenter.relative(upDirection.getOpposite()));
+        }
+        if (spread >= 10) {
+            mineSpreadBlock(level, player, nextCenter.relative(rightDirection).relative(upDirection));
+            mineSpreadBlock(level, player, nextCenter.relative(rightDirection.getOpposite()).relative(upDirection));
+            mineSpreadBlock(level, player, nextCenter.relative(rightDirection).relative(upDirection.getOpposite()));
+            mineSpreadBlock(level, player, nextCenter.relative(rightDirection.getOpposite()).relative(upDirection.getOpposite()));
+        }
+
+        // XI-XIV add one complete 3x3 layer per level, starting two blocks ahead.
+        // XV adds two final complete layers (six and seven blocks ahead).
+        int fullLayers = spread >= 15 ? 6 : Math.max(0, spread - 10);
+        for (int layer = 2; layer <= fullLayers + 1; layer++) {
             BlockPos center = origin.relative(forwardDirection, layer);
             mineSpreadBlock(level, player, center.relative(rightDirection));
             mineSpreadBlock(level, player, center.relative(rightDirection.getOpposite()));
