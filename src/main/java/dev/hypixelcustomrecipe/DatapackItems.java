@@ -157,7 +157,7 @@ public final class DatapackItems {
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, iron, gold, diamond, emerald, or netherite vein",
             "within 60 blocks in your current dimension.", "Mana Cost: 100", "Cooldown: 30 seconds");
-    public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR,
+    public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR, "Right-click to open your SkyBlock menu.",
             "Open your SkyBlock Menu.",
             "Manage stats, accessories, levels, and settings.",
             "Keep Inventory: toggle per-player keep inventory with a 5% stat penalty.");
