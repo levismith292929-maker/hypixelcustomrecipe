@@ -8,7 +8,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class FarmingHandler {
     private static final Set<UUID> EXTRA_BREAKS = ConcurrentHashMap.newKeySet();
-    private static final ConcurrentHashMap<BreakKey, Integer> PENDING_SUGARCANE_XP = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<BreakKey, Set<UUID>> DROP_SNAPSHOTS = new ConcurrentHashMap<>();
 
     private record BreakKey(UUID playerId, BlockPos pos) {}
 
@@ -31,17 +33,23 @@ public final class FarmingHandler {
 
     public static void initialize() {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
-            if (player instanceof ServerPlayer sp) {
-                if ((sp.getMainHandItem().is(DatapackItems.FARMERS_HOE)
-                        || sp.getMainHandItem().is(DatapackItems.RANCHERS_HOE)
-                        || sp.getMainHandItem().is(DatapackItems.GARDENERS_HOE))
-                        && state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
-                    return false;
-                }
-                if (state.is(Blocks.SUGAR_CANE)) {
-                    PENDING_SUGARCANE_XP.put(new BreakKey(sp.getUUID(), pos.immutable()),
-                            sugarCaneXpForBreak(world, pos));
-                }
+            if (!(player instanceof ServerPlayer sp)) return true;
+
+            boolean customHoe = sp.getMainHandItem().is(DatapackItems.FARMERS_HOE)
+                    || sp.getMainHandItem().is(DatapackItems.RANCHERS_HOE)
+                    || sp.getMainHandItem().is(DatapackItems.GARDENERS_HOE);
+            if (customHoe && state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) {
+                return false;
+            }
+
+            if (EnchantmentSupport.level(sp, sp.getMainHandItem(), "delicate") > 0
+                    && delicateProtects(state, world, pos)) {
+                return false;
+            }
+
+            if (isCrop(state) && world instanceof ServerLevel level) {
+                DROP_SNAPSHOTS.put(new BreakKey(sp.getUUID(), pos.immutable()),
+                        snapshotDrops(level, new AABB(pos).inflate(2.0D)));
             }
             return true;
         });
@@ -85,22 +93,48 @@ public final class FarmingHandler {
         });
 
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
-            if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer sp)
-                    || player.getAbilities().instabuild) return;
+            if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer sp)) return;
+            BreakKey key = new BreakKey(sp.getUUID(), pos.immutable());
+            Set<UUID> before = DROP_SNAPSHOTS.remove(key);
+            if (player.getAbilities().instabuild) return;
 
             if (isCrop(state)) {
-                int xp = state.is(Blocks.SUGAR_CANE)
-                        ? PENDING_SUGARCANE_XP.getOrDefault(new BreakKey(sp.getUUID(), pos.immutable()), 0)
-                        : 1;
-                PENDING_SUGARCANE_XP.remove(new BreakKey(sp.getUUID(), pos.immutable()));
-                if (xp > 0) SkyblockPlayerState.get(sp).addFarmingExperience(sp, xp);
                 applyFarmingFortune(level, sp, pos);
-                clearSugarCaneMarkersAbove(pos);
+                int droppedItems = countFreshFarmingDrops(level, pos, before == null ? Set.of() : before);
+                if (droppedItems > 0) SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
+                autoPlant(level, sp, pos, state);
                 if (!EXTRA_BREAKS.contains(sp.getUUID())) harvestNearby(level, sp, pos);
             }
             if (state.is(BlockTags.LOGS) && sp.getMainHandItem().is(DatapackItems.TREECAPITATOR)
                     && !EXTRA_BREAKS.contains(sp.getUUID())) chopTree(level, sp, pos);
         });
+    }
+
+    private static boolean delicateProtects(BlockState state, net.minecraft.world.level.LevelAccessor world, BlockPos pos) {
+        if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) return true;
+        if (state.is(Blocks.PUMPKIN_STEM) || state.is(Blocks.ATTACHED_PUMPKIN_STEM)
+                || state.is(Blocks.MELON_STEM) || state.is(Blocks.ATTACHED_MELON_STEM)) return true;
+        if (state.is(Blocks.SUGAR_CANE)) {
+            return !world.getBlockState(pos.below()).is(Blocks.SUGAR_CANE);
+        }
+        return false;
+    }
+
+    private static Set<UUID> snapshotDrops(ServerLevel level, AABB area) {
+        Set<UUID> result = new HashSet<>();
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, area)) {
+            if (item.isAlive()) result.add(item.getUUID());
+        }
+        return result;
+    }
+
+    private static int countFreshFarmingDrops(ServerLevel level, BlockPos pos, Set<UUID> existing) {
+        int count = 0;
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.0D),
+                entity -> entity.isAlive() && !existing.contains(entity.getUUID()) && !entity.getItem().isEmpty())) {
+            if (SackHandler.isFarmingItem(item.getItem())) count = Math.addExact(count, item.getItem().getCount());
+        }
+        return count;
     }
 
     private static boolean isTillable(BlockState state) {
@@ -127,32 +161,6 @@ public final class FarmingHandler {
         return true;
     }
 
-    private static int sugarCaneXpForBreak(net.minecraft.world.level.LevelAccessor world, BlockPos brokenPos) {
-        int bottomY = brokenPos.getY();
-        while (world.getBlockState(new BlockPos(brokenPos.getX(), bottomY - 1, brokenPos.getZ()))
-                .is(Blocks.SUGAR_CANE)) bottomY--;
-
-        int topY = brokenPos.getY();
-        while (world.getBlockState(new BlockPos(brokenPos.getX(), topY + 1, brokenPos.getZ()))
-                .is(Blocks.SUGAR_CANE)) topY++;
-
-        if (topY - bottomY + 1 < 2) return 0;
-
-        // Every cane block in the harvested portion of a mature stalk grants exactly 1 Farming XP.
-        // Count the actual blocks rather than growth markers, which can be missed
-        // when random ticks are skipped or the player joins after growth occurred.
-        int xp = 0;
-        for (int y = brokenPos.getY(); y <= topY; y++) {
-            if (world.getBlockState(new BlockPos(brokenPos.getX(), y, brokenPos.getZ()))
-                    .is(Blocks.SUGAR_CANE)) xp++;
-        }
-        return xp;
-    }
-
-    private static void clearSugarCaneMarkersAbove(BlockPos pos) {
-        // No per-block growth markers are needed; XP is counted from the stalk itself.
-    }
-
     private static void harvestNearby(ServerLevel level, ServerPlayer player, BlockPos origin) {
         ItemStack held = player.getMainHandItem();
         int count = held.is(DatapackItems.GARDENERS_HOE) ? 2
@@ -169,11 +177,12 @@ public final class FarmingHandler {
                     BlockPos p = origin.offset(dx, 0, dz);
                     BlockState candidate = level.getBlockState(p);
                     if (isCrop(candidate) && fullyGrown(candidate)) {
-                        int xp = candidate.is(Blocks.SUGAR_CANE) ? sugarCaneXpForBreak(level, p) : 1;
+                        Set<UUID> before = snapshotDrops(level, new AABB(p).inflate(2.0D));
                         if (level.destroyBlock(p, true, player)) {
-                            if (xp > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, xp);
                             applyFarmingFortune(level, player, p);
-                            clearSugarCaneMarkersAbove(p);
+                            int droppedItems = countFreshFarmingDrops(level, p, before);
+                            if (droppedItems > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
+                            autoPlant(level, player, p, candidate);
                             harvested++;
                         }
                     }
@@ -182,6 +191,21 @@ public final class FarmingHandler {
         } finally {
             EXTRA_BREAKS.remove(player.getUUID());
         }
+    }
+
+    private static void autoPlant(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState harvested) {
+        if (EnchantmentSupport.level(player, player.getMainHandItem(), "auto_plant") <= 0) return;
+        Block crop = harvested.getBlock();
+        Item seed = null;
+        BlockState planted = null;
+        if (crop == Blocks.WHEAT) { seed = Items.WHEAT_SEEDS; planted = Blocks.WHEAT.defaultBlockState(); }
+        else if (crop == Blocks.CARROTS) { seed = Items.CARROT; planted = Blocks.CARROTS.defaultBlockState(); }
+        else if (crop == Blocks.POTATOES) { seed = Items.POTATO; planted = Blocks.POTATOES.defaultBlockState(); }
+        else if (crop == Blocks.BEETROOTS) { seed = Items.BEETROOT_SEEDS; planted = Blocks.BEETROOTS.defaultBlockState(); }
+        else if (crop == Blocks.NETHER_WART) { seed = Items.NETHER_WART; planted = Blocks.NETHER_WART.defaultBlockState(); }
+        if (seed == null || planted == null || !level.getBlockState(pos).isAir()
+                || !level.getBlockState(pos.below()).is(Blocks.FARMLAND)) return;
+        if (SackHandler.takeOneFarmingItem(player, seed)) level.setBlock(pos, planted, 3);
     }
 
     private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos) {
