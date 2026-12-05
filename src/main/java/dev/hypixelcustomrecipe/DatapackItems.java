@@ -42,7 +42,7 @@ public final class DatapackItems {
             "Hold it in your main hand to see where you are aiming.",
             "Right-click to teleport onto that block (up to 64 blocks away).",
             "Mana Cost: 50",
-            "Cooldown: 3 ticks", "Supports Auto-Smelt.");
+            "Cooldown: 3 ticks", "Auto-Smelt cooks raw food drops before sack storage.");
     public static final Item AOTD = register("aotd", "Aspect of the Dragon", Items.NETHERITE_SWORD,
             "Damage: 225", "Strength: 100",
             "Ability: Dragon Rage  RIGHT CLICK",
@@ -117,7 +117,7 @@ public final class DatapackItems {
     public static final Item OPAL_DRILL = registerMiningTool("opal_drill", "Opal Drill", "Ruby–Jasper");
     public static final Item JASPER_DRILL = registerMiningTool("jasper_drill", "Jasper Drill", "All Gemstones");
     public static final Item ADMIN_DRILL = register("admin_drill", "Admin Drill", Items.PRISMARINE_SHARD,
-            "Admin Item", "Instantly mines any block.", "Supports Spread and Auto-Smelt.");
+            "Admin Item", "Instantly mines any block.", "Spread mines +1 adjacent matching block per level.", "Auto-Smelt smelts raw ores before sack storage.");
     public static final Item GEMSTONE_GAUNTLET = registerMiningTool("gemstone_gauntlet", "Gemstone Gauntlet", "All Gemstones");
     public static final Item ENCHANTED_DIAMOND = registerStackableGlint("enchanted_diamond", "Enchanted Diamond", Items.DIAMOND, "Needs 160 diamonds to craft");
     public static final Item ENCHANTED_DIAMOND_BLOCK = registerStackableGlint("enchanted_diamond_block", "Enchanted Diamond Block", Items.DIAMOND_BLOCK, "Needs 80 enchanted diamonds to craft");
@@ -250,7 +250,7 @@ public final class DatapackItems {
     public static final Item PERSONAL_DELETOR_4 = registerStackableGlint("personal_deletor_4", "Personal Deletor IV", Items.DROPPER, "Right-click to configure 10 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
     public static final Item PERSONAL_DELETOR_5 = registerStackableGlint("personal_deletor_5", "Personal Deletor V", Items.DROPPER, "Right-click to configure 12 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
     public static final Item MATHEMATICAL_HOE_BLUEPRINT = registerStackableGlint("mathematical_hoe_blueprint", "Mathematical Hoe Blueprint", Items.PAPER, "Used to craft the Gardener's Hoe.");
-    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby fully grown crops.", "Supports Delicate, Auto-Plant, and Cultivation.");
+    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby fully grown crops.", "Delicate protects immature crops; Auto-Plant replants from inventory or Farming Sack.", "Cultivation: +20 Farming Fortune per level.");
     public static final Item FARMERS_HOE = register("farmers_hoe", "Farmer's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +100", "Only breaks fully grown crops.", "Harvests 5 nearby fully grown crops.", "Tills a 2x2 area.", "Supports Delicate, Auto-Plant, and Cultivation.");
     public static final Item RANCHERS_HOE = register("ranchers_hoe", "Rancher's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +200", "Only breaks fully grown crops.", "Harvests 9 nearby fully grown crops.", "Tills a 5x5 area with water in the center.", "Supports Delicate, Auto-Plant, and Cultivation.");
     public static final Item TREECAPITATOR = register("treecapitator", "Treecapitator", Items.DIAMOND_AXE, "Chops connected tree logs with one swing.");
@@ -305,7 +305,7 @@ public final class DatapackItems {
                 "Gemstone Mining",
                 "Can mine: " + gemstoneRange,
                 "",
-                "A specialized tool forged for gemstone mining.", "Supports Spread and Auto-Smelt.");
+                "A specialized tool forged for gemstone mining.", "Spread mines +1 adjacent matching block per level.", "Auto-Smelt smelts raw ores before sack storage.");
     }
 
     private static Item register(String path, String name, Item fallback, String... loreLines) {
