@@ -14,7 +14,6 @@ public final class HypixelCustomRecipe implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        // Register that namespace so Polymer includes them in its generated pack.
         PolymerResourcePackUtils.addModAssets("hypixel");
         ModItems.initialize();
         DatapackItems.initialize();
@@ -27,6 +26,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         GemstoneOreMiningHandler.initialize();
         AutoPickupHandler.initialize();
         MiningExperienceHandler.initialize();
+        GreedHandler.initialize();
         FarmingHandler.initialize();
         IronAlloyDropHandler.initialize();
         dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.initialize();
