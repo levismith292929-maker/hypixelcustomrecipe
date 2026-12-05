@@ -161,6 +161,7 @@ public final class AutoPickupHandler {
                 case "raw_iron" -> Items.IRON_INGOT;
                 case "raw_gold" -> Items.GOLD_INGOT;
                 case "raw_copper" -> Items.COPPER_INGOT;
+                case "ancient_debris" -> Items.NETHERITE_SCRAP;
                 case "raw_mithril" -> MithrilItems.MITHRIL_INGOT;
                 case "beef" -> Items.COOKED_BEEF;
                 case "porkchop" -> Items.COOKED_PORKCHOP;
