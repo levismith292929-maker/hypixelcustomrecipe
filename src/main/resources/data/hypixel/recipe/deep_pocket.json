@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "BBB",
+    "BSB",
+    "BBB"
+  ],
+  "key": {
+    "B": "minecraft:bundle",
+    "S": [
+      "hypixel:mining_sack",
+      "hypixel:combat_sack",
+      "hypixel:farming_sack"
+    ]
+  },
+  "result": {
+    "id": "hypixel:deep_pocket",
+    "count": 1
+  }
+}
