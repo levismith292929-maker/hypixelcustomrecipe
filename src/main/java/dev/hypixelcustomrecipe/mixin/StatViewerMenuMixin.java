@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.DatapackItems;
 import dev.hypixelcustomrecipe.SkyblockAbilityHandler;
+import dev.hypixelcustomrecipe.SkyblockMenuHandler;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -34,6 +35,12 @@ public abstract class StatViewerMenuMixin {
             return;
         }
 
+        String menuTitle = ((AbstractContainerMenu) (Object) this).getTitle().getString();
+        if (SkyblockMenuHandler.handleMenuClick(serverPlayer, menuTitle, slotId, button)) {
+            ci.cancel();
+            return;
+        }
+
         Slot clickedSlot;
         try {
             clickedSlot = getSlot(slotId);
@@ -43,7 +50,7 @@ public abstract class StatViewerMenuMixin {
 
         if (clickedSlot != null && clickedSlot.hasItem()
                 && clickedSlot.getItem().is(DatapackItems.STAT_VIEWER)) {
-            SkyblockAbilityHandler.showStats(serverPlayer);
+            SkyblockMenuHandler.openMain(serverPlayer);
             // Treat this as a button, not a normal inventory pickup.
             ci.cancel();
         }
