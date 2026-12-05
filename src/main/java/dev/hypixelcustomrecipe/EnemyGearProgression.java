@@ -509,8 +509,8 @@ public final class EnemyGearProgression {
             stats = VengenceHandler.applyActiveBuff(player, stats);
             stats = state.applyPetStatBonuses(stats);
 
-            // Explicitly exclude critical damage. Compare the strongest normal
-            // attack among players in this world, not the world average.
+            // Exclude critical damage; this is the average normal melee attack
+            // across all online players, regardless of their current dimension.
             double damage = stats.calculateWeaponDamage(false)
                     * state.activePet().damageMultiplier()
                     * AccessoryBag.damageBonusMultiplier(player);
