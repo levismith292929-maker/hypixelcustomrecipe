@@ -222,12 +222,19 @@ public final class FarmingHandler {
                     : crop == Blocks.SWEET_BERRY_BUSH
                         ? (ground.is(BlockTags.DIRT) || ground.is(Blocks.FARMLAND))
                         : crop == Blocks.CACTUS
-                            ? (ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND))
-                                && java.util.Arrays.stream(Direction.Plane.HORIZONTAL.stream().toArray(Direction[]::new))
-                                    .allMatch(direction -> level.getBlockState(pos.relative(direction)).isAir())
-                            : ground.is(Blocks.FARMLAND);
+                    ? isCactusGround(level, pos)
+                    : ground.is(Blocks.FARMLAND);
         if (!validGround) return;
         if (SackHandler.takeOneFarmingItem(player, seed)) level.setBlock(pos, planted, 3);
+    }
+
+    private static boolean isCactusGround(ServerLevel level, BlockPos pos) {
+        BlockState ground = level.getBlockState(pos.below());
+        if (!(ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND))) return false;
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (!level.getBlockState(pos.relative(direction)).isAir()) return false;
+        }
+        return true;
     }
 
     private static boolean isSugarCaneGround(ServerLevel level, BlockPos pos) {
