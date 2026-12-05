@@ -13,9 +13,7 @@
     "count": 1,
     "components": {
       "minecraft:stored_enchantments": {
-        "levels": {
-          "hypixelcustomrecipe:auto_plant": 1
-        }
+        "hypixelcustomrecipe:auto_plant": 1
       }
     }
   }
