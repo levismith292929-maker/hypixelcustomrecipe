@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Applies the Midas Pickaxe's tenfold multiplier to every gold-ore drop. */
+/** Applies the Midas Pickaxe's 25-fold multiplier to every gold-ore drop. */
 public final class MidasPickaxeHandler {
     private MidasPickaxeHandler() {}
 
@@ -67,7 +67,7 @@ public final class MidasPickaxeHandler {
     private static void multiplyFreshDrops(ServerLevel level, AABB area, Set<UUID> existing) {
         for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area,
                 item -> item.isAlive() && !existing.contains(item.getUUID()) && !item.getItem().isEmpty())) {
-            setDropCount(level, drop, drop.getItem().getCount() * 10);
+            setDropCount(level, drop, drop.getItem().getCount() * 25);
         }
     }
 
