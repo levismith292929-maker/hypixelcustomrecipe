@@ -350,7 +350,8 @@ public final class SackHandler {
             "diamond_block", "emerald_block", "lapis_block", "redstone_block",
             "amethyst_shard", "amethyst_block",
             "nether_quartz_ore", "quartz", "quartz_block",
-            "ancient_debris", "netherite_scrap", "netherite_ingot", "netherite_block"
+            "ancient_debris", "netherite_scrap", "netherite_ingot", "netherite_block",
+            "mithril_ore", "raw_mithril", "mithril_ingot"
     );
 
     private static Type category(ItemStack stack) {
