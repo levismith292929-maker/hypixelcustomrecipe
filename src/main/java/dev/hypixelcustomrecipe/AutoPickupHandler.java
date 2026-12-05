@@ -12,6 +12,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
@@ -41,7 +43,7 @@ public final class AutoPickupHandler {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
             if (world instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer) {
                 BREAK_SNAPSHOTS.put(serverPlayer.getUUID(),
-                        snapshot(level, new AABB(pos).inflate(2.0D)));
+                        snapshot(level, blockDropArea(pos, state)));
             }
             return true;
         });
@@ -50,7 +52,7 @@ public final class AutoPickupHandler {
             if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer serverPlayer)) return;
             Set<UUID> existing = BREAK_SNAPSHOTS.remove(serverPlayer.getUUID());
             if (existing == null) existing = Set.of();
-            schedule(level, serverPlayer, new AABB(pos).inflate(2.0D), existing);
+            schedule(level, serverPlayer, blockDropArea(pos, state), existing);
         });
 
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
@@ -77,6 +79,13 @@ public final class AutoPickupHandler {
             }
             processPending(server);
         });
+    }
+
+    private static AABB blockDropArea(BlockPos pos, BlockState state) {
+        AABB area = new AABB(pos).inflate(2.0D);
+        return state.is(Blocks.SUGAR_CANE) || state.is(Blocks.CACTUS)
+                ? area.expandTowards(0.0D, 64.0D, 0.0D)
+                : area;
     }
 
     /** Snapshot existing ground items before a secondary block break. */
