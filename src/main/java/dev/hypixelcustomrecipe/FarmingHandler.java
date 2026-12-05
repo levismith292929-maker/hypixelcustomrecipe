@@ -211,13 +211,21 @@ public final class FarmingHandler {
         else if (crop == Blocks.BEETROOTS) { seed = Items.BEETROOT_SEEDS; planted = Blocks.BEETROOTS.defaultBlockState(); }
         else if (crop == Blocks.NETHER_WART) { seed = Items.NETHER_WART; planted = Blocks.NETHER_WART.defaultBlockState(); }
         else if (crop == Blocks.SUGAR_CANE) { seed = Items.SUGAR_CANE; planted = Blocks.SUGAR_CANE.defaultBlockState(); }
+        else if (crop == Blocks.SWEET_BERRY_BUSH) { seed = Items.SWEET_BERRIES; planted = Blocks.SWEET_BERRY_BUSH.defaultBlockState(); }
+        else if (crop == Blocks.CACTUS) { seed = Items.CACTUS; planted = Blocks.CACTUS.defaultBlockState(); }
         if (seed == null || planted == null || !level.getBlockState(pos).isAir()) return;
+        BlockState ground = level.getBlockState(pos.below());
         boolean validGround = crop == Blocks.NETHER_WART
-                ? (level.getBlockState(pos.below()).is(Blocks.SOUL_SAND)
-                    || level.getBlockState(pos.below()).is(Blocks.SOUL_SOIL))
+                ? (ground.is(Blocks.SOUL_SAND) || ground.is(Blocks.SOUL_SOIL))
                 : crop == Blocks.SUGAR_CANE
                     ? isSugarCaneGround(level, pos)
-                    : level.getBlockState(pos.below()).is(Blocks.FARMLAND);
+                    : crop == Blocks.SWEET_BERRY_BUSH
+                        ? (ground.is(BlockTags.DIRT) || ground.is(Blocks.FARMLAND))
+                        : crop == Blocks.CACTUS
+                            ? (ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND))
+                                && java.util.Arrays.stream(Direction.Plane.HORIZONTAL.stream().toArray(Direction[]::new))
+                                    .allMatch(direction -> level.getBlockState(pos.relative(direction)).isAir())
+                            : ground.is(Blocks.FARMLAND);
         if (!validGround) return;
         if (SackHandler.takeOneFarmingItem(player, seed)) level.setBlock(pos, planted, 3);
     }
