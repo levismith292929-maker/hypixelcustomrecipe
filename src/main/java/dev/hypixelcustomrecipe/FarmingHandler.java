@@ -50,7 +50,7 @@ public final class FarmingHandler {
 
             if (isCrop(state) && world instanceof ServerLevel level) {
                 DROP_SNAPSHOTS.put(new BreakKey(sp.getUUID(), pos.immutable()),
-                        snapshotDrops(level, new AABB(pos).inflate(2.0D)));
+                        snapshotDrops(level, dropArea(pos, state)));
             }
             return true;
         });
@@ -101,7 +101,7 @@ public final class FarmingHandler {
 
             if (isCrop(state)) {
                 applyFarmingFortune(level, sp, pos, before == null ? Set.of() : before);
-                int droppedItems = countFreshFarmingDrops(level, pos, before == null ? Set.of() : before);
+                int droppedItems = countFreshFarmingDrops(level, pos, state, before == null ? Set.of() : before);
                 if (droppedItems > 0) SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
                 autoPlant(level, sp, pos, state);
                 if (!EXTRA_BREAKS.contains(sp.getUUID())) harvestNearby(level, sp, pos);
@@ -135,9 +135,16 @@ public final class FarmingHandler {
         return result;
     }
 
-    private static int countFreshFarmingDrops(ServerLevel level, BlockPos pos, Set<UUID> existing) {
+    private static AABB dropArea(BlockPos pos, BlockState state) {
+        AABB area = new AABB(pos).inflate(1.5D);
+        return state.is(Blocks.SUGAR_CANE) || state.is(Blocks.CACTUS)
+                ? area.expandTowards(0.0D, 64.0D, 0.0D)
+                : area;
+    }
+
+    private static int countFreshFarmingDrops(ServerLevel level, BlockPos pos, BlockState state, Set<UUID> existing) {
         int count = 0;
-        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(2.0D),
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, dropArea(pos, state),
                 entity -> entity.isAlive() && !existing.contains(entity.getUUID()) && !entity.getItem().isEmpty())) {
             if (SackHandler.isFarmingItem(item.getItem())) count = Math.addExact(count, item.getItem().getCount());
         }
@@ -186,10 +193,10 @@ public final class FarmingHandler {
                     if (isCrop(candidate) && fullyGrown(candidate)
                             && !(EnchantmentSupport.level(player, held, "delicate") > 0
                                 && delicateProtects(candidate, level, p))) {
-                        Set<UUID> before = snapshotDrops(level, new AABB(p).inflate(2.0D));
+                        Set<UUID> before = snapshotDrops(level, dropArea(p, candidate));
                         if (level.destroyBlock(p, true, player)) {
                             applyFarmingFortune(level, player, p, before);
-                            int droppedItems = countFreshFarmingDrops(level, p, before);
+                            int droppedItems = countFreshFarmingDrops(level, p, candidate, before);
                             if (droppedItems > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
                             autoPlant(level, player, p, candidate);
                             harvested++;
@@ -259,7 +266,8 @@ public final class FarmingHandler {
         int bonus = fortune / 50;
         for (int i = 0; i < fortune % 50; i++) if (player.getRandom().nextFloat() < 0.02F) bonus++;
         if (bonus <= 0) return;
-        var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5),
+        BlockState cropState = level.getBlockState(pos);
+        var drops = level.getEntitiesOfClass(ItemEntity.class, dropArea(pos, cropState),
                 e -> e.isAlive() && e.tickCount <= 2 && !existing.contains(e.getUUID())
                         && e.getOwner() == null && !e.getItem().isEmpty());
         if (drops.isEmpty()) return;
