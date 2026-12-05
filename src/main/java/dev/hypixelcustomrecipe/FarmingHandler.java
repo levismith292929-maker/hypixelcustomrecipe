@@ -113,6 +113,12 @@ public final class FarmingHandler {
 
     private static boolean delicateProtects(BlockState state, net.minecraft.world.level.LevelAccessor world, BlockPos pos) {
         if (state.getBlock() instanceof CropBlock crop && !crop.isMaxAge(state)) return true;
+        if (state.is(Blocks.NETHER_WART)
+                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3) < 3) return true;
+        if (state.is(Blocks.SWEET_BERRY_BUSH)
+                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3) < 3) return true;
+        if (state.is(Blocks.COCOA)
+                && state.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_2) < 2) return true;
         if (state.is(Blocks.PUMPKIN_STEM) || state.is(Blocks.ATTACHED_PUMPKIN_STEM)
                 || state.is(Blocks.MELON_STEM) || state.is(Blocks.ATTACHED_MELON_STEM)) return true;
         if (state.is(Blocks.SUGAR_CANE)) {
@@ -204,9 +210,31 @@ public final class FarmingHandler {
         else if (crop == Blocks.POTATOES) { seed = Items.POTATO; planted = Blocks.POTATOES.defaultBlockState(); }
         else if (crop == Blocks.BEETROOTS) { seed = Items.BEETROOT_SEEDS; planted = Blocks.BEETROOTS.defaultBlockState(); }
         else if (crop == Blocks.NETHER_WART) { seed = Items.NETHER_WART; planted = Blocks.NETHER_WART.defaultBlockState(); }
-        if (seed == null || planted == null || !level.getBlockState(pos).isAir()
-                || !level.getBlockState(pos.below()).is(Blocks.FARMLAND)) return;
+        else if (crop == Blocks.SUGAR_CANE) { seed = Items.SUGAR_CANE; planted = Blocks.SUGAR_CANE.defaultBlockState(); }
+        if (seed == null || planted == null || !level.getBlockState(pos).isAir()) return;
+        boolean validGround = crop == Blocks.NETHER_WART
+                ? (level.getBlockState(pos.below()).is(Blocks.SOUL_SAND)
+                    || level.getBlockState(pos.below()).is(Blocks.SOUL_SOIL))
+                : crop == Blocks.SUGAR_CANE
+                    ? isSugarCaneGround(level, pos)
+                    : level.getBlockState(pos.below()).is(Blocks.FARMLAND);
+        if (!validGround) return;
         if (SackHandler.takeOneFarmingItem(player, seed)) level.setBlock(pos, planted, 3);
+    }
+
+    private static boolean isSugarCaneGround(ServerLevel level, BlockPos pos) {
+        BlockState ground = level.getBlockState(pos.below());
+        if (!(ground.is(Blocks.SAND) || ground.is(Blocks.RED_SAND) || ground.is(Blocks.DIRT)
+                || ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.PODZOL) || ground.is(Blocks.COARSE_DIRT))) {
+            return false;
+        }
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
+            if (level.getFluidState(pos.relative(direction)).is(net.minecraft.tags.FluidTags.WATER)
+                    || level.getFluidState(pos.below().relative(direction)).is(net.minecraft.tags.FluidTags.WATER)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos) {
