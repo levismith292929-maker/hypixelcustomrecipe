@@ -109,7 +109,7 @@ public final class SkyblockMenuHandler {
     }
     private static SimpleContainer filled(int size) {
         SimpleContainer c = container(size);
-        ItemStack filler = icon(Items.GLASS_PANE, " ", "");
+        ItemStack filler = icon(Items.BLACK_STAINED_GLASS_PANE, " ", "");
         for (int i = 0; i < size; i++) c.setItem(i, filler.copy());
         return c;
     }
