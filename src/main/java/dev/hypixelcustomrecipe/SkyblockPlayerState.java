@@ -343,6 +343,7 @@ public final class SkyblockPlayerState {
             case "netherite_hoe" -> 20; case "gardeners_hoe" -> 50;
             case "farmers_hoe" -> 100; case "ranchers_hoe" -> 200; default -> 0;
         };
+        fortune += EnchantmentSupport.level(player, player.getMainHandItem(), "cultivation") * 20;
         return fortune;
     }
 
