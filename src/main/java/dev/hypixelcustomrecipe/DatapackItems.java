@@ -124,13 +124,13 @@ public final class DatapackItems {
     public static final Item ZOMBIE_SWORD = register("zombie_sword", "Zombie Sword", Items.GOLDEN_SWORD,
             "Damage: 100", "Strength: 50", "Intelligence: 50",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 5% of your maximum Health.",
-            "Mana Cost: 50", "Cooldown: 1 second");
+            "Mana Cost: 50", "Cooldown: 1 second", "Supports Auto-Smelt.");
     public static final Item ORNATE_ZOMBIE_SWORD = registerHealingSword("ornate_zombie_sword", "Ornate Zombie Sword",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 15% of your maximum Health.",
             "Heals other players for 2% of their maximum Health.",
             "Enemy wielders instead heal nearby non-player mobs for 1% (mob healing is halved).",
             "Base healing radius: 2 blocks (+0.1 blocks per Intelligence digit).",
-            "Mana Cost: 100", "Cooldown: 20 ticks");
+            "Mana Cost: 100", "Cooldown: 20 ticks", "Supports Auto-Smelt.");
     public static final Item EMBELLISHED_ZOMBIE_SWORD = registerHealingSword("embellished_zombie_sword", "Embellished Zombie Sword",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 25% of your maximum Health.",
             "Heals other players for 6% of their maximum Health.",
@@ -250,9 +250,9 @@ public final class DatapackItems {
     public static final Item PERSONAL_DELETOR_4 = registerStackableGlint("personal_deletor_4", "Personal Deletor IV", Items.DROPPER, "Right-click to configure 10 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
     public static final Item PERSONAL_DELETOR_5 = registerStackableGlint("personal_deletor_5", "Personal Deletor V", Items.DROPPER, "Right-click to configure 12 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
     public static final Item MATHEMATICAL_HOE_BLUEPRINT = registerStackableGlint("mathematical_hoe_blueprint", "Mathematical Hoe Blueprint", Items.PAPER, "Used to craft the Gardener's Hoe.");
-    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby fully grown crops.");
-    public static final Item FARMERS_HOE = register("farmers_hoe", "Farmer's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +100", "Only breaks fully grown crops.", "Harvests 5 nearby fully grown crops.", "Tills a 2x2 area.");
-    public static final Item RANCHERS_HOE = register("ranchers_hoe", "Rancher's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +200", "Only breaks fully grown crops.", "Harvests 9 nearby fully grown crops.", "Tills a 5x5 area with water in the center.");
+    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby fully grown crops.", "Supports Delicate, Auto-Plant, and Cultivation.");
+    public static final Item FARMERS_HOE = register("farmers_hoe", "Farmer's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +100", "Only breaks fully grown crops.", "Harvests 5 nearby fully grown crops.", "Tills a 2x2 area.", "Supports Delicate, Auto-Plant, and Cultivation.");
+    public static final Item RANCHERS_HOE = register("ranchers_hoe", "Rancher's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +200", "Only breaks fully grown crops.", "Harvests 9 nearby fully grown crops.", "Tills a 5x5 area with water in the center.", "Supports Delicate, Auto-Plant, and Cultivation.");
     public static final Item TREECAPITATOR = register("treecapitator", "Treecapitator", Items.DIAMOND_AXE, "Chops connected tree logs with one swing.");
 
     private DatapackItems() {}
@@ -305,7 +305,7 @@ public final class DatapackItems {
                 "Gemstone Mining",
                 "Can mine: " + gemstoneRange,
                 "",
-                "A specialized tool forged for gemstone mining.");
+                "A specialized tool forged for gemstone mining.", "Supports Spread and Auto-Smelt.");
     }
 
     private static Item register(String path, String name, Item fallback, String... loreLines) {
