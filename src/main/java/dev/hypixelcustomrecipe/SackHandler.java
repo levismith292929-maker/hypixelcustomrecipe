@@ -133,7 +133,7 @@ public final class SackHandler {
                         }
                         if(slotId==47 && clickType==ContainerInput.PICKUP && button==0) {
                             int deposited=depositInventory(serverPlayer,type);
-                            serverPlayer.displayClientMessage(Component.literal("Deposited "+deposited+" items."),true);
+                            serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket(Component.literal("Deposited "+deposited+" items.")));
                             refreshSackGlint(serverPlayer,type);
                             refresh.run();
                             return;
@@ -274,6 +274,8 @@ public final class SackHandler {
         }
         // Force the updated component to be sent to the client immediately.
         player.getInventory().setChanged();
+        player.inventoryMenu.broadcastChanges();
+        if (player.containerMenu != player.inventoryMenu) player.containerMenu.broadcastChanges();
     }
 
     private static NonNullList<ItemStack> contents(ServerPlayer player,Type type) {
