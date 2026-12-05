@@ -7,6 +7,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.AABB;
@@ -118,14 +121,38 @@ public final class AutoPickupHandler {
 
     private static final class ItemStackCollector {
         private static void collect(ServerPlayer player, ItemEntity drop) {
-            if (!drop.isAlive() || drop.getItem().isEmpty() || !SkyblockPlayerState.get(player).autoPickupEnabled()) return;
-            var stack = drop.getItem();
+            if (!drop.isAlive() || drop.getItem().isEmpty()) return;
+            applyAutoSmelt(player, drop);
+            if (!SkyblockPlayerState.get(player).autoPickupEnabled()) return;
+            ItemStack stack = drop.getItem();
             // A sack only collects items that belong to one of the player's
             // carried sacks. Unsupported items, full sacks, and items without a
             // matching sack must remain on the ground as normal Minecraft drops.
             if (SackHandler.storeIfSupported(player, stack)) {
                 drop.discard();
             }
+        }
+
+        private static void applyAutoSmelt(ServerPlayer player, ItemEntity drop) {
+            if (EnchantmentSupport.level(player, player.getMainHandItem(), "auto_smelt") <= 0) return;
+            ItemStack stack = drop.getItem();
+            Item smelted = switch (net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getKey(stack.getItem()).getPath()) {
+                case "raw_iron" -> Items.IRON_INGOT;
+                case "raw_gold" -> Items.GOLD_INGOT;
+                case "raw_copper" -> Items.COPPER_INGOT;
+                case "raw_mithril" -> MithrilItems.MITHRIL_INGOT;
+                case "beef" -> Items.COOKED_BEEF;
+                case "porkchop" -> Items.COOKED_PORKCHOP;
+                case "chicken" -> Items.COOKED_CHICKEN;
+                case "mutton" -> Items.COOKED_MUTTON;
+                case "rabbit" -> Items.COOKED_RABBIT;
+                case "cod" -> Items.COOKED_COD;
+                case "salmon" -> Items.COOKED_SALMON;
+                case "potato" -> Items.BAKED_POTATO;
+                default -> null;
+            };
+            if (smelted != null) drop.setItem(new ItemStack(smelted, stack.getCount()));
         }
     }
 }
