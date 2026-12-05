@@ -6,7 +6,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.particles.DustParticleOptions;
-import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -93,22 +92,22 @@ public final class OreTrackerSearch {
             BlockPos pos = entry.getValue();
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     entry.getKey() + ": " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
-            spawnOreBeam(player, pos, entry.getKey());
+            spawnOreBeam(search.level, player, pos, entry.getKey());
         }
     }
 
 
     /** Draws a short, ore-colored particle beam from the player toward a tracked vein. */
-    private static void spawnOreBeam(ServerPlayer player, BlockPos target, String oreName) {
-        Vector3f color = switch (oreName) {
-            case "Coal" -> new Vector3f(0.28F, 0.28F, 0.28F);
-            case "Copper" -> new Vector3f(0.85F, 0.42F, 0.16F);
-            case "Iron" -> new Vector3f(0.82F, 0.82F, 0.82F);
-            case "Gold" -> new Vector3f(1.0F, 0.82F, 0.12F);
-            case "Diamond" -> new Vector3f(0.20F, 0.90F, 1.0F);
-            case "Emerald" -> new Vector3f(0.12F, 0.85F, 0.30F);
-            case "Netherite" -> new Vector3f(0.42F, 0.25F, 0.18F);
-            default -> new Vector3f(1.0F, 1.0F, 1.0F);
+    private static void spawnOreBeam(ServerLevel level, ServerPlayer player, BlockPos target, String oreName) {
+        int color = switch (oreName) {
+            case "Coal" -> 0x474747;
+            case "Copper" -> 0xD96B29;
+            case "Iron" -> 0xD1D1D1;
+            case "Gold" -> 0xFFD11A;
+            case "Diamond" -> 0x33E6FF;
+            case "Emerald" -> 0x1FD94D;
+            case "Netherite" -> 0x6B4030;
+            default -> 0xFFFFFF;
         };
         DustParticleOptions particle = new DustParticleOptions(color, 1.15F);
         double startX = player.getX(), startY = player.getEyeY(), startZ = player.getZ();
@@ -117,7 +116,7 @@ public final class OreTrackerSearch {
         int steps = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 2.0D));
         for (int i = 1; i <= steps; i++) {
             double progress = i / (double) steps;
-            player.serverLevel().sendParticles(player, particle, true,
+            level.sendParticles(player, particle, true,
                     startX + dx * progress, startY + dy * progress, startZ + dz * progress,
                     1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
