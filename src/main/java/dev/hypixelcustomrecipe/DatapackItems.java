@@ -118,7 +118,7 @@ public final class DatapackItems {
     public static final Item JASPER_DRILL = registerMiningTool("jasper_drill", "Jasper Drill", "All Gemstones");
     public static final Item ADMIN_DRILL = register("admin_drill", "Admin Drill", Items.PRISMARINE_SHARD,
             "Admin Item", "Instantly mines any block.", "Spread mines layered 3x3 patterns in the direction you look (up to Spread XV).",
-                "Extra Spread blocks do not consume extra tool durability.", "Auto-Smelt smelts raw ores, Ancient Debris, and raw food drops before sack storage.");
+                "Extra Spread blocks do not consume extra tool durability.", "Auto-Smelt smelts raw ores, Ancient Debris, and raw food drops before sack storage.",\n                "Greed adds extra ore drops; Ancient Debris uses Fortune-style scrap rolls with Auto-Smelt.");
     public static final Item GEMSTONE_GAUNTLET = registerMiningTool("gemstone_gauntlet", "Gemstone Gauntlet", "All Gemstones");
     public static final Item ENCHANTED_DIAMOND = registerStackableGlint("enchanted_diamond", "Enchanted Diamond", Items.DIAMOND, "Needs 160 diamonds to craft");
     public static final Item ENCHANTED_DIAMOND_BLOCK = registerStackableGlint("enchanted_diamond_block", "Enchanted Diamond Block", Items.DIAMOND_BLOCK, "Needs 80 enchanted diamonds to craft");
@@ -312,7 +312,7 @@ public final class DatapackItems {
                 "A specialized tool forged for gemstone mining.",
                 "Can mine ordinary blocks as well as gemstones.",
                 "Spread mines in a directional plus pattern.",
-                "Auto-Smelt smelts raw ores before sack storage.");
+                "Auto-Smelt smelts raw ores before sack storage.",\n                "Greed adds extra ore drops; Ancient Debris uses Fortune-style scrap rolls with Auto-Smelt.");
     }
 
     private static Item register(String path, String name, Item fallback, String... loreLines) {
