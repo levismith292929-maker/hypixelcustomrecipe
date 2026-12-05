@@ -60,22 +60,19 @@ public final class GreedHandler {
             boolean goldOre = snapshot.state().is(Blocks.GOLD_ORE)
                     || snapshot.state().is(Blocks.DEEPSLATE_GOLD_ORE)
                     || snapshot.state().is(Blocks.NETHER_GOLD_ORE);
-            int additiveBonus = ancientDebris ? 0 : (goldOre
+            // Greed replaces Fortune for ore drops. Its fixed bonus is applied
+            // to the base ore drop; Ancient Debris gets the same normal-ore bonus.
+            // At Greed IV, one Ancient Debris therefore becomes 16 drops before
+            // Auto-Smelt converts the entire stack into Netherite Scrap.
+            int additiveBonus = goldOre
                     ? new int[]{0, 5, 7, 11, 25}[greed]
-                    : new int[]{0, 3, 5, 8, 15}[greed]);
+                    : new int[]{0, 3, 5, 8, 15}[greed];
 
             AABB area = new AABB(pos).inflate(2.0D);
             for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area,
                     item -> item.isAlive() && !snapshot.existing().contains(item.getUUID())
                             && !item.getItem().isEmpty())) {
-                if (ancientDebris) {
-                    // Match vanilla's ore_drops bonus formula: multiply the base
-                    // drop by a random integer from 1 through (Greed level + 1).
-                    int fortuneMultiplier = 1 + serverPlayer.getRandom().nextInt(greed + 1);
-                    setDropCount(level, drop, drop.getItem().getCount() * fortuneMultiplier);
-                } else {
-                    setDropCount(level, drop, drop.getItem().getCount() + additiveBonus);
-                }
+                setDropCount(level, drop, drop.getItem().getCount() + additiveBonus);
             }
         });
     }
