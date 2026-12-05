@@ -127,7 +127,7 @@ public final class DeepPocketHandler {
                         slot.onTake(clicker, stack);
                         return original;
                     }
-                }, Component.literal("Personal Pocket - Page " + (page + 1))), Component.literal("Personal Pocket")));
+                }, Component.literal("Personal Pocket - Page " + (page + 1))));
     }
 
     private static NonNullList<ItemStack> contents(ServerPlayer player) {
