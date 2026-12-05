@@ -21,8 +21,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class GreedHandler {
     private GreedHandler() {}
 
+    private record BreakKey(UUID playerId, BlockPos pos) {}
     private record BreakSnapshot(ServerLevel level, BlockPos pos, BlockState state, Set<UUID> existing) {}
-    private static final ConcurrentHashMap<UUID, BreakSnapshot> SNAPSHOTS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<BreakKey, BreakSnapshot> SNAPSHOTS = new ConcurrentHashMap<>();
 
     public static void initialize() {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
@@ -32,15 +33,16 @@ public final class GreedHandler {
                 for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, area)) {
                     if (item.isAlive()) existing.add(item.getUUID());
                 }
-                SNAPSHOTS.put(serverPlayer.getUUID(),
-                        new BreakSnapshot(level, pos.immutable(), state, existing));
+                BlockPos immutablePos = pos.immutable();
+                SNAPSHOTS.put(new BreakKey(serverPlayer.getUUID(), immutablePos),
+                        new BreakSnapshot(level, immutablePos, state, existing));
             }
             return true;
         });
 
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
             if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer serverPlayer)) return;
-            BreakSnapshot snapshot = SNAPSHOTS.remove(serverPlayer.getUUID());
+            BreakSnapshot snapshot = SNAPSHOTS.remove(new BreakKey(serverPlayer.getUUID(), pos.immutable()));
             if (snapshot == null || snapshot.level() != level || !snapshot.pos().equals(pos)) return;
 
             int greed = Math.min(4, EnchantmentSupport.level(serverPlayer,
