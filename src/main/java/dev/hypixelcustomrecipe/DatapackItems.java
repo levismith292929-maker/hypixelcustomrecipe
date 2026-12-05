@@ -117,7 +117,8 @@ public final class DatapackItems {
     public static final Item OPAL_DRILL = registerMiningTool("opal_drill", "Opal Drill", "Ruby–Jasper");
     public static final Item JASPER_DRILL = registerMiningTool("jasper_drill", "Jasper Drill", "All Gemstones");
     public static final Item ADMIN_DRILL = register("admin_drill", "Admin Drill", Items.PRISMARINE_SHARD,
-            "Admin Item", "Instantly mines any block.", "Spread mines in a directional plus pattern.", "Auto-Smelt smelts raw ores before sack storage.");
+            "Admin Item", "Instantly mines any block.", "Spread mines layered 3x3 patterns in the direction you look (up to Spread XV).",
+                "Extra Spread blocks do not consume extra tool durability.", "Auto-Smelt smelts raw ores before sack storage.");
     public static final Item GEMSTONE_GAUNTLET = registerMiningTool("gemstone_gauntlet", "Gemstone Gauntlet", "All Gemstones");
     public static final Item ENCHANTED_DIAMOND = registerStackableGlint("enchanted_diamond", "Enchanted Diamond", Items.DIAMOND, "Needs 160 diamonds to craft");
     public static final Item ENCHANTED_DIAMOND_BLOCK = registerStackableGlint("enchanted_diamond_block", "Enchanted Diamond Block", Items.DIAMOND_BLOCK, "Needs 80 enchanted diamonds to craft");
