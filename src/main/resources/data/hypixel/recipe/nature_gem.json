@@ -8,12 +8,8 @@
     "RRR"
   ],
   "key": {
-    "R": [
-      "hypixel:fine_ruby_gemstone"
-    ],
-    "L": [
-      "#minecraft:leaves"
-    ]
+    "R": "hypixel:fine_ruby_gemstone",
+    "L": "#minecraft:leaves"
   },
   "result": {
     "id": "hypixel:nature_gem",
