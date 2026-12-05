@@ -2,10 +2,12 @@ package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -15,7 +17,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Applies Greed's extra drop multiplier to fresh drops from player-mined blocks. */
+/** Adds Greed drops to ore blocks mined by the player. */
 public final class GreedHandler {
     private GreedHandler() {}
 
@@ -45,28 +47,51 @@ public final class GreedHandler {
                     serverPlayer.getMainHandItem(), "greed"));
             if (greed <= 0) return;
 
+            String blockPath = BuiltInRegistries.BLOCK.getKey(snapshot.state().getBlock()).getPath();
+            boolean ancientDebris = snapshot.state().is(Blocks.ANCIENT_DEBRIS);
+            // Ancient Debris only receives Greed when Auto-Smelt is present, because
+            // Greed's bonus is applied to the debris drop before it becomes scrap.
+            if (ancientDebris
+                    && EnchantmentSupport.level(serverPlayer, serverPlayer.getMainHandItem(), "auto_smelt") <= 0) {
+                return;
+            }
+            if (!ancientDebris && !isOre(blockPath)) return;
+
             boolean goldOre = snapshot.state().is(Blocks.GOLD_ORE)
                     || snapshot.state().is(Blocks.DEEPSLATE_GOLD_ORE)
                     || snapshot.state().is(Blocks.NETHER_GOLD_ORE);
-            int multiplier = goldOre
+            int additiveBonus = ancientDebris ? 0 : (goldOre
                     ? new int[]{0, 5, 7, 11, 25}[greed]
-                    : new int[]{0, 3, 5, 8, 15}[greed];
+                    : new int[]{0, 3, 5, 8, 15}[greed]);
 
             AABB area = new AABB(pos).inflate(2.0D);
             for (ItemEntity drop : level.getEntitiesOfClass(ItemEntity.class, area,
                     item -> item.isAlive() && !snapshot.existing().contains(item.getUUID())
                             && !item.getItem().isEmpty())) {
-                multiplyDrop(level, drop, multiplier);
+                if (ancientDebris) {
+                    // Match vanilla's ore_drops bonus formula: multiply the base
+                    // drop by a random integer from 1 through (Greed level + 1).
+                    int fortuneMultiplier = 1 + level.random.nextInt(greed + 1);
+                    setDropCount(level, drop, drop.getItem().getCount() * fortuneMultiplier);
+                } else {
+                    setDropCount(level, drop, drop.getItem().getCount() + additiveBonus);
+                }
             }
         });
     }
 
-    private static void multiplyDrop(ServerLevel level, ItemEntity drop, int multiplier) {
+    private static boolean isOre(String blockPath) {
+        return blockPath.endsWith("_ore") || blockPath.equals("nether_quartz_ore")
+                || blockPath.equals("ancient_debris");
+    }
+
+    private static void setDropCount(ServerLevel level, ItemEntity drop, int count) {
         ItemStack original = drop.getItem().copy();
-        int remaining = original.getCount() * multiplier;
+        int remaining = count;
         int max = original.getMaxStackSize();
-        drop.setItem(original.copyWithCount(Math.min(remaining, max)));
-        remaining -= Math.min(remaining, max);
+        int first = Math.min(remaining, max);
+        drop.setItem(original.copyWithCount(first));
+        remaining -= first;
 
         while (remaining > 0) {
             int amount = Math.min(remaining, max);
