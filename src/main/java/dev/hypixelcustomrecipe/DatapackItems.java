@@ -97,7 +97,10 @@ public final class DatapackItems {
     public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT);
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
     public static final Item MIDAS_PICKAXE = register("midas_pickaxe", "Midas Pickaxe", Items.GOLDEN_PICKAXE,
-            "Mining Ability: Midas Touch", "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.", "While held, reveals the nearest gold ore vein within 32 blocks using a glowing Sulfur Cube marker.", "Supports vanilla pickaxe enchantments and Greed, Spread, and Auto-Smelt.");
+            "Mining Ability: Midas Touch", "Mines blocks with Netherite-tier pickaxe effectiveness.",
+            "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.",
+            "While held, reveals the nearest gold ore vein within 32 blocks using a glowing Sulfur Cube marker.",
+            "Supports Efficiency, Fortune, Silk Touch, Unbreaking, Mending, Greed, Spread, and Auto-Smelt.");
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
             "A compact, deadly hunting blade.", "Supports Auto-Smelt.");
     public static final Item RAIDER_AXE = register("raider_axe", "Raider Axe", Items.IRON_AXE,
@@ -339,8 +342,12 @@ public final class DatapackItems {
                 .setId(key)
                 .stacksTo(1)
                 .component(DataComponents.CUSTOM_NAME, displayName)
-                .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !isMiningTool(path))
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, fallbackAttributeModifiers(fallback));
+        // Mining tools normally suppress vanilla glint; Midas is enchantable, so
+        // leave its glint override unset and let applied enchantments render normally.
+        if (!isMiningTool(path) || !path.equals("midas_pickaxe")) {
+            properties.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !isMiningTool(path));
+        }
         if (isEnchantableGear(path)) {
             properties.enchantable(15);
         }
@@ -348,7 +355,14 @@ public final class DatapackItems {
         // Copy the actual mining tool component onto the registered server item
         // so it can harvest blocks and use the fallback pickaxe's mining speed.
         if (isMiningTool(path)) {
-            var toolComponent = fallback.components().get(DataComponents.TOOL);
+            // Midas keeps its golden-pickaxe appearance, but receives a full
+            // Netherite pickaxe tool component so it can mine every normal
+            // pickaxe block and harvest high-tier ores.
+            Item toolTemplate = path.equals("midas_pickaxe") ? Items.NETHERITE_PICKAXE : fallback;
+            var toolComponent = toolTemplate.components().get(DataComponents.TOOL);
+            if (toolComponent == null) {
+                toolComponent = Items.NETHERITE_PICKAXE.components().get(DataComponents.TOOL);
+            }
             if (toolComponent != null) {
                 properties.component(DataComponents.TOOL, toolComponent);
             }
