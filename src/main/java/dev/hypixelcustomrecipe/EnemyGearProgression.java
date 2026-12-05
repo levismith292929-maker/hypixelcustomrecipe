@@ -143,7 +143,7 @@ public final class EnemyGearProgression {
     private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Averages>
             WORLD_AVERAGES = new ConcurrentHashMap<>();
     private static final Map<net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>, Double>
-            WORLD_CRITICAL_DAMAGE = new ConcurrentHashMap<>();
+            WORLD_AVERAGE_DAMAGE = new ConcurrentHashMap<>();
     private static long lastPlayerScan = Long.MIN_VALUE;
 
     private EnemyGearProgression() {}
@@ -183,7 +183,7 @@ public final class EnemyGearProgression {
             ROARING_LAST_POSITIONS.clear();
             ROARING_TRAILS.clear();
             WORLD_AVERAGES.clear();
-            WORLD_CRITICAL_DAMAGE.clear();
+            WORLD_AVERAGE_DAMAGE.clear();
             lastPlayerScan = Long.MIN_VALUE;
             AccessoryBag.clearWorldCache();
             GemTankMenu.clearWorldCache();
@@ -206,8 +206,8 @@ public final class EnemyGearProgression {
                 lastPlayerScan = gameTime;
                 for (ServerLevel world : server.getAllLevels()) {
                     WORLD_AVERAGES.put(world.dimension(), calculateAverages(server, world));
-                    WORLD_CRITICAL_DAMAGE.put(world.dimension(),
-                            calculateHighestPlayerCriticalDamage(world));
+                    WORLD_AVERAGE_DAMAGE.put(world.dimension(),
+                            calculateAveragePlayerDamage(world));
                 }
                 for (Mob pending : PENDING_EQUIPMENT.values()) {
                     if (pending.isAlive() && !pending.isRemoved()
@@ -442,27 +442,26 @@ public final class EnemyGearProgression {
         double weaponProgressionScale = Math.max(1.0D,
                 Math.min(50.0D, worldAverages.weapon * 2.0D));
         double scaledHealth = maxHealth.getBaseValue() * armorHealthScale * weaponProgressionScale;
-        // The strongest online player's fully charged potential critical hit is
-        // the minimum durability target for every newly spawned managed enemy.
-        // Account for enemy armor and the player-vs-managed-enemy damage modifier
-        // so the health floor is 10% above the damage players actually deal.
+        // Base enemy durability on the average player's damage in this world,
+        // rather than the strongest helper's damage. This keeps mobs approachable
+        // for less-geared players in co-op while retaining some challenge.
+        // Account for enemy armor and the player-vs-managed-enemy damage modifier.
         double effectiveDefense = stats.defense() * 20.0D;
         double enemyReduction = Math.min(0.60D,
                 effectiveDefense / (effectiveDefense + 30333.3333333333D));
         // Size enemies against the crit players actually deal after enemy
         // armor and the existing 10% player-to-managed-enemy damage tuning.
-        double worldCriticalDamage = mob.level() instanceof ServerLevel world
-                ? WORLD_CRITICAL_DAMAGE.getOrDefault(world.dimension(), 0.0D) : 0.0D;
-        double expectedAppliedCrit = worldCriticalDamage * (1.0D - enemyReduction) * 0.90D;
-        double criticalHealthFloor = Math.ceil(expectedAppliedCrit * 1.05D) + 1.0D;
-        // When a player can critically hit, size managed enemies around that
-        // real combat benchmark. The old armor/weapon progression multiplier
-        // could otherwise overwhelm the crit floor and produce tens of millions
-        // of health. Keep the 10% applied-damage buffer
-        // as the actual target; retain capped progression health only when no
-        // online player has a usable critical hit.
-        double finalHealth = criticalHealthFloor > 1.0D
-                ? criticalHealthFloor
+        double worldAverageDamage = mob.level() instanceof ServerLevel world
+                ? WORLD_AVERAGE_DAMAGE.getOrDefault(world.dimension(), 0.0D) : 0.0D;
+        double expectedAppliedDamage = worldAverageDamage * (1.0D - enemyReduction) * 0.90D;
+        // Target roughly 70% of one average applied hit: a strong player can
+        // still help clear mobs quickly, without their personal damage scaling
+        // every mob to an extreme number of hits for everyone else.
+        double criticalHealthFloor = Math.ceil(expectedAppliedDamage * 0.70D) + 1.0D;
+        // Use the world-average damage benchmark when available. Retain the
+        // capped armor/weapon progression fallback for worlds without players.
+        double finalHealth = worldAverageDamage > 0.0D
+                ? Math.max(1.0D, criticalHealthFloor)
                 : Math.min(2_000_000.0D, scaledHealth);
         setExtendedMobMaxHealth(mob, finalHealth);
         // Keep the vanilla attribute valid, but use LivingEntity's normal Health
@@ -523,8 +522,9 @@ public final class EnemyGearProgression {
         }
     }
 
-    private static double calculateHighestPlayerCriticalDamage(ServerLevel world) {
-        double highest = 0.0D;
+    private static double calculateAveragePlayerDamage(ServerLevel world) {
+        double total = 0.0D;
+        int count = 0;
         for (ServerPlayer player : world.getServer().getPlayerList().getPlayers()) {
             if (player.level() != world) continue;
             SkyblockPlayerState state = SkyblockPlayerState.get(player);
@@ -537,15 +537,18 @@ public final class EnemyGearProgression {
             stats = VengenceHandler.applyActiveBuff(player, stats);
             stats = state.applyPetStatBonuses(stats);
 
-            // A critical hit must be possible for this player. Assume a fully
-            // charged melee attack to measure their maximum potential hit.
-            if (stats.critChance() <= 0) continue;
-            double damage = stats.calculateWeaponDamage(true)
+            // Use each player's expected maximum melee hit, but average the
+            // result across this world. A geared helper should not make every
+            // mob as durable as their own weapon would require.
+            double damage = stats.calculateWeaponDamage(stats.critChance() > 0)
                     * state.activePet().damageMultiplier()
                     * AccessoryBag.damageBonusMultiplier(player);
-            if (Double.isFinite(damage)) highest = Math.max(highest, damage);
+            if (Double.isFinite(damage) && damage > 0.0D) {
+                total += damage;
+                count++;
+            }
         }
-        return highest;
+        return count == 0 ? 0.0D : total / count;
     }
 
     private static void disableEquipmentDrops(Mob mob) {
