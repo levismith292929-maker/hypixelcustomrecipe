@@ -3,18 +3,10 @@
   "show_notification": true,
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "tag": "hypixelcustomrecipe:delicate_ingredients"
-    },
-    {
-      "item": "hypixel:farming_essence"
-    },
-    {
-      "item": "hypixel:farming_essence"
-    }
+    "minecraft:book",
+    "#hypixelcustomrecipe:delicate_ingredients",
+    "hypixel:farming_essence",
+    "hypixel:farming_essence"
   ],
   "result": {
     "id": "minecraft:enchanted_book",
