@@ -195,6 +195,7 @@ public final class FarmingHandler {
                                 && delicateProtects(candidate, level, p))) {
                         Set<UUID> before = snapshotDrops(level, dropArea(p, candidate));
                         if (level.destroyBlock(p, true, player)) {
+                            AutoPickupHandler.collectFreshDrops(level, player, dropArea(p, candidate), before);
                             applyFarmingFortune(level, player, p, candidate, before);
                             int droppedItems = countFreshFarmingDrops(level, p, candidate, before);
                             if (droppedItems > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
