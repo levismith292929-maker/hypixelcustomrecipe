@@ -331,6 +331,7 @@ public final class ModItems {
         Item.Properties properties = new Item.Properties()
                 .setId(key)
                 .stacksTo(1)
+                .enchantable(15)
                 .component(DataComponents.CUSTOM_NAME, ItemFormatting.name(displayName, ItemFormatting.rarityColor(path)))
                 .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true)
                 .component(DataComponents.ATTRIBUTE_MODIFIERS, diamondSwordAttributes())
