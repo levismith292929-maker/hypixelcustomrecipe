@@ -116,7 +116,7 @@ public final class OreTrackerSearch {
         int steps = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 1.5D));
         for (int i = 1; i <= steps; i++) {
             double progress = i / (double) steps;
-            level.sendParticles(player, particle, true,
+            level.sendParticles(player, particle, true, true,
                     startX + dx * progress, startY + dy * progress, startZ + dz * progress,
                     1, 0.0D, 0.0D, 0.0D, 0.0D);
         }
