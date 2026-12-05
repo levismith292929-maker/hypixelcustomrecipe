@@ -13,9 +13,7 @@
     "count": 1,
     "components": {
       "minecraft:stored_enchantments": {
-        "levels": {
-          "hypixelcustomrecipe:delicate": 1
-        }
+        "hypixelcustomrecipe:delicate": 1
       }
     }
   }
