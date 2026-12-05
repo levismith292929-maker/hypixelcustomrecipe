@@ -96,5 +96,9 @@
   "item.hypixel.knight_helmet": "Knight Helmet",
   "item.hypixel.knight_chestplate": "Knight Chestplate",
   "item.hypixel.knight_leggings": "Knight Leggings",
-  "item.hypixel.knight_boots": "Knight Boots"
+  "item.hypixel.knight_boots": "Knight Boots",
+  "item.hypixel.raw_mithril": "Raw Mithril",
+  "item.hypixel.mithril_ingot": "Mithril Ingot",
+  "item.hypixel.mithril_ore": "Mithril Ore",
+  "block.hypixel.mithril_ore": "Mithril Ore"
 }
