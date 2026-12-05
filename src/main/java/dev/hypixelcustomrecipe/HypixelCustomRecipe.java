@@ -27,6 +27,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         AutoPickupHandler.initialize();
         MiningExperienceHandler.initialize();
         GreedHandler.initialize();
+        MidasPickaxeHandler.initialize();
         FarmingHandler.initialize();
         IronAlloyDropHandler.initialize();
         dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.initialize();
