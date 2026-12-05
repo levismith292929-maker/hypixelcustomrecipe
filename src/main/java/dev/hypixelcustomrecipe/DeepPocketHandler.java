@@ -34,6 +34,9 @@ public final class DeepPocketHandler {
     public static void open(ServerPlayer player) {
         NonNullList<ItemStack> saved = contents(player);
         boolean[] loading = {true};
+        // ChestMenu's built-in layout is nine columns wide. Keep a ninth backing
+        // container entry for construction, but remove its Slot entirely so the
+        // player sees and can use exactly eight pocket slots.
         SimpleContainer container = new SimpleContainer(9) {
             @Override
             public boolean canPlaceItem(int slot, ItemStack stack) {
@@ -56,20 +59,38 @@ public final class DeepPocketHandler {
         for (int i = 0; i < STORAGE_SIZE; i++) {
             if (!saved.get(i).isEmpty()) container.setItem(i, saved.get(i).copy());
         }
-        ItemStack locked = new ItemStack(Items.BARRIER);
-        locked.set(DataComponents.CUSTOM_NAME, Component.literal("Personal Pocket"));
-        locked.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(
-                java.util.List.of(Component.literal("8 shared storage slots"))));
-        container.setItem(8, locked);
         loading[0] = false;
 
         player.openMenu(new SimpleMenuProvider((id, inventory, owner) -> {
-            ChestMenu menu = new ChestMenu(MenuType.GENERIC_9x1, id, inventory, container, 1);
-            // The ninth cell is only a label; the other eight are normal inventory slots.
-            menu.slots.set(8, new Slot(container, 8, 8 + 8 * 18, 18) {
-                @Override public boolean mayPickup(Player player) { return false; }
-                @Override public boolean mayPlace(ItemStack stack) { return false; }
-            });
+            ChestMenu menu = new ChestMenu(MenuType.GENERIC_9x1, id, inventory, container, 1) {
+                @Override
+                public ItemStack quickMoveStack(Player clicker, int slotIndex) {
+                    if (slotIndex < 0 || slotIndex >= this.slots.size()) return ItemStack.EMPTY;
+                    Slot slot = this.slots.get(slotIndex);
+                    if (!slot.hasItem()) return ItemStack.EMPTY;
+
+                    ItemStack stack = slot.getItem();
+                    ItemStack original = stack.copy();
+                    // Pocket slots are 0-7. Player inventory begins at 8 because
+                    // the unused ninth chest slot is not added to this menu.
+                    if (slotIndex < STORAGE_SIZE) {
+                        if (!this.moveItemStackTo(stack, STORAGE_SIZE, this.slots.size(), true)) {
+                            return ItemStack.EMPTY;
+                        }
+                    } else if (!this.moveItemStackTo(stack, 0, STORAGE_SIZE, false)) {
+                        return ItemStack.EMPTY;
+                    }
+
+                    if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+                    else slot.setChanged();
+                    if (stack.getCount() == original.getCount()) return ItemStack.EMPTY;
+                    slot.onTake(clicker, stack);
+                    return original;
+                }
+            };
+            // Remove the ninth chest slot instead of filling it with a barrier.
+            // This leaves exactly eight accessible storage slots in the menu.
+            menu.slots.remove(STORAGE_SIZE);
             return menu;
         }, Component.literal("Personal Pocket")));
     }
