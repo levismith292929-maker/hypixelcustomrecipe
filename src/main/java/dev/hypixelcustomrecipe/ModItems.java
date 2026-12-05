@@ -121,8 +121,25 @@ public final class ModItems {
     public static final Item MINING_SACK = registerItemOnlyTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Stores ores, stone, quartz, and netherite.", "Auto-collects matching drops.", "Right-click to view and withdraw.");
     public static final Item COMBAT_SACK = registerItemOnlyTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Stores mob drops and combat loot.", "Automatically collects matching drops.", "Right-click to view and withdraw items.");
     public static final Item FARMING_SACK = registerItemOnlyTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Stores crops, seeds, and farming materials.", "Automatically collects matching drops.", "Right-click to view and withdraw items.");
+    public static final Item DEEP_POCKET = registerDeepPocket();
 
     private ModItems() {
+    }
+
+    private static Item registerDeepPocket() {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, "deep_pocket"));
+        Item.Properties properties = new Item.Properties()
+                .setId(key)
+                .stacksTo(1)
+                .component(DataComponents.CUSTOM_NAME,
+                        ItemFormatting.name("Deep Pocket", ItemFormatting.rarityColor("deep_pocket")))
+                .component(DataComponents.LORE, new ItemLore(java.util.List.of(
+                        ItemFormatting.lore("Right-click to open your personal pocket."),
+                        ItemFormatting.lore("Stores up to 8 item stacks."),
+                        ItemFormatting.lore("All Deep Pockets share the same storage."))));
+        return Registry.register(BuiltInRegistries.ITEM, key,
+                new SimplePolymerItem(properties, Items.BUNDLE));
     }
 
     private static Item registerDarkness(String path, String textureValue) {
