@@ -53,7 +53,7 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
             return;
         }
 
-        hypixelcustomrecipe$starUpgrade = true;
+        hypixelcustomrecipe$starUpgrade = false;
         ItemStack output = ItemStack.EMPTY;
         String nextId = null;
         Item requiredShard = null;
@@ -75,12 +75,20 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         }
 
         ItemStack right = this.inputSlots.getItem(1);
-        if (nextId != null && !right.isEmpty() && right.is(requiredShard)) {
-            Item nextArmor = ModArmorItems.get(nextId);
-            if (nextArmor != null) {
-                output = new ItemStack(nextArmor);
-            }
+        // Let vanilla anvil handling apply enchantment books and repair items to
+        // custom armor. Only take over when the correct star-upgrade shard is used.
+        if (nextId == null || right.isEmpty() || !right.is(requiredShard)) {
+            hypixelcustomrecipe$starUpgrade = false;
+            return;
         }
+
+        Item nextArmor = ModArmorItems.get(nextId);
+        if (nextArmor == null) {
+            hypixelcustomrecipe$starUpgrade = false;
+            return;
+        }
+        hypixelcustomrecipe$starUpgrade = true;
+        output = new ItemStack(nextArmor);
 
         this.resultSlots.setItem(0, output);
         this.repairItemCountCost = output.isEmpty() ? 0 : 1;
