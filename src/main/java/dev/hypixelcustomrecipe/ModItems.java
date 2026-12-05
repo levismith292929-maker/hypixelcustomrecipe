@@ -136,7 +136,7 @@ public final class ModItems {
                         ItemFormatting.name("Deep Pocket", ItemFormatting.rarityColor("deep_pocket")))
                 .component(DataComponents.LORE, new ItemLore(java.util.List.of(
                         ItemFormatting.lore("Right-click to open your personal pocket."),
-                        ItemFormatting.lore("Stores up to 8 item stacks."),
+                        ItemFormatting.lore("Stores up to 72 item stacks across two pages."),
                         ItemFormatting.lore("All Deep Pockets share the same storage."))));
         return Registry.register(BuiltInRegistries.ITEM, key,
                 new SimplePolymerItem(properties, Items.BUNDLE));
