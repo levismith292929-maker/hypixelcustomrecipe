@@ -230,9 +230,12 @@ public abstract class LivingEntityMixin {
             adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             if (source.getEntity() instanceof Mob mobAttacker
                     && EnemyGearProgression.isManagedMob(mobAttacker)) {
-                // Apply an additional 50% reduction to managed mobs' outgoing damage.
-                // This affects damage to players only; mob health and player damage are unchanged.
+                // Reduce managed-mob damage, then cap every individual hit so even
+                // a geared mob cannot one-shot a player with low Defense.
                 adjusted *= 0.30F;
+                float perHitCap = Math.max(1.0F,
+                        SkyblockPlayerState.get(defender).maximumHealth() * 0.20F);
+                adjusted = Math.min(adjusted, perHitCap);
             }
             if (adjusted <= 0.0F || defender.isInvulnerableTo(level, source)) {
                 // This player hit is handled here; do not let the RETURN hook
