@@ -18,6 +18,7 @@ public abstract class ServerPlayerMixin {
         ServerPlayer player = (ServerPlayer) (Object) this;
         SkyblockPlayerState.get(player).savePersistentData(player, output);
         EnemyGearProgression.savePlayer(player, output);
+        DeepPocketHandler.save(player, output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
@@ -25,5 +26,6 @@ public abstract class ServerPlayerMixin {
         ServerPlayer player = (ServerPlayer) (Object) this;
         SkyblockPlayerState.get(player).loadPersistentData(player, input);
         EnemyGearProgression.loadPlayer(player, input);
+        DeepPocketHandler.load(player, input);
     }
 }
