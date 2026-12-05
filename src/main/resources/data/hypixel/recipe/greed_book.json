@@ -13,7 +13,9 @@
       "item": "minecraft:enchanted_book",
       "components": {
         "minecraft:stored_enchantments": {
-          "minecraft:fortune": 3
+          "levels": {
+            "minecraft:fortune": 3
+          }
         }
       }
     }
@@ -23,7 +25,9 @@
     "count": 1,
     "components": {
       "minecraft:stored_enchantments": {
-        "hypixelcustomrecipe:greed": 1
+        "levels": {
+          "hypixelcustomrecipe:greed": 1
+        }
       }
     }
   }
