@@ -35,8 +35,7 @@ public abstract class StatViewerMenuMixin {
             return;
         }
 
-        String menuTitle = ((AbstractContainerMenu) (Object) this).getTitle().getString();
-        if (SkyblockMenuHandler.handleMenuClick(serverPlayer, menuTitle, slotId, button)) {
+        if (SkyblockMenuHandler.handleMenuClick(serverPlayer, slotId, button)) {
             ci.cancel();
             return;
         }
