@@ -3,16 +3,12 @@
   "show_notification": true,
   "category": "equipment",
   "pattern": [
-    "HDC",
-    "DMD",
-    "LDB"
+    "AAA",
+    "AMA",
+    "AAA"
   ],
   "key": {
-    "H": "hypixel:dash_helmet",
-    "C": "hypixel:dash_chestplate",
-    "L": "hypixel:dash_leggings",
-    "B": "hypixel:dash_boots",
-    "D": "minecraft:diamond",
+    "A": "minecraft:iron_boots",
     "M": "minecraft:lapis_block"
   },
   "result": {
