@@ -118,7 +118,7 @@ public final class AutoPickupHandler {
 
     private static final class ItemStackCollector {
         private static void collect(ServerPlayer player, ItemEntity drop) {
-            if (!drop.isAlive() || drop.getItem().isEmpty()) return;
+            if (!drop.isAlive() || drop.getItem().isEmpty() || !SkyblockPlayerState.get(player).autoPickupEnabled()) return;
             var stack = drop.getItem();
             // A sack only collects items that belong to one of the player's
             // carried sacks. Unsupported items, full sacks, and items without a
