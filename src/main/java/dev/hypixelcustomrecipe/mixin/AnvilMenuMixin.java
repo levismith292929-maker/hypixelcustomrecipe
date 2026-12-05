@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.ModArmorItems;
 import dev.hypixelcustomrecipe.ModItems;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
@@ -89,6 +90,8 @@ public abstract class AnvilMenuMixin extends ItemCombinerMenu {
         }
         hypixelcustomrecipe$starUpgrade = true;
         output = new ItemStack(nextArmor);
+        // Star upgrades retain every vanilla and custom enchantment already applied.
+        output.set(DataComponents.ENCHANTMENTS, left.get(DataComponents.ENCHANTMENTS));
 
         this.resultSlots.setItem(0, output);
         this.repairItemCountCost = output.isEmpty() ? 0 : 1;
