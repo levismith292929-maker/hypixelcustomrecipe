@@ -56,7 +56,7 @@ public final class DeepPocketHandler {
         for (int i = 0; i < STORAGE_SIZE; i++) {
             if (!saved.get(i).isEmpty()) container.setItem(i, saved.get(i).copy());
         }
-        ItemStack locked = new ItemStack(Items.GRAY_STAINED_GLASS_PANE);
+        ItemStack locked = new ItemStack(Items.BARRIER);
         locked.set(DataComponents.CUSTOM_NAME, Component.literal("Personal Pocket"));
         locked.set(DataComponents.LORE, new net.minecraft.world.item.component.ItemLore(
                 java.util.List.of(Component.literal("8 shared storage slots"))));
