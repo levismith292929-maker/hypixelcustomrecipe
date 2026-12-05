@@ -142,23 +142,23 @@ public final class DatapackItems {
     public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker I", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, or iron ore vein",
-            "within 20 blocks in your current dimension.", "Shows a colored particle beam pointing toward each nearest vein.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "within 20 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_2 = register("ore_tracker_2", "Ore Tracker II", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, iron, or gold ore vein",
-            "within 30 blocks in your current dimension.", "Shows a colored particle beam pointing toward each nearest vein.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "within 30 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_3 = register("ore_tracker_3", "Ore Tracker III", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, iron, gold, or diamond ore vein",
-            "within 40 blocks in your current dimension.", "Shows a colored particle beam pointing toward each nearest vein.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "within 40 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_4 = register("ore_tracker_4", "Ore Tracker IV", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, iron, gold, diamond, or emerald ore vein",
-            "within 50 blocks in your current dimension.", "Shows a colored particle beam pointing toward each nearest vein.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "within 50 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_5 = register("ore_tracker_5", "Ore Tracker V", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, iron, gold, diamond, emerald, or netherite vein",
-            "within 60 blocks in your current dimension.", "Shows a colored particle beam pointing toward each nearest vein.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "within 60 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR, "Right-click to open the Menu.",
             "View Stats, Accessory Bag, and Levels.",
             "Toggle Level Up Messages, Keep Inventory, and Auto Pickup.",
