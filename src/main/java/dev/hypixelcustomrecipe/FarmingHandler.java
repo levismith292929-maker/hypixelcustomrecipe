@@ -100,7 +100,7 @@ public final class FarmingHandler {
             if (player.getAbilities().instabuild) return;
 
             if (isCrop(state)) {
-                applyFarmingFortune(level, sp, pos);
+                applyFarmingFortune(level, sp, pos, before == null ? Set.of() : before);
                 int droppedItems = countFreshFarmingDrops(level, pos, before == null ? Set.of() : before);
                 if (droppedItems > 0) SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
                 autoPlant(level, sp, pos, state);
@@ -186,7 +186,7 @@ public final class FarmingHandler {
                     if (isCrop(candidate) && fullyGrown(candidate)) {
                         Set<UUID> before = snapshotDrops(level, new AABB(p).inflate(2.0D));
                         if (level.destroyBlock(p, true, player)) {
-                            applyFarmingFortune(level, player, p);
+                            applyFarmingFortune(level, player, p, before);
                             int droppedItems = countFreshFarmingDrops(level, p, before);
                             if (droppedItems > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
                             autoPlant(level, player, p, candidate);
@@ -252,13 +252,14 @@ public final class FarmingHandler {
         return false;
     }
 
-    private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos) {
+    private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos, Set<UUID> existing) {
         int fortune = SkyblockPlayerState.get(player).farmingFortune(player);
         int bonus = fortune / 50;
         for (int i = 0; i < fortune % 50; i++) if (player.getRandom().nextFloat() < 0.02F) bonus++;
         if (bonus <= 0) return;
         var drops = level.getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(1.5),
-                e -> e.isAlive() && e.tickCount <= 2 && e.getOwner() == null && !e.getItem().isEmpty());
+                e -> e.isAlive() && e.tickCount <= 2 && !existing.contains(e.getUUID())
+                        && e.getOwner() == null && !e.getItem().isEmpty());
         if (drops.isEmpty()) return;
         ItemEntity target = drops.get(0);
         ItemStack stack = target.getItem().copy();
