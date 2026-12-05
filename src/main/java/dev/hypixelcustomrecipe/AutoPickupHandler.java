@@ -79,6 +79,17 @@ public final class AutoPickupHandler {
         });
     }
 
+    /** Snapshot existing ground items before a secondary block break. */
+    public static Set<UUID> snapshotDrops(ServerLevel level, AABB area) {
+        return snapshot(level, area);
+    }
+
+    /** Schedule only item entities created by a secondary block break for normal sack pickup. */
+    public static void collectFreshDrops(ServerLevel level, ServerPlayer player, AABB area,
+                                         Set<UUID> existingEntities) {
+        schedule(level, player, area, existingEntities == null ? Set.of() : existingEntities);
+    }
+
     private static Set<UUID> snapshot(ServerLevel level, AABB area) {
         Set<UUID> result = new HashSet<>();
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, area)) {
