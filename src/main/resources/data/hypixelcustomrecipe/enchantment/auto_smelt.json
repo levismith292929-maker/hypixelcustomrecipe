@@ -2,10 +2,7 @@
   "description": {
     "translate": "enchantment.hypixelcustomrecipe.auto_smelt"
   },
-  "supported_items": [
-    "#hypixelcustomrecipe:enchantable/pickaxes",
-    "#minecraft:enchantable/weapon"
-  ],
+  "supported_items": "#hypixelcustomrecipe:enchantable/auto_smelt",
   "weight": 5,
   "max_level": 1,
   "min_cost": {
