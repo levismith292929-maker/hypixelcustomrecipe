@@ -28,17 +28,16 @@ public abstract class StatViewerMenuMixin {
             Player player,
             CallbackInfo ci
     ) {
-        if (!(player instanceof ServerPlayer serverPlayer)
-                || clickType != ContainerInput.PICKUP
-                || (button != 0 && button != 1)
-                || slotId < 0) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
 
-        if (SkyblockMenuHandler.handleMenuClick(serverPlayer, slotId, button)) {
+        if (SkyblockMenuHandler.handleMenuClick(serverPlayer, slotId, button, clickType)) {
             ci.cancel();
             return;
         }
+
+        if (clickType != ContainerInput.PICKUP || (button != 0 && button != 1) || slotId < 0) return;
 
         Slot clickedSlot;
         try {

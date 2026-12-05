@@ -30,8 +30,8 @@ public final class SkyblockMenuHandler {
         c.setItem(2, icon(Items.BUNDLE, "Accessory Bag", "Open your accessory storage."));
         c.setItem(3, icon(Items.EXPERIENCE_BOTTLE, "Levels", "View your Player, Combat, Mining, and Farming levels."));
         c.setItem(4, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
-        c.setItem(5, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled()));
-        c.setItem(6, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled()));
+        c.setItem(5, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled(), "Keeps your inventory when you die.", "All stats are reduced by 5% while enabled."));
+        c.setItem(6, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
         open(player, c, MenuType.GENERIC_9x1, 1, "Menu");
     }
 
@@ -44,7 +44,9 @@ public final class SkyblockMenuHandler {
         SkyblockManaState mana = state.mana();
         SimpleContainer c = filled(54);
         c.setItem(10, icon(Items.EXPERIENCE_BOTTLE, "Player Levels",
-                "Level: " + state.level(), "Experience: " + state.levelExperience() + "/" + state.levelExperienceRequired()));
+                "Player Level: " + state.level(), "Player XP: " + state.levelExperience() + "/" + state.levelExperienceRequired(),
+                "Combat Level: " + state.combatLevel(), "Mining Level: " + state.miningLevel(),
+                "Farming Level: " + state.farmingLevel(), "Click to view level details."));
         c.setItem(11, icon(Items.DIAMOND_AXE, "Strength", "Strength: " + stats.strength()));
         c.setItem(12, icon(Items.CHAINMAIL_CHESTPLATE, "Strength from Armor", "Strength from Armor: " + stats.armorStrength()));
         c.setItem(14, icon(Items.IRON_SPEAR, "Crit Chance", "Crit Chance: " + stats.critChance() + "%"));
@@ -74,12 +76,13 @@ public final class SkyblockMenuHandler {
     }
 
     /** Prevents GUI icons from being picked up and routes button clicks. */
-    public static boolean handleMenuClick(ServerPlayer player, int slot, int button) {
+    public static boolean handleMenuClick(ServerPlayer player, int slot, int button, ContainerInput clickType) {
         OpenMenu open = OPEN_MENUS.get(player.getUUID());
         if (open == null || player.containerMenu.containerId != open.containerId()) return false;
         String title = open.title();
         int size = open.size();
-        if (slot >= size) return false;
+        if (slot < 0 || slot >= size) return false;
+        if (clickType != ContainerInput.PICKUP) return true;
         if (button != 0 && button != 1) return true;
         if (title.equals("Menu")) {
             switch (slot) {
@@ -109,8 +112,12 @@ public final class SkyblockMenuHandler {
         for (int i = 0; i < size; i++) c.setItem(i, filler.copy());
         return c;
     }
-    private static ItemStack toggle(Item item, String name, boolean enabled) {
-        return glintIcon(item, name, enabled, enabled ? "Enabled" : "Disabled", "Click to toggle.");
+    private static ItemStack toggle(Item item, String name, boolean enabled, String... extraLore) {
+        String[] lore = new String[extraLore.length + 2];
+        lore[0] = enabled ? "Enabled" : "Disabled";
+        lore[1] = "Click to toggle.";
+        System.arraycopy(extraLore, 0, lore, 2, extraLore.length);
+        return glintIcon(item, name, enabled, lore);
     }
     private static ItemStack glintIcon(Item item, String name, boolean glint, String... lore) {
         ItemStack stack = icon(item, name, lore);
