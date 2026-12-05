@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "#hypixelcustomrecipe:enchantable/pickaxes",
+    "#minecraft:enchantable/weapon"
+  ]
+}
