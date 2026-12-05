@@ -91,12 +91,21 @@ public final class SackHandler {
                                 Component.literal("Left-click: withdraw a stack"),
                                 Component.literal("Right-click: withdraw 1"),
                                 Component.literal("Shift-click: withdraw all"))));
+                // Stored entries visibly glint in the catalogue.
+                display.set(net.minecraft.core.component.DataComponents.ENCHANTMENT_GLINT_OVERRIDE, amount > 0);
                 menuInventory.setItem(index-from,display);
             }
             ItemStack previous=new ItemStack(page[0]>0?net.minecraft.world.item.Items.ARROW:net.minecraft.world.item.Items.BARRIER);
             previous.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                     Component.literal(page[0]>0?"Previous Page":" "));
             menuInventory.setItem(45,previous);
+            ItemStack deposit=new ItemStack(net.minecraft.world.item.Items.CHEST);
+            deposit.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,Component.literal("Deposit Items"));
+            deposit.set(net.minecraft.core.component.DataComponents.LORE,
+                    new net.minecraft.world.item.component.ItemLore(java.util.List.of(
+                            Component.literal("Click to store all matching items"),
+                            Component.literal("from your inventory in this sack."))));
+            menuInventory.setItem(47,deposit);
             ItemStack pageInfo=new ItemStack(net.minecraft.world.item.Items.PAPER);
             pageInfo.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
                     Component.literal("Page "+(page[0]+1)+" / "+pageCount));
@@ -119,6 +128,13 @@ public final class SackHandler {
                         }
                         if(slotId==53 && clickType==ContainerInput.PICKUP && button==0) {
                             if(page[0]+1<pageCount) page[0]++;
+                            refresh.run();
+                            return;
+                        }
+                        if(slotId==47 && clickType==ContainerInput.PICKUP && button==0) {
+                            int deposited=depositInventory(serverPlayer,type);
+                            serverPlayer.displayClientMessage(Component.literal("Deposited "+deposited+" items."),true);
+                            refreshSackGlint(serverPlayer,type);
                             refresh.run();
                             return;
                         }
@@ -157,6 +173,21 @@ public final class SackHandler {
         }
         result.sort(java.util.Comparator.comparing(item->BuiltInRegistries.ITEM.getKey(item).toString()));
         return result;
+    }
+
+    private static int depositInventory(ServerPlayer player,Type type) {
+        int deposited=0;
+        // Only the 36 main inventory slots are eligible; armor and offhand stay untouched.
+        for(int slot=0;slot<36;slot++) {
+            ItemStack stack=player.getInventory().getItem(slot);
+            if(stack.isEmpty() || category(stack)!=type) continue;
+            int count=stack.getCount();
+            if(storeIfSupported(player,stack)) {
+                player.getInventory().setItem(slot,ItemStack.EMPTY);
+                deposited+=count;
+            }
+        }
+        return deposited;
     }
 
     private static int storedAmount(NonNullList<ItemStack> saved,net.minecraft.world.item.Item item) {
