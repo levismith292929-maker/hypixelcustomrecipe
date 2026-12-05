@@ -9,25 +9,14 @@
   ],
   "key": {
     "G": "hypixel:compact_gold_ingot",
-    "B": {
-      "item": "minecraft:enchanted_book",
-      "components": {
-        "minecraft:stored_enchantments": {
-          "levels": {
-            "minecraft:fortune": 3
-          }
-        }
-      }
-    }
+    "B": "minecraft:enchanted_book"
   },
   "result": {
     "id": "minecraft:enchanted_book",
     "count": 1,
     "components": {
       "minecraft:stored_enchantments": {
-        "levels": {
-          "hypixelcustomrecipe:greed": 1
-        }
+        "hypixelcustomrecipe:greed": 1
       }
     }
   }
