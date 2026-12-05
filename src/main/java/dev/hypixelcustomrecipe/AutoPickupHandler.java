@@ -34,14 +34,9 @@ public final class AutoPickupHandler {
                 // after pickup, and existing matching stacks are cleared too.
                 PersonalDeletorHandler.clearMatchingInventory(player);
 
-                var nearby = ((ServerLevel) player.level()).getEntitiesOfClass(ItemEntity.class,
-                        player.getBoundingBox().inflate(1.25D),
-                        item -> item.isAlive() && !item.getItem().isEmpty());
-                for (ItemEntity item : nearby) {
-                    // Sacks may collect dropped items directly; the Deletor does not kill
-                    // item entities before they enter the player's inventory.
-                    if (SackHandler.storeIfSupported(player, item.getItem())) item.discard();
-                }
+                // Sack collection is event-driven below: only drops created by this
+                // player's block breaks or mob kills are eligible. Never scan nearby
+                // ground items here, because that also captures manually dropped loot.
             }
         });
 
