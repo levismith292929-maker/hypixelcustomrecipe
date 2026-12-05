@@ -42,37 +42,37 @@ public final class DatapackItems {
             "Hold it in your main hand to see where you are aiming.",
             "Right-click to teleport onto that block (up to 64 blocks away).",
             "Mana Cost: 50",
-            "Cooldown: 3 ticks");
+            "Cooldown: 3 ticks", "Supports Auto-Smelt.");
     public static final Item AOTD = register("aotd", "Aspect of the Dragon", Items.NETHERITE_SWORD,
             "Damage: 225", "Strength: 100",
             "Ability: Dragon Rage  RIGHT CLICK",
             "Breathe fire 5 blocks in the direction you look.",
             "Each mob is hit once for 100 base ability damage, increased by Strength and Intelligence.",
             "Mana Cost: 80",
-            "Cooldown: 12 ticks");
+            "Cooldown: 12 ticks", "Supports Auto-Smelt.");
     public static final Item ASTRAEA = registerColored("astraea", "Astraea", Items.NETHERITE_SWORD, 0xFF55FF,
             "Damage: 270", "Strength: 150", "Defense: 250", "Intelligence: 50",
             "Ability: Wither Shield  RIGHT CLICK",
             "Gain Resistance II and Absorption IV for 10 seconds,",
             "with wither orbs spinning around you.",
             "Mana Cost: 40",
-            "Cooldown: 10 seconds");
+            "Cooldown: 10 seconds", "Supports Auto-Smelt.");
     public static final Item HYPERION = registerColored("hyperion", "Hyperion", Items.NETHERITE_SWORD, 0xFFAA00,
             "Damage: 260", "Strength: 150", "Intelligence: 350",
             "Ability: Implosion  RIGHT CLICK",
             "Deal 200 base ability damage to every target within 5 blocks.",
             "Damage scales with Strength and Intelligence.",
             "Mana Cost: 150",
-            "Cooldown: 5 seconds");
+            "Cooldown: 5 seconds", "Supports Auto-Smelt.");
     public static final Item VOIDSPLIT_KATANA = register("voidsplit_katana", "Voidsplit Katana", Items.NETHERITE_SWORD,
             "A blade forged using the power of the Void.",
-            "Crafted with 8 Void Fragments and an Aspect of the Void.");
+            "Crafted with 8 Void Fragments and an Aspect of the Void.", "Supports Auto-Smelt.");
     public static final Item SOUL_BLADE = register("soul_blade", "Soul Blade", Items.NETHERITE_HOE,
             "Ability: Soul Slash  RIGHT CLICK",
             "Slash forward, dealing 3.5% of each target's Max Health, divided by its number of digits.",
             "Minimum damage: 0.25% of Max Health. Damage is true damage.",
             "Mana Cost: 100",
-            "Cooldown: 1 tick");
+            "Cooldown: 1 tick", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Wither Impact  RIGHT CLICK",
             "Each activation strikes every tick for 10 ticks.",
@@ -83,13 +83,13 @@ public final class DatapackItems {
             "Works on Maxor, Storm, Goldor, Necron, and vanilla bosses.",
             "Every 50 strikes, fires a Wither Skull at the nearest enemy within 64 blocks.",
             "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
-            "No cooldown");
+            "No cooldown", "Supports Auto-Smelt.");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
-            "Damage: 305", "Strength: 100", "Crit Damage: 50%", "Intelligence: 300");
+            "Damage: 305", "Strength: 100", "Crit Damage: 50%", "Intelligence: 300", "Supports Auto-Smelt.");
     public static final Item LIVID_DAGGER = register("livid_dagger", "Livid Dagger", Items.DIAMOND_SWORD,
-            "Damage: 210", "Strength: 60", "Crit Chance: 100%", "Crit Damage: 50%");
+            "Damage: 210", "Strength: 60", "Crit Chance: 100%", "Crit Damage: 50%", "Supports Auto-Smelt.");
     public static final Item DARK_CLAYMORE = register("dark_claymore", "Dark Claymore", Items.NETHERITE_SWORD,
-            "Damage: 500", "Strength: 100", "Crit Damage: 100%");
+            "Damage: 500", "Strength: 100", "Crit Damage: 100%", "Supports Auto-Smelt.");
     public static final Item HALBERD_OF_THE_SHREDDED = register("halberd_of_the_shredded", "Halberd of the Shredded", Items.NETHERITE_AXE,
             "Damage: 140", "Strength: 115");
     public static final Item COMPACT_IRON_INGOT = registerStackableGlint("compact_iron_ingot", "Compact Iron Ingot", Items.IRON_INGOT);
@@ -97,7 +97,7 @@ public final class DatapackItems {
     public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT);
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
-            "A compact, deadly hunting blade.");
+            "A compact, deadly hunting blade.", "Supports Auto-Smelt.");
     public static final Item RAIDER_AXE = register("raider_axe", "Raider Axe", Items.IRON_AXE,
             "A sturdy axe favored by raiders.");
     public static final Item VENGENCE = register("vengence", "Vengence", Items.NETHERITE_AXE,
@@ -136,7 +136,7 @@ public final class DatapackItems {
             "Heals other players for 6% of their maximum Health.",
             "Enemy wielders instead heal nearby non-player mobs for 3% (mob healing is halved).",
             "Base healing radius: 2.5 blocks (+0.2 blocks per Intelligence digit).",
-            "Mana Cost: 300", "Cooldown: 10 seconds");
+            "Mana Cost: 300", "Cooldown: 10 seconds", "Supports Auto-Smelt.");
     public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker I", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Finds the nearest coal, copper, or iron ore vein",
