@@ -354,10 +354,17 @@ public final class SackHandler {
             "mithril_ore", "raw_mithril", "mithril_ingot"
     );
 
-    /** Whether an item belongs in the Farming Sack; shared with Farming XP drop counting. */
+    /** Whether an item belongs in the Farming Sack. */
     public static boolean isFarmingItem(ItemStack stack) {
         if (stack.isEmpty()) return false;
         return FARMING_ITEMS.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+    }
+
+    /** Farming XP counts harvested crop products, never seeds. */
+    public static boolean isFarmingXpItem(ItemStack stack) {
+        if (!isFarmingItem(stack)) return false;
+        String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return !id.endsWith("_seeds");
     }
 
     /** Consumes one matching crop/seed from the player's inventory or Farming Sack. */
