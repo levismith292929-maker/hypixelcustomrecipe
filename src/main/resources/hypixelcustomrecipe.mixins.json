@@ -23,7 +23,8 @@
     "ExplosionMixin",
     "EndCrystalExplosionMixin",
     "GemstoneOreExposureMixin",
-    "EntityMixin"
+    "EntityMixin",
+    "SugarCaneGrowthMixin"
   ],
   "injectors": {
     "defaultRequire": 1
