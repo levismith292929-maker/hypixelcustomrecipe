@@ -113,7 +113,7 @@ public final class OreTrackerSearch {
         double startX = player.getX(), startY = player.getEyeY(), startZ = player.getZ();
         double endX = target.getX() + 0.5D, endY = target.getY() + 0.5D, endZ = target.getZ() + 0.5D;
         double dx = endX - startX, dy = endY - startY, dz = endZ - startZ;
-        int steps = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 2.0D));
+        int steps = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 1.5D));
         for (int i = 1; i <= steps; i++) {
             double progress = i / (double) steps;
             level.sendParticles(player, particle, true,
