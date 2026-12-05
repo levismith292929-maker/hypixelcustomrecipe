@@ -181,6 +181,40 @@ public final class GemstoneOreMiningHandler {
         return -1;
     }
 
+    /** Mines a gemstone block triggered by Spread while preserving tier checks and custom drops. */
+    public static boolean breakForSpread(ServerLevel level, ServerPlayer player, net.minecraft.core.BlockPos pos,
+                                         BlockState state) {
+        int oreTier = getOreTier(state);
+        if (oreTier < 0 || getToolTier(player.getMainHandItem()) < oreTier) return false;
+        Item drop = getRoughGemstone(state);
+        if (drop == null || !level.destroyBlock(pos, false, player)) return false;
+
+        int fortune = EnchantmentHelper.getItemEnchantmentLevel(
+                level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE),
+                player.getMainHandItem()
+        );
+        fortune = Math.min(fortune, 3);
+        int amount = switch (fortune) {
+            case 1 -> 2 + level.getRandom().nextInt(2);
+            case 2 -> 3 + level.getRandom().nextInt(3);
+            case 3 -> 4 + level.getRandom().nextInt(4);
+            default -> 1;
+        };
+        if (level.getRandom().nextFloat() < 0.20F) amount++;
+        double gemstoneFortune = AccessoryBag.gemstoneFortuneBonusPercent(player);
+        if (amount < 8 && level.getRandom().nextDouble() * 100.0 < gemstoneFortune) amount++;
+
+        ItemEntity gemstone = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5,
+                pos.getZ() + 0.5, new ItemStack(drop, amount));
+        gemstone.setDefaultPickUpDelay();
+        level.addFreshEntity(gemstone);
+        return true;
+    }
+
+    public static boolean isGemstoneOre(BlockState state) {
+        return getOreTier(state) >= 0;
+    }
+
     private static int getOreTier(BlockState state) {
         if (state.is(GemstoneOreBlocks.RUBY_ORE)) return 0;
         if (state.is(GemstoneOreBlocks.AMETHYST_ORE)) return 1;
