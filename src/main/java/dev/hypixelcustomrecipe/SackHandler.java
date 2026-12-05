@@ -296,7 +296,7 @@ public final class SackHandler {
         return null;
     }
     private static final java.util.Set<String> FARMING_ITEMS = java.util.Set.of(
-            "wheat", "wheat_seeds", "carrot", "potato", "poisonous_potato",
+            "wheat", "wheat_seeds", "carrot", "potato", "baked_potato", "poisonous_potato",
             "beetroot", "beetroot_seeds", "melon", "melon_slice", "pumpkin",
             "sugar_cane", "cactus", "nether_wart", "cocoa_beans",
             "sweet_berries", "glow_berries", "apple", "hay_block",
