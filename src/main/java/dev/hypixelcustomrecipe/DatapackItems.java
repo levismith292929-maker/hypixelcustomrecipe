@@ -195,7 +195,7 @@ public final class DatapackItems {
             "Without Dash Armor: Dash 10 blocks in the direction you are looking.",
             "Mana Cost without Dash Armor: 5% of your maximum Mana.",
             "With Dash Armor: Adds 5 blocks to the armor dash and 4 percentage points to its Mana cost.",
-            "Cooldown: 5 ticks");
+            "Cooldown: 4 ticks (0.2 seconds)");
     public static final Item ADMIN_RING = registerProfileHead("admin_ring", "Admin Ring", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzQwZTdjMDE2YTgzYzdjNTgwNmI4ZWZmMGZhMTJmMjczYzAzNmExOGU1MDY2YmRlZDI4MGZhNmJlZGU3Y2M5ZCJ9fX0=", "Accessory", "+100% Damage", "All Stats: x5");
 
