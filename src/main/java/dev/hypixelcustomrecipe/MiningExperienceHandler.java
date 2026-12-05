@@ -7,7 +7,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.item.ItemStack;\nimport net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayDeque;
@@ -33,53 +33,64 @@ public final class MiningExperienceHandler {
         });
     }
 
-    /** Breaks up to one additional adjacent block of the same type per Spread level. */
+    /**
+     * Mines the exact cumulative Spread pattern relative to the player's horizontal facing:
+     * I right, II left, III down, IV up, V forward, then the same plus-shape
+     * one block forward (VI-IX), followed by two blocks forward (X).
+     */
     private static void applySpread(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState original) {
-        int spread = EnchantmentSupport.level(player, player.getMainHandItem(), "spread");
+        int spread = Math.min(10, EnchantmentSupport.level(player, player.getMainHandItem(), "spread"));
         if (spread <= 0 || original.isAir()) return;
 
-        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-        Set<BlockPos> visited = new HashSet<>();
-        queue.add(origin.immutable());
-        visited.add(origin.immutable());
-        int broken = 0;
-        while (!queue.isEmpty() && broken < spread) {
-            BlockPos current = queue.removeFirst();
-            for (Direction direction : Direction.values()) {
-                if (broken >= spread) break;
-                BlockPos next = current.relative(direction);
-                if (!visited.add(next.immutable()) || next.distManhattan(origin) > spread + 1) continue;
-                BlockState candidate = level.getBlockState(next);
-                if (candidate.isAir() || !candidate.is(original.getBlock())) continue;
-                boolean gemstoneOre = GemstoneOreMiningHandler.isGemstoneOre(candidate);
-                int customToolTier = GemstoneOreMiningHandler.getToolTier(player.getMainHandItem());
-                boolean customPickaxe = customToolTier >= 0;
-                boolean adminDrill = player.getMainHandItem().is(DatapackItems.ADMIN_DRILL);
-                if (gemstoneOre) {
-                    if (customToolTier < 0) continue;
-                } else if (customPickaxe) {
-                    if (!adminDrill && !candidate.is(BlockTags.MINEABLE_WITH_PICKAXE)) continue;
-                } else if (!player.getMainHandItem().isCorrectToolForDrops(candidate)) {
-                    continue;
-                }
+        Direction forward = player.getDirection();
+        if (!forward.getAxis().isHorizontal()) return;
+        Direction right = forward.getClockWise();
 
-                boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, next);
-                AABB area = new AABB(next).inflate(2.0D);
-                Set<java.util.UUID> existing = AutoPickupHandler.snapshotDrops(level, area);
-                boolean mined = gemstoneOre
-                        ? GemstoneOreMiningHandler.breakForSpread(level, player, next, candidate)
-                        : level.destroyBlock(next, true, player);
-                if (!mined) continue;
+        BlockPos[] pattern = new BlockPos[] {
+                origin.relative(right),
+                origin.relative(right.getOpposite()),
+                origin.below(),
+                origin.above(),
+                origin.relative(forward),
+                origin.relative(forward).relative(right),
+                origin.relative(forward).relative(right.getOpposite()),
+                origin.relative(forward).below(),
+                origin.relative(forward).above(),
+                origin.relative(forward, 2)
+        };
 
-                AutoPickupHandler.collectFreshDrops(level, player, area, existing);
-                if (playerPlaced) {
-                    PlayerPlacedBlockData.get(level).remove(level, next);
-                } else {
-                    int xp = experienceFor(candidate);
-                    if (xp > 0) SkyblockPlayerState.get(player).addMiningExperience(player, xp);
-                }
-                broken++;
-                queue.addLast(next.immutable());
+        for (int i = 0; i < spread; i++) {
+            BlockPos target = pattern[i];
+            BlockState candidate = level.getBlockState(target);
+            if (candidate.isAir() || !candidate.is(original.getBlock())) continue;
+
+            ItemStack tool = player.getMainHandItem();
+            boolean gemstoneOre = GemstoneOreMiningHandler.isGemstoneOre(candidate);
+            int customToolTier = GemstoneOreMiningHandler.getToolTier(tool);
+            boolean customPickaxe = customToolTier >= 0;
+            boolean adminDrill = tool.is(DatapackItems.ADMIN_DRILL);
+            if (gemstoneOre) {
+                if (customToolTier < 0) continue;
+            } else if (customPickaxe) {
+                if (!adminDrill && !candidate.is(BlockTags.MINEABLE_WITH_PICKAXE)) continue;
+            } else if (!tool.isCorrectToolForDrops(candidate)) {
+                continue;
+            }
+
+            boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, target);
+            AABB area = new AABB(target).inflate(2.0D);
+            Set<java.util.UUID> existing = AutoPickupHandler.snapshotDrops(level, area);
+            boolean mined = gemstoneOre
+                    ? GemstoneOreMiningHandler.breakForSpread(level, player, target, candidate)
+                    : level.destroyBlock(target, true, player);
+            if (!mined) continue;
+
+            AutoPickupHandler.collectFreshDrops(level, player, area, existing);
+            if (playerPlaced) {
+                PlayerPlacedBlockData.get(level).remove(level, target);
+            } else {
+                int xp = experienceFor(candidate);
+                if (xp > 0) SkyblockPlayerState.get(player).addMiningExperience(player, xp);
             }
         }
     }
