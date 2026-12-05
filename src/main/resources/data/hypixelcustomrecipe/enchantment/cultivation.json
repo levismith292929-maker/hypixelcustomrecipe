@@ -4,14 +4,14 @@
   },
   "supported_items": "#hypixelcustomrecipe:enchantable/hoes",
   "weight": 8,
-  "max_level": 2,
+  "max_level": 4,
   "min_cost": {
     "base": 5,
-    "per_level_above_first": 10
+    "per_level_above_first": 15
   },
   "max_cost": {
     "base": 15,
-    "per_level_above_first": 10
+    "per_level_above_first": 15
   },
   "anvil_cost": 2,
   "slots": [
