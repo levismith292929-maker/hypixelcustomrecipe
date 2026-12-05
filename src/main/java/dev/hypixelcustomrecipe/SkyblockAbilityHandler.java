@@ -419,8 +419,10 @@ public final class SkyblockAbilityHandler {
     private static void tickDragonBreath(ServerPlayer player, BreathState breath) {
         ServerLevel level = (ServerLevel) player.level();
         int step = ++breath.step;
-        double distance = step * 0.5;
-        double radius = 0.2 + step * 0.125;
+        // Dragon Rage is a broad, reliable 15-block cone rather than a tiny
+        // five-block particle line that can pass between mob hitboxes.
+        double distance = step * 1.0;
+        double radius = 0.75 + step * 0.10;
         Vec3 center = breath.origin.add(breath.direction.scale(distance));
 
         Vec3 right = breath.direction.cross(new Vec3(0.0, 1.0, 0.0));
@@ -436,7 +438,7 @@ public final class SkyblockAbilityHandler {
                     1, 0.0, 0.0, 0.0, 0.0);
         }
 
-        AABB area = new AABB(center, center).inflate(radius + 0.295);
+        AABB area = new AABB(center, center).inflate(radius + 0.65);
         DamageSource source = level.damageSources().source(DamageTypes.MAGIC, null, player);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                 entity -> isValidTarget(entity, player))) {
@@ -445,7 +447,7 @@ public final class SkyblockAbilityHandler {
             }
         }
 
-        if (step >= 10) ACTIVE_BREATHS.remove(player.getUUID());
+        if (step >= 15) ACTIVE_BREATHS.remove(player.getUUID());
     }
 
     private static final class BreathState {
