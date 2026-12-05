@@ -13,9 +13,14 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Chest-GUI based SkyBlock menu and stat/level screens. */
 public final class SkyblockMenuHandler {
+    private static final Map<UUID, OpenMenu> OPEN_MENUS = new ConcurrentHashMap<>();
+    private record OpenMenu(int containerId, String title, int size) {}
     private SkyblockMenuHandler() {}
 
     public static void openMain(ServerPlayer player) {
@@ -69,9 +74,12 @@ public final class SkyblockMenuHandler {
     }
 
     /** Prevents GUI icons from being picked up and routes button clicks. */
-    public static boolean handleMenuClick(ServerPlayer player, String title, int slot, int button) {
-        int size = switch (title) { case "Menu" -> 9; case "Stats" -> 54; case "Levels" -> 27; default -> 0; };
-        if (size == 0 || slot >= size) return false;
+    public static boolean handleMenuClick(ServerPlayer player, int slot, int button) {
+        OpenMenu open = OPEN_MENUS.get(player.getUUID());
+        if (open == null || player.containerMenu.containerId != open.containerId()) return false;
+        String title = open.title();
+        int size = open.size();
+        if (slot >= size) return false;
         if (button != 0 && button != 1) return true;
         if (title.equals("Menu")) {
             switch (slot) {
@@ -97,7 +105,7 @@ public final class SkyblockMenuHandler {
     }
     private static SimpleContainer filled(int size) {
         SimpleContainer c = container(size);
-        ItemStack filler = icon(Items.PURPLE_STAINED_GLASS_PANE, " ", "");
+        ItemStack filler = icon(Items.GLASS_PANE, " ", "");
         for (int i = 0; i < size; i++) c.setItem(i, filler.copy());
         return c;
     }
@@ -118,8 +126,9 @@ public final class SkyblockMenuHandler {
         return stack;
     }
     private static void open(ServerPlayer player, SimpleContainer c, MenuType<? extends ChestMenu> type, int rows, String title) {
-        player.openMenu(new SimpleMenuProvider(
+        int menuId = player.openMenu(new SimpleMenuProvider(
                 (id, inventory, owner) -> new ChestMenu(type, id, inventory, c, rows),
-                Component.literal(title)));
+                Component.literal(title))).orElse(-1);
+        OPEN_MENUS.put(player.getUUID(), new OpenMenu(menuId, title, c.getContainerSize()));
     }
 }
