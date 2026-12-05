@@ -183,7 +183,9 @@ public final class FarmingHandler {
                     if (dx == 0 && dz == 0) continue;
                     BlockPos p = origin.offset(dx, 0, dz);
                     BlockState candidate = level.getBlockState(p);
-                    if (isCrop(candidate) && fullyGrown(candidate)) {
+                    if (isCrop(candidate) && fullyGrown(candidate)
+                            && !(EnchantmentSupport.level(player, held, "delicate") > 0
+                                && delicateProtects(candidate, level, p))) {
                         Set<UUID> before = snapshotDrops(level, new AABB(p).inflate(2.0D));
                         if (level.destroyBlock(p, true, player)) {
                             applyFarmingFortune(level, player, p, before);
