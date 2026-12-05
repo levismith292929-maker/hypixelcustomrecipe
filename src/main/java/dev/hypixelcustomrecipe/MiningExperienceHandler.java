@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
@@ -50,11 +51,25 @@ public final class MiningExperienceHandler {
                 if (!visited.add(next.immutable()) || next.distManhattan(origin) > spread + 1) continue;
                 BlockState candidate = level.getBlockState(next);
                 if (candidate.isAir() || !candidate.is(original.getBlock())) continue;
+                boolean gemstoneOre = GemstoneOreMiningHandler.isGemstoneOre(candidate);
+                int customToolTier = GemstoneOreMiningHandler.getToolTier(player.getMainHandItem());
+                boolean customPickaxe = customToolTier >= 0;
+                boolean adminDrill = player.getMainHandItem().is(DatapackItems.ADMIN_DRILL);
+                if (gemstoneOre) {
+                    if (customToolTier < 0) continue;
+                } else if (customPickaxe) {
+                    if (!adminDrill && !candidate.is(BlockTags.MINEABLE_WITH_PICKAXE)) continue;
+                } else if (!player.getMainHandItem().isCorrectToolForDrops(candidate)) {
+                    continue;
+                }
 
                 boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, next);
                 AABB area = new AABB(next).inflate(2.0D);
                 Set<java.util.UUID> existing = AutoPickupHandler.snapshotDrops(level, area);
-                if (!level.destroyBlock(next, true, player)) continue;
+                boolean mined = gemstoneOre
+                        ? GemstoneOreMiningHandler.breakForSpread(level, player, next, candidate)
+                        : level.destroyBlock(next, true, player);
+                if (!mined) continue;
 
                 AutoPickupHandler.collectFreshDrops(level, player, area, existing);
                 if (playerPlaced) {
