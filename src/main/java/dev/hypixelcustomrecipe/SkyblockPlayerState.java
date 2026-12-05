@@ -132,6 +132,14 @@ public final class SkyblockPlayerState {
             newPlayer.setHealth(1000000000.0F);
             SkyblockPlayerState state = PLAYERS.get(oldPlayer.getUUID());
             if (state != null) {
+                if (!alive && state.keepInventoryEnabled()) {
+                    for (int slot = 0; slot < oldPlayer.getInventory().getContainerSize(); slot++) {
+                        newPlayer.getInventory().setItem(slot, oldPlayer.getInventory().getItem(slot).copy());
+                    }
+                    newPlayer.experienceLevel = oldPlayer.experienceLevel;
+                    newPlayer.totalExperience = oldPlayer.totalExperience;
+                    newPlayer.experienceProgress = oldPlayer.experienceProgress;
+                }
                 state.resetAfterRespawn(newPlayer);
                 state.removePetDisplay();
                 state.manaBossBar.removePlayer(oldPlayer);
