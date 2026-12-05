@@ -138,7 +138,7 @@ public final class FarmingHandler {
 
         if (topY - bottomY + 1 < 2) return 0;
 
-        // Every cane block in the harvested portion of a mature stalk grants 1 XP.
+        // Every cane block in the harvested portion of a mature stalk grants exactly 1 Farming XP.
         // Count the actual blocks rather than growth markers, which can be missed
         // when random ticks are skipped or the player joins after growth occurred.
         int xp = 0;
