@@ -4,7 +4,6 @@ import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -61,20 +60,14 @@ public final class MiningExperienceHandler {
         for (int i = 0; i < spread; i++) {
             BlockPos target = pattern[i];
             BlockState candidate = level.getBlockState(target);
-            if (candidate.isAir() || !candidate.is(original.getBlock())) continue;
+            if (candidate.isAir()) continue;
 
             ItemStack tool = player.getMainHandItem();
             boolean gemstoneOre = GemstoneOreMiningHandler.isGemstoneOre(candidate);
             int customToolTier = GemstoneOreMiningHandler.getToolTier(tool);
-            boolean customPickaxe = customToolTier >= 0;
-            boolean adminDrill = tool.is(DatapackItems.ADMIN_DRILL);
-            if (gemstoneOre) {
-                if (customToolTier < 0) continue;
-            } else if (customPickaxe) {
-                if (!adminDrill && !candidate.is(BlockTags.MINEABLE_WITH_PICKAXE)) continue;
-            } else if (!tool.isCorrectToolForDrops(candidate)) {
-                continue;
-            }
+            // Gemstone ores retain their progression gate. Ordinary blocks can
+            // be mined by Spread regardless of their vanilla preferred tool.
+            if (gemstoneOre && customToolTier < 0) continue;
 
             boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, target);
             AABB area = new AABB(target).inflate(2.0D);
