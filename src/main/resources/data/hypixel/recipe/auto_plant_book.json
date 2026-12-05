@@ -3,18 +3,10 @@
   "show_notification": true,
   "category": "misc",
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "tag": "hypixelcustomrecipe:enchantable/hoes"
-    },
-    {
-      "item": "hypixel:farming_essence"
-    },
-    {
-      "item": "hypixel:farming_essence"
-    }
+    "minecraft:book",
+    "#hypixelcustomrecipe:enchantable/hoes",
+    "hypixel:farming_essence",
+    "hypixel:farming_essence"
   ],
   "result": {
     "id": "minecraft:enchanted_book",
