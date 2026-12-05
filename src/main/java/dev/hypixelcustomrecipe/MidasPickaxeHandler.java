@@ -124,7 +124,10 @@ public final class MidasPickaxeHandler {
     /** Uses an invisible, glowing Sulfur Cube (resolved by its 26.2 registry ID) as a block-sized outline marker. */
     private static void createGoldMarker(ServerLevel level, UUID playerId, BlockPos pos) {
         removeGoldMarker(playerId);
-        EntityType<?> sulfurCubeType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.fromNamespaceAndPath("minecraft", "sulfur_cube"));
+        EntityType<?> sulfurCubeType = BuiltInRegistries.ENTITY_TYPE
+                .get(Identifier.fromNamespaceAndPath("minecraft", "sulfur_cube"))
+                .map(reference -> reference.value()).orElse(null);
+        if (sulfurCubeType == null) return;
         Entity marker = sulfurCubeType.create(level, EntitySpawnReason.COMMAND);
         if (marker == null) return;
         marker.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
