@@ -305,7 +305,7 @@ public final class SkyblockAbilityHandler {
             return;
         }
         mana.setRegenerationDelay(40);
-        mana.startCooldown(abilityId, 5);
+        mana.startCooldown(abilityId, 4);
         // Lunge-style dash: apply directional momentum rather than teleporting.
         // Air drag over several ticks carries the player approximately the requested
         // distance. This does not modify food level or exhaustion.
