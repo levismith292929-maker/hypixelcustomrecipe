@@ -50,7 +50,6 @@ public final class MiningExperienceHandler {
                 if (!visited.add(next.immutable()) || next.distManhattan(origin) > spread + 1) continue;
                 BlockState candidate = level.getBlockState(next);
                 if (candidate.isAir() || !candidate.is(original.getBlock())) continue;
-                if (!player.getMainHandItem().isCorrectToolForDrops(candidate)) continue;
 
                 boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, next);
                 AABB area = new AABB(next).inflate(2.0D);
