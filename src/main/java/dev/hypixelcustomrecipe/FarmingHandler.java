@@ -100,7 +100,7 @@ public final class FarmingHandler {
             if (player.getAbilities().instabuild) return;
 
             if (isCrop(state)) {
-                applyFarmingFortune(level, sp, pos, before == null ? Set.of() : before);
+                applyFarmingFortune(level, sp, pos, state, before == null ? Set.of() : before);
                 int droppedItems = countFreshFarmingDrops(level, pos, state, before == null ? Set.of() : before);
                 if (droppedItems > 0) SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
                 autoPlant(level, sp, pos, state);
@@ -195,7 +195,7 @@ public final class FarmingHandler {
                                 && delicateProtects(candidate, level, p))) {
                         Set<UUID> before = snapshotDrops(level, dropArea(p, candidate));
                         if (level.destroyBlock(p, true, player)) {
-                            applyFarmingFortune(level, player, p, before);
+                            applyFarmingFortune(level, player, p, candidate, before);
                             int droppedItems = countFreshFarmingDrops(level, p, candidate, before);
                             if (droppedItems > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
                             autoPlant(level, player, p, candidate);
@@ -261,12 +261,11 @@ public final class FarmingHandler {
         return false;
     }
 
-    private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos, Set<UUID> existing) {
+    private static void applyFarmingFortune(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState cropState, Set<UUID> existing) {
         int fortune = SkyblockPlayerState.get(player).farmingFortune(player);
         int bonus = fortune / 50;
         for (int i = 0; i < fortune % 50; i++) if (player.getRandom().nextFloat() < 0.02F) bonus++;
         if (bonus <= 0) return;
-        BlockState cropState = level.getBlockState(pos);
         var drops = level.getEntitiesOfClass(ItemEntity.class, dropArea(pos, cropState),
                 e -> e.isAlive() && e.tickCount <= 2 && !existing.contains(e.getUUID())
                         && e.getOwner() == null && !e.getItem().isEmpty());
