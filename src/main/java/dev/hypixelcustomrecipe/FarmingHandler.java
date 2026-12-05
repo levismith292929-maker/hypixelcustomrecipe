@@ -146,7 +146,7 @@ public final class FarmingHandler {
         int count = 0;
         for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, dropArea(pos, state),
                 entity -> entity.isAlive() && !existing.contains(entity.getUUID()) && !entity.getItem().isEmpty())) {
-            if (SackHandler.isFarmingItem(item.getItem())) count = Math.addExact(count, item.getItem().getCount());
+            if (SackHandler.isFarmingXpItem(item.getItem())) count = Math.addExact(count, item.getItem().getCount());
         }
         return count;
     }
