@@ -117,7 +117,7 @@ public final class SkyblockMenuHandler {
         if (!lines.isEmpty()) stack.set(DataComponents.LORE, new ItemLore(lines));
         return stack;
     }
-    private static void open(ServerPlayer player, SimpleContainer c, MenuType<?> type, int rows, String title) {
+    private static void open(ServerPlayer player, SimpleContainer c, MenuType<? extends ChestMenu> type, int rows, String title) {
         player.openMenu(new SimpleMenuProvider(
                 (id, inventory, owner) -> new ChestMenu(type, id, inventory, c, rows),
                 Component.literal(title)));
