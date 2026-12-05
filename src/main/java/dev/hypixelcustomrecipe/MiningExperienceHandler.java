@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.Set;
@@ -32,29 +33,42 @@ public final class MiningExperienceHandler {
     }
 
     /**
-     * Mines the exact cumulative Spread pattern relative to the player's horizontal facing:
-     * I right, II left, III down, IV up, V forward, then the same plus-shape
-     * one block forward (VI-IX), followed by two blocks forward (X).
+     * Mines the cumulative Spread pattern in the plane perpendicular to the
+     * direction the player is looking. The whole plus rotates with the view,
+     * including when looking up or down.
      */
     private static void applySpread(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState original) {
         int spread = Math.min(10, EnchantmentSupport.level(player, player.getMainHandItem(), "spread"));
         if (spread <= 0 || original.isAir()) return;
 
-        Direction forward = player.getDirection();
-        if (!forward.getAxis().isHorizontal()) return;
-        Direction right = forward.getClockWise();
+        Vec3 forward = player.getLookAngle().normalize();
+        // Keep "right" horizontal so it remains stable even when the player
+        // looks almost straight up or down. "up" then tilts with the view.
+        Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
+        if (right.lengthSqr() < 1.0E-6D) {
+            right = new Vec3(1.0D, 0.0D, 0.0D);
+        } else {
+            right = right.normalize();
+        }
+        Vec3 up = right.cross(forward).normalize();
+
+        BlockPos rightOffset = roundedOffset(right);
+        BlockPos leftOffset = roundedOffset(right.scale(-1.0D));
+        BlockPos downOffset = roundedOffset(up.scale(-1.0D));
+        BlockPos upOffset = roundedOffset(up);
+        BlockPos forwardOffset = roundedOffset(forward);
 
         BlockPos[] pattern = new BlockPos[] {
-                origin.relative(right),
-                origin.relative(right.getOpposite()),
-                origin.below(),
-                origin.above(),
-                origin.relative(forward),
-                origin.relative(forward).relative(right),
-                origin.relative(forward).relative(right.getOpposite()),
-                origin.relative(forward).below(),
-                origin.relative(forward).above(),
-                origin.relative(forward, 2)
+                origin.offset(rightOffset),
+                origin.offset(leftOffset),
+                origin.offset(downOffset),
+                origin.offset(upOffset),
+                origin.offset(forwardOffset),
+                origin.offset(forwardOffset).offset(rightOffset),
+                origin.offset(forwardOffset).offset(leftOffset),
+                origin.offset(forwardOffset).offset(downOffset),
+                origin.offset(forwardOffset).offset(upOffset),
+                origin.offset(roundedOffset(forward.scale(2.0D)))
         };
 
         for (int i = 0; i < spread; i++) {
@@ -85,6 +99,14 @@ public final class MiningExperienceHandler {
                 if (xp > 0) SkyblockPlayerState.get(player).addMiningExperience(player, xp);
             }
         }
+    }
+
+    private static BlockPos roundedOffset(Vec3 vector) {
+        return new BlockPos(
+                (int) Math.round(vector.x),
+                (int) Math.round(vector.y),
+                (int) Math.round(vector.z)
+        );
     }
 
     private static int experienceFor(BlockState state) {
