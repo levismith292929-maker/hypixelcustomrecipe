@@ -13,7 +13,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -83,16 +83,16 @@ public final class DeepPocketHandler {
                 new ChestMenu(page == 0 ? MenuType.GENERIC_9x5 : MenuType.GENERIC_9x4,
                         id, inventory, container, rows) {
                     @Override
-                    public void clicked(int slotId, int button, ClickType clickType, Player clicker) {
-                        if (slotId == navigationSlot && clickType != ClickType.QUICK_CRAFT
-                                && clickType != ClickType.THROW) {
+                    public void clicked(int slotId, int button, ContainerInput clickType, Player clicker) {
+                        if (slotId == navigationSlot && clickType != ContainerInput.QUICK_CRAFT
+                                && clickType != ContainerInput.THROW) {
                             if (clicker instanceof ServerPlayer serverPlayer) {
                                 openPage(serverPlayer, page == 0 ? 1 : 0);
                             }
                             return;
                         }
                         if (slotId >= 0 && slotId < storageSlots
-                                && clickType == ClickType.PICKUP
+                                && clickType == ContainerInput.PICKUP
                                 && button == 1 && !getSlot(slotId).hasItem()) {
                             super.clicked(slotId, button, clickType, clicker);
                             return;
