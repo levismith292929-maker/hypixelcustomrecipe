@@ -120,7 +120,7 @@ public final class MidasPickaxeHandler {
         return nearest;
     }
 
-    /** Uses an invisible, glowing Sulfur Cube as a block-sized outline marker. */
+    /** Uses an invisible, glowing Sulfur Cube (resolved by its 26.2 registry ID) as a block-sized outline marker. */
     private static void createGoldMarker(ServerLevel level, UUID playerId, BlockPos pos) {
         removeGoldMarker(playerId);
         EntityType<?> sulfurCubeType = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace("sulfur_cube"));
