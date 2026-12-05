@@ -25,6 +25,7 @@ public final class OreTrackerSearch {
     private static final int MESSAGE_CHUNK_LENGTH = 1400;
     private static final List<Offset> OFFSETS = createOffsets();
     private static final Map<UUID, Search> ACTIVE = new ConcurrentHashMap<>();
+    private static final Map<UUID, BeamState> ACTIVE_BEAMS = new ConcurrentHashMap<>();
     private static final BlockPos[] NEIGHBORS = {
             new BlockPos(1, 0, 0), new BlockPos(-1, 0, 0),
             new BlockPos(0, 1, 0), new BlockPos(0, -1, 0),
@@ -36,6 +37,7 @@ public final class OreTrackerSearch {
     public static void start(ServerPlayer player, int tier) {
         int safeTier = Math.max(1, Math.min(5, tier));
         int radius = safeTier * 10 + 10;
+        ACTIVE_BEAMS.remove(player.getUUID());
         ACTIVE.put(player.getUUID(), new Search((ServerLevel) player.level(),
                 player.blockPosition().immutable(), safeTier, radius));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -45,7 +47,20 @@ public final class OreTrackerSearch {
 
     public static void tick(ServerPlayer player) {
         Search search = ACTIVE.get(player.getUUID());
-        if (search == null) return;
+        if (search == null) {
+            BeamState beams = ACTIVE_BEAMS.get(player.getUUID());
+            if (beams == null) return;
+            if (player.level() != beams.level) {
+                ACTIVE_BEAMS.remove(player.getUUID());
+                return;
+            }
+            if (++beams.tickCounter % 10 == 0) {
+                for (Map.Entry<String, BlockPos> entry : beams.locations.entrySet()) {
+                    spawnOreBeam(beams.level, player, entry.getValue(), entry.getKey());
+                }
+            }
+            return;
+        }
         if ((ServerLevel) player.level() != search.level) {
             ACTIVE.remove(player.getUUID());
             return;
@@ -81,6 +96,7 @@ public final class OreTrackerSearch {
         if (nearestByOre.isEmpty()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "No tracked ore veins found within " + search.radius + " blocks in this dimension."));
+            ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.of()));
             return;
         }
 
@@ -88,6 +104,7 @@ public final class OreTrackerSearch {
                 "Ore Tracker " + roman(search.tier) + " found " + nearestByOre.size()
                         + " nearest ore vein(s) within " + search.radius + " blocks (one per ore type):"));
 
+        ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.copyOf(nearestByOre)));
         for (Map.Entry<String, BlockPos> entry : nearestByOre.entrySet()) {
             BlockPos pos = entry.getValue();
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
@@ -122,7 +139,17 @@ public final class OreTrackerSearch {
         }
     }
 
-    public static void clear() { ACTIVE.clear(); }
+    /** Returns true and stops an active scan/beam session. */
+    public static boolean stopIfActive(ServerPlayer player) {
+        UUID id = player.getUUID();
+        boolean wasActive = ACTIVE.remove(id) != null;
+        return ACTIVE_BEAMS.remove(id) != null || wasActive;
+    }
+
+    public static void clear() {
+        ACTIVE.clear();
+        ACTIVE_BEAMS.clear();
+    }
 
     private static boolean isTrackedOre(Block block, int tier) {
         if (block == Blocks.COAL_ORE || block == Blocks.DEEPSLATE_COAL_ORE
@@ -175,6 +202,15 @@ public final class OreTrackerSearch {
     }
 
     private record Offset(int x, int y, int z, int distanceSquared) {}
+    private static final class BeamState {
+        private final ServerLevel level;
+        private final Map<String, BlockPos> locations;
+        private int tickCounter;
+        private BeamState(ServerLevel level, Map<String, BlockPos> locations) {
+            this.level = level;
+            this.locations = locations;
+        }
+    }
     private static final class Search {
         private final ServerLevel level;
         private final BlockPos origin;
