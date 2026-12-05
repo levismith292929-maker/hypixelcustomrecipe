@@ -2,8 +2,10 @@ package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,7 +31,7 @@ public final class MidasPickaxeHandler {
     private static final Map<UUID, BlockPos> NEAREST_GOLD = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> SCAN_COOLDOWNS = new ConcurrentHashMap<>();
     private static final int GOLD_SCAN_RADIUS = 32;
-    private static final DustParticleOptions GOLD_GLOW = new DustParticleOptions(0xFFD700, 1.5F);
+    private static final Map<UUID, Entity> GOLD_MARKERS = new ConcurrentHashMap<>();
 
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(MidasPickaxeHandler::tickGoldFinder);
@@ -68,13 +70,20 @@ public final class MidasPickaxeHandler {
             if (!player.getMainHandItem().is(DatapackItems.MIDAS_PICKAXE)) {
                 NEAREST_GOLD.remove(id);
                 SCAN_COOLDOWNS.remove(id);
+                removeGoldMarker(id);
                 continue;
             }
             int cooldown = SCAN_COOLDOWNS.getOrDefault(id, 0) - 1;
             if (cooldown <= 0 || !NEAREST_GOLD.containsKey(id)) {
                 BlockPos nearest = findNearestGold((ServerLevel) player.level(), player.blockPosition());
-                if (nearest == null) NEAREST_GOLD.remove(id);
-                else NEAREST_GOLD.put(id, nearest);
+                BlockPos previous = NEAREST_GOLD.get(id);
+                if (nearest == null) {
+                    NEAREST_GOLD.remove(id);
+                    removeGoldMarker(id);
+                } else {
+                    NEAREST_GOLD.put(id, nearest);
+                    if (!nearest.equals(previous)) createGoldMarker((ServerLevel) player.level(), id, nearest);
+                }
                 SCAN_COOLDOWNS.put(id, 20);
             } else {
                 SCAN_COOLDOWNS.put(id, cooldown);
@@ -82,9 +91,11 @@ public final class MidasPickaxeHandler {
             BlockPos target = NEAREST_GOLD.get(id);
             if (target != null && player.level() instanceof ServerLevel level
                     && level.hasChunkAt(target) && isGoldOre(level.getBlockState(target))) {
-                drawGoldOutline(level, player, target);
+                Entity marker = GOLD_MARKERS.get(id);
+                if (marker == null || !marker.isAlive()) createGoldMarker(level, id, target);
             } else if (target != null) {
                 NEAREST_GOLD.remove(id);
+                removeGoldMarker(id);
             }
         }
     }
@@ -107,28 +118,25 @@ public final class MidasPickaxeHandler {
         return nearest;
     }
 
-    private static void drawGoldOutline(ServerLevel level, ServerPlayer player, BlockPos pos) {
-        double[][] corners = {
-                {0.08, 0.08, 0.08}, {0.92, 0.08, 0.08},
-                {0.08, 0.92, 0.08}, {0.92, 0.92, 0.08},
-                {0.08, 0.08, 0.92}, {0.92, 0.08, 0.92},
-                {0.08, 0.92, 0.92}, {0.92, 0.92, 0.92}
-        };
-        int[][] edges = {
-                {0,1},{0,2},{1,3},{2,3},{4,5},{4,6},{5,7},{6,7},
-                {0,4},{1,5},{2,6},{3,7}
-        };
-        for (int[] edge : edges) {
-            double[] a = corners[edge[0]], b = corners[edge[1]];
-            for (int step = 0; step <= 4; step++) {
-                double t = step / 4.0D;
-                level.sendParticles(player, GOLD_GLOW, true, true,
-                        pos.getX() + a[0] + (b[0] - a[0]) * t,
-                        pos.getY() + a[1] + (b[1] - a[1]) * t,
-                        pos.getZ() + a[2] + (b[2] - a[2]) * t,
-                        1, 0.0D, 0.0D, 0.0D, 0.0D);
-            }
-        }
+    /** Uses an invisible, glowing Sulfur Cube as a block-sized outline marker. */
+    private static void createGoldMarker(ServerLevel level, UUID playerId, BlockPos pos) {
+        removeGoldMarker(playerId);
+        Entity marker = EntityType.SULFUR_CUBE.create(level);
+        if (marker == null) return;
+        marker.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+        marker.setNoGravity(true);
+        marker.setInvulnerable(true);
+        marker.setSilent(true);
+        marker.setInvisible(true);
+        marker.setGlowingTag(true);
+        if (marker instanceof Mob mob) mob.setNoAi(true);
+        marker.setDeltaMovement(0.0D, 0.0D, 0.0D);
+        if (level.addFreshEntity(marker)) GOLD_MARKERS.put(playerId, marker);
+    }
+
+    private static void removeGoldMarker(UUID playerId) {
+        Entity marker = GOLD_MARKERS.remove(playerId);
+        if (marker != null && marker.isAlive()) marker.discard();
     }
 
     /** Also used by Spread, whose additional block breaks do not fire block-break events. */
