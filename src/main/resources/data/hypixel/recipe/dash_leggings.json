@@ -4,11 +4,12 @@
   "category": "equipment",
   "pattern": [
     "AAA",
-    "AMA",
+    "DMD",
     "AAA"
   ],
   "key": {
     "A": "minecraft:iron_leggings",
+    "D": "minecraft:diamond",
     "M": "minecraft:lapis_block"
   },
   "result": {
