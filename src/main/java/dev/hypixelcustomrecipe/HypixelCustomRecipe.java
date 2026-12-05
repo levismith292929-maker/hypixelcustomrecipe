@@ -23,6 +23,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         GemstoneAccessoryItems.initialize();
         GemstoneOreBlocks.initialize();
         GemstoneWorldGeneration.initialize();
+        MithrilItems.initialize();
         GemstoneOreMiningHandler.initialize();
         AutoPickupHandler.initialize();
         MiningExperienceHandler.initialize();
