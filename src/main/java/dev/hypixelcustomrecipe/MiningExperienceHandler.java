@@ -1,12 +1,19 @@
 package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.block.state.BlockState;
 
-/** Awards Mining XP only for blocks that were not placed by a player. */
+import java.util.ArrayDeque;
+import java.util.HashSet;
+import java.util.Set;
+
+ /** Awards Mining XP only for blocks that were not placed by a player. */
 public final class MiningExperienceHandler {
     private MiningExperienceHandler() {}
 
@@ -21,7 +28,46 @@ public final class MiningExperienceHandler {
             }
             int xp = experienceFor(state);
             if (xp > 0) SkyblockPlayerState.get(serverPlayer).addMiningExperience(serverPlayer, xp);
+            applySpread(serverLevel, serverPlayer, pos, state);
         });
+    }
+
+    /** Breaks up to one additional adjacent block of the same type per Spread level. */
+    private static void applySpread(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState original) {
+        int spread = EnchantmentSupport.level(player, player.getMainHandItem(), "spread");
+        if (spread <= 0 || original.isAir()) return;
+
+        ArrayDeque<BlockPos> queue = new ArrayDeque<>();
+        Set<BlockPos> visited = new HashSet<>();
+        queue.add(origin.immutable());
+        visited.add(origin.immutable());
+        int broken = 0;
+        while (!queue.isEmpty() && broken < spread) {
+            BlockPos current = queue.removeFirst();
+            for (Direction direction : Direction.values()) {
+                if (broken >= spread) break;
+                BlockPos next = current.relative(direction);
+                if (!visited.add(next.immutable()) || next.distManhattan(origin) > spread + 1) continue;
+                BlockState candidate = level.getBlockState(next);
+                if (candidate.isAir() || !candidate.is(original.getBlock())) continue;
+                if (!player.getMainHandItem().isCorrectToolForDrops(candidate)) continue;
+
+                boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, next);
+                AABB area = new AABB(next).inflate(2.0D);
+                Set<java.util.UUID> existing = AutoPickupHandler.snapshotDrops(level, area);
+                if (!level.destroyBlock(next, true, player)) continue;
+
+                AutoPickupHandler.collectFreshDrops(level, player, area, existing);
+                if (playerPlaced) {
+                    PlayerPlacedBlockData.get(level).remove(level, next);
+                } else {
+                    int xp = experienceFor(candidate);
+                    if (xp > 0) SkyblockPlayerState.get(player).addMiningExperience(player, xp);
+                }
+                broken++;
+                queue.addLast(next.immutable());
+            }
+        }
     }
 
     private static int experienceFor(BlockState state) {
