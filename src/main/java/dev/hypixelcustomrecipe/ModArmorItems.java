@@ -487,7 +487,8 @@ public final class ModArmorItems {
             );
             Item.Properties properties = new Item.Properties()
                     .setId(key)
-                    .stacksTo(1);
+                    .stacksTo(1)
+                    .enchantable(15);
             if (type == ArmorType.HELMET && !set.id.equals("knight")) {
                 // Existing dragon/Necron helmets intentionally use player-head rendering.
                 properties.component(DataComponents.EQUIPPABLE,
