@@ -354,6 +354,36 @@ public final class SackHandler {
             "mithril_ore", "raw_mithril", "mithril_ingot"
     );
 
+    /** Whether an item belongs in the Farming Sack; shared with Farming XP drop counting. */
+    public static boolean isFarmingItem(ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        return FARMING_ITEMS.contains(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath());
+    }
+
+    /** Consumes one matching crop/seed from the player's inventory or Farming Sack. */
+    public static boolean takeOneFarmingItem(ServerPlayer player, net.minecraft.world.item.Item item) {
+        for (int slot = 0; slot < 36; slot++) {
+            ItemStack stack = player.getInventory().getItem(slot);
+            if (!stack.isEmpty() && stack.is(item)) {
+                stack.shrink(1);
+                if (stack.isEmpty()) player.getInventory().setItem(slot, ItemStack.EMPTY);
+                return true;
+            }
+        }
+        if (!hasSack(player, Type.FARMING)) return false;
+        NonNullList<ItemStack> saved = contents(player, Type.FARMING);
+        for (int slot = 0; slot < SIZE; slot++) {
+            ItemStack stack = saved.get(slot);
+            if (!stack.isEmpty() && stack.is(item)) {
+                stack.shrink(1);
+                if (stack.isEmpty()) saved.set(slot, ItemStack.EMPTY);
+                refreshSackGlint(player, Type.FARMING);
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static Type category(ItemStack stack) {
         if (stack.isEmpty()) return null;
         String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
