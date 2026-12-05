@@ -33,80 +33,112 @@ public final class MiningExperienceHandler {
     }
 
     /**
-     * Mines the cumulative Spread pattern in the plane perpendicular to the
-     * direction the player is looking. The whole plus rotates with the view,
-     * including when looking up or down.
+     * Mines Spread's cumulative layered 3x3 pattern. Each layer is perpendicular
+     * to the player's nearest cardinal look direction, so looking down/up rotates
+     * the pattern onto a vertical-facing plane.
      */
     private static void applySpread(ServerLevel level, ServerPlayer player, BlockPos origin, BlockState original) {
-        int spread = Math.min(10, EnchantmentSupport.level(player, player.getMainHandItem(), "spread"));
+        int spread = Math.min(15, EnchantmentSupport.level(player, player.getMainHandItem(), "spread"));
         if (spread <= 0 || original.isAir()) return;
 
-        Vec3 forward = player.getLookAngle().normalize();
-        // Keep "right" horizontal so it remains stable even when the player
-        // looks almost straight up or down. "up" then tilts with the view.
-        Vec3 right = new Vec3(-forward.z, 0.0D, forward.x);
-        if (right.lengthSqr() < 1.0E-6D) {
-            right = new Vec3(1.0D, 0.0D, 0.0D);
+        Vec3 look = player.getLookAngle().normalize();
+        double ax = Math.abs(look.x);
+        double ay = Math.abs(look.y);
+        double az = Math.abs(look.z);
+
+        // Snap the forward axis to the dominant look direction. This keeps every
+        // offset on a unique block position instead of rounding diagonal vectors
+        // into overlapping cells.
+        Direction forwardDirection;
+        if (ay >= ax && ay >= az) {
+            forwardDirection = look.y >= 0.0D ? Direction.UP : Direction.DOWN;
+        } else if (ax >= az) {
+            forwardDirection = look.x >= 0.0D ? Direction.EAST : Direction.WEST;
         } else {
-            right = right.normalize();
+            forwardDirection = look.z >= 0.0D ? Direction.SOUTH : Direction.NORTH;
         }
-        Vec3 up = right.cross(forward).normalize();
 
-        BlockPos rightOffset = roundedOffset(right);
-        BlockPos leftOffset = roundedOffset(right.scale(-1.0D));
-        BlockPos downOffset = roundedOffset(up.scale(-1.0D));
-        BlockPos upOffset = roundedOffset(up);
-        BlockPos forwardOffset = roundedOffset(forward);
+        Direction rightDirection;
+        Direction upDirection;
+        if (forwardDirection.getAxis() == Direction.Axis.Y) {
+            rightDirection = Direction.EAST;
+            upDirection = forwardDirection == Direction.UP ? Direction.SOUTH : Direction.NORTH;
+        } else {
+            rightDirection = forwardDirection.getClockWise();
+            upDirection = Direction.UP;
+        }
 
-        BlockPos[] pattern = new BlockPos[] {
-                origin.offset(rightOffset),
-                origin.offset(leftOffset),
-                origin.offset(downOffset),
-                origin.offset(upOffset),
-                origin.offset(forwardOffset),
-                origin.offset(forwardOffset).offset(rightOffset),
-                origin.offset(forwardOffset).offset(leftOffset),
-                origin.offset(forwardOffset).offset(downOffset),
-                origin.offset(forwardOffset).offset(upOffset),
-                origin.offset(roundedOffset(forward.scale(2.0D)))
+        BlockPos right = origin.relative(rightDirection);
+        BlockPos left = origin.relative(rightDirection.getOpposite());
+        BlockPos up = origin.relative(upDirection);
+        BlockPos down = origin.relative(upDirection.getOpposite());
+
+        // Spread I-IV: the four sides of the first 3x3 layer.
+        BlockPos[] sides = {right, left, down, up};
+        // Spread V-VIII: the four corners completing that 3x3 layer.
+        BlockPos[] corners = {
+                origin.relative(rightDirection).relative(upDirection),
+                origin.relative(rightDirection.getOpposite()).relative(upDirection),
+                origin.relative(rightDirection).relative(upDirection.getOpposite()),
+                origin.relative(rightDirection.getOpposite()).relative(upDirection.getOpposite())
         };
 
-        for (int i = 0; i < spread; i++) {
-            BlockPos target = pattern[i];
-            BlockState candidate = level.getBlockState(target);
-            if (candidate.isAir()) continue;
+        for (int i = 0; i < Math.min(spread, 4); i++) {
+            mineSpreadBlock(level, player, sides[i]);
+        }
+        for (int i = 4; i < Math.min(spread, 8); i++) {
+            mineSpreadBlock(level, player, corners[i - 4]);
+        }
 
-            ItemStack tool = player.getMainHandItem();
-            boolean gemstoneOre = GemstoneOreMiningHandler.isGemstoneOre(candidate);
-            int customToolTier = GemstoneOreMiningHandler.getToolTier(tool);
-            // Gemstone ores retain their progression gate. Ordinary blocks can
-            // be mined by Spread regardless of their vanilla preferred tool.
-            if (gemstoneOre && customToolTier < 0) continue;
-
-            boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, target);
-            AABB area = new AABB(target).inflate(2.0D);
-            Set<java.util.UUID> existing = AutoPickupHandler.snapshotDrops(level, area);
-            boolean mined = gemstoneOre
-                    ? GemstoneOreMiningHandler.breakForSpread(level, player, target, candidate)
-                    : level.destroyBlock(target, true, player);
-            if (!mined) continue;
-
-            AutoPickupHandler.collectFreshDrops(level, player, area, existing);
-            if (playerPlaced) {
-                PlayerPlacedBlockData.get(level).remove(level, target);
-            } else {
-                int xp = experienceFor(candidate);
-                if (xp > 0) SkyblockPlayerState.get(player).addMiningExperience(player, xp);
-            }
+        // IX-X complete the next 3x3 layer one block ahead.
+        // XI-XIV add one complete 3x3 layer per level.
+        // XV adds two final complete layers.
+        int fullLayers = spread >= 15 ? 7 : Math.max(0, spread - 8);
+        for (int layer = 1; layer <= fullLayers; layer++) {
+            BlockPos center = origin.relative(forwardDirection, layer);
+            mineSpreadBlock(level, player, center.relative(rightDirection));
+            mineSpreadBlock(level, player, center.relative(rightDirection.getOpposite()));
+            mineSpreadBlock(level, player, center.relative(upDirection));
+            mineSpreadBlock(level, player, center.relative(upDirection.getOpposite()));
+            mineSpreadBlock(level, player, center.relative(rightDirection).relative(upDirection));
+            mineSpreadBlock(level, player, center.relative(rightDirection.getOpposite()).relative(upDirection));
+            mineSpreadBlock(level, player, center.relative(rightDirection).relative(upDirection.getOpposite()));
+            mineSpreadBlock(level, player, center.relative(rightDirection.getOpposite()).relative(upDirection.getOpposite()));
+            mineSpreadBlock(level, player, center);
         }
     }
 
-    private static BlockPos roundedOffset(Vec3 vector) {
-        return new BlockPos(
-                (int) Math.round(vector.x),
-                (int) Math.round(vector.y),
-                (int) Math.round(vector.z)
-        );
+    /**
+     * Mines one additional Spread block. These extra breaks deliberately do not
+     * damage the held tool; only the player's normally mined origin block uses
+     * durability.
+     */
+    private static void mineSpreadBlock(ServerLevel level, ServerPlayer player, BlockPos target) {
+        BlockState candidate = level.getBlockState(target);
+        if (candidate.isAir()) return;
+
+        ItemStack tool = player.getMainHandItem();
+        boolean gemstoneOre = GemstoneOreMiningHandler.isGemstoneOre(candidate);
+        int customToolTier = GemstoneOreMiningHandler.getToolTier(tool);
+        // Gemstone ores retain their progression gate. Ordinary blocks can
+        // be mined by Spread regardless of their vanilla preferred tool.
+        if (gemstoneOre && customToolTier < 0) return;
+
+        boolean playerPlaced = PlayerPlacedBlockData.get(level).contains(level, target);
+        AABB area = new AABB(target).inflate(2.0D);
+        Set<java.util.UUID> existing = AutoPickupHandler.snapshotDrops(level, area);
+        boolean mined = gemstoneOre
+                ? GemstoneOreMiningHandler.breakForSpread(level, player, target, candidate)
+                : level.destroyBlock(target, true, player);
+        if (!mined) return;
+
+        AutoPickupHandler.collectFreshDrops(level, player, area, existing);
+        if (playerPlaced) {
+            PlayerPlacedBlockData.get(level).remove(level, target);
+        } else {
+            int xp = experienceFor(candidate);
+            if (xp > 0) SkyblockPlayerState.get(player).addMiningExperience(player, xp);
+        }
     }
 
     private static int experienceFor(BlockState state) {
