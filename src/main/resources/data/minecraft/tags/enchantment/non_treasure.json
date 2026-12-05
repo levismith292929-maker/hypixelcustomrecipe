@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "hypixelcustomrecipe:cultivation",
+    "hypixelcustomrecipe:spread",
+    "hypixelcustomrecipe:auto_smelt",
+    "hypixelcustomrecipe:growth",
+    "hypixelcustomrecipe:rejuvenate",
+    "hypixelcustomrecipe:mana_vampire"
+  ]
+}

@@ -27,5 +27,13 @@
   "item.hypixel.treecapitator": "Treecapitator",
   "item.hypixel.mining_sack": "Mining Sack",
   "item.hypixel.combat_sack": "Combat Sack",
-  "item.hypixel.farming_sack": "Farming Sack"
+  "item.hypixel.farming_sack": "Farming Sack",
+  "enchantment.hypixelcustomrecipe.delicate": "Delicate",
+  "enchantment.hypixelcustomrecipe.auto_plant": "Auto-Plant",
+  "enchantment.hypixelcustomrecipe.cultivation": "Cultivation",
+  "enchantment.hypixelcustomrecipe.spread": "Spread",
+  "enchantment.hypixelcustomrecipe.auto_smelt": "Auto-Smelt",
+  "enchantment.hypixelcustomrecipe.growth": "Growth",
+  "enchantment.hypixelcustomrecipe.rejuvenate": "Rejuvenate",
+  "enchantment.hypixelcustomrecipe.mana_vampire": "Mana Vampire"
 }

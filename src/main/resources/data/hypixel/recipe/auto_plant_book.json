@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "tag": "hypixelcustomrecipe:enchantable/hoes"
+    },
+    {
+      "item": "hypixel:farming_essence"
+    },
+    {
+      "item": "hypixel:farming_essence"
+    }
+  ],
+  "result": {
+    "id": "minecraft:enchanted_book",
+    "count": 1,
+    "components": {
+      "minecraft:stored_enchantments": {
+        "levels": {
+          "hypixelcustomrecipe:auto_plant": 1
+        }
+      }
+    }
+  }
+}

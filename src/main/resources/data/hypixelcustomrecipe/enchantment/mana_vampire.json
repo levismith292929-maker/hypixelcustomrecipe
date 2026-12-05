@@ -1,0 +1,20 @@
+{
+  "description": {
+    "translate": "enchantment.hypixelcustomrecipe.mana_vampire"
+  },
+  "supported_items": "#minecraft:enchantable/armor",
+  "weight": 3,
+  "max_level": 3,
+  "min_cost": {
+    "base": 25,
+    "per_level_above_first": 10
+  },
+  "max_cost": {
+    "base": 30,
+    "per_level_above_first": 10
+  },
+  "anvil_cost": 3,
+  "slots": [
+    "armor"
+  ]
+}
