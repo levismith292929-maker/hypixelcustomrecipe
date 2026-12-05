@@ -46,7 +46,7 @@ public final class DatapackItems {
     public static final Item AOTD = register("aotd", "Aspect of the Dragon", Items.NETHERITE_SWORD,
             "Damage: 225", "Strength: 100",
             "Ability: Dragon Rage  RIGHT CLICK",
-            "Breathe fire 5 blocks in the direction you look.",
+            "Breathe fire up to 15 blocks in a wide cone in the direction you look.",
             "Each mob is hit once for 100 base ability damage, increased by Strength and Intelligence.",
             "Mana Cost: 80",
             "Cooldown: 12 ticks", "Supports Auto-Smelt.");
