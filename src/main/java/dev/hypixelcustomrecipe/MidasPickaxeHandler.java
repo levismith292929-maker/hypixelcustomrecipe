@@ -6,7 +6,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -123,8 +124,8 @@ public final class MidasPickaxeHandler {
     /** Uses an invisible, glowing Sulfur Cube (resolved by its 26.2 registry ID) as a block-sized outline marker. */
     private static void createGoldMarker(ServerLevel level, UUID playerId, BlockPos pos) {
         removeGoldMarker(playerId);
-        EntityType<?> sulfurCubeType = BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.withDefaultNamespace("sulfur_cube"));
-        Entity marker = sulfurCubeType.create(level);
+        EntityType<?> sulfurCubeType = BuiltInRegistries.ENTITY_TYPE.get(Identifier.fromNamespaceAndPath("minecraft", "sulfur_cube"));
+        Entity marker = sulfurCubeType.create(level, EntitySpawnReason.COMMAND);
         if (marker == null) return;
         marker.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
         marker.setNoGravity(true);
