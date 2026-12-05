@@ -209,11 +209,6 @@ public abstract class LivingEntityMixin {
             // Tune player damage against managed enemies down by 10% so crits
             // are less likely to erase them in a single hit.
             adjusted *= 0.90F;
-            // Match max Health to the final crit damage that actually reaches
-            // this mob, after its armor and all incoming-damage tuning.
-            if (hypixelcustomrecipe$criticalHit) {
-                EnemyGearProgression.ensureMobHealthAboveCriticalHit(mobTarget, adjusted);
-            }
         }
 
         if (HolyWarHandler.isHolyEnemy(target)) {
