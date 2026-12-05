@@ -36,8 +36,7 @@ public final class AutoPickupHandler {
 
     public static void initialize() {
         PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) -> {
-            if (world instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer
-                    && SkyblockPlayerState.get(serverPlayer).autoPickupEnabled()) {
+            if (world instanceof ServerLevel level && player instanceof ServerPlayer serverPlayer) {
                 BREAK_SNAPSHOTS.put(serverPlayer.getUUID(),
                         snapshot(level, new AABB(pos).inflate(2.0D)));
             }
@@ -45,8 +44,7 @@ public final class AutoPickupHandler {
         });
 
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, blockEntity) -> {
-            if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer serverPlayer)
-                    || !SkyblockPlayerState.get(serverPlayer).autoPickupEnabled()) return;
+            if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer serverPlayer)) return;
             Set<UUID> existing = BREAK_SNAPSHOTS.remove(serverPlayer.getUUID());
             if (existing == null) existing = Set.of();
             schedule(level, serverPlayer, new AABB(pos).inflate(2.0D), existing);
@@ -54,8 +52,7 @@ public final class AutoPickupHandler {
 
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
             if (entity.level() instanceof ServerLevel level
-                    && damageSource.getEntity() instanceof ServerPlayer player
-                    && SkyblockPlayerState.get(player).autoPickupEnabled()) {
+                    && damageSource.getEntity() instanceof ServerPlayer player) {
                 DEATH_SNAPSHOTS.put(entity.getUUID(),
                         snapshot(level, entity.getBoundingBox().inflate(3.0D)));
             }
@@ -64,8 +61,7 @@ public final class AutoPickupHandler {
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
             if (!(entity.level() instanceof ServerLevel level)
-                    || !(damageSource.getEntity() instanceof ServerPlayer player)
-                    || !SkyblockPlayerState.get(player).autoPickupEnabled()) return;
+                    || !(damageSource.getEntity() instanceof ServerPlayer player)) return;
             Set<UUID> existing = DEATH_SNAPSHOTS.remove(entity.getUUID());
             if (existing == null) existing = Set.of();
             schedule(level, player, entity.getBoundingBox().inflate(3.0D), existing);
@@ -124,14 +120,12 @@ public final class AutoPickupHandler {
         private static void collect(ServerPlayer player, ItemEntity drop) {
             if (!drop.isAlive() || drop.getItem().isEmpty()) return;
             var stack = drop.getItem();
+            // A sack only collects items that belong to one of the player's
+            // carried sacks. Unsupported items, full sacks, and items without a
+            // matching sack must remain on the ground as normal Minecraft drops.
             if (SackHandler.storeIfSupported(player, stack)) {
                 drop.discard();
-                return;
             }
-            player.getInventory().add(stack);
-            if (stack.isEmpty()) drop.discard();
-            else drop.setItem(stack);
-            PersonalDeletorHandler.clearMatchingInventory(player);
         }
     }
 }
