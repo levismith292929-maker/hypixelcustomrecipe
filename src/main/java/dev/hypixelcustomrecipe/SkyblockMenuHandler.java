@@ -1,6 +1,8 @@
 package dev.hypixelcustomrecipe;
 
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
@@ -109,7 +111,7 @@ public final class SkyblockMenuHandler {
     }
     private static SimpleContainer filled(int size) {
         SimpleContainer c = container(size);
-        ItemStack filler = icon(Items.BLACK_STAINED_GLASS_PANE, " ", "");
+        ItemStack filler = icon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ", "");
         for (int i = 0; i < size; i++) c.setItem(i, filler.copy());
         return c;
     }
