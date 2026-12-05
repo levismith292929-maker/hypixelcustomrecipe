@@ -97,7 +97,7 @@ public final class DatapackItems {
     public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT);
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
     public static final Item MIDAS_PICKAXE = register("midas_pickaxe", "Midas Pickaxe", Items.GOLDEN_PICKAXE,
-            "Mining Ability: Midas Touch", "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.", "While held, reveals the nearest gold ore vein within 32 blocks using a glowing Sulfur Cube marker.");
+            "Mining Ability: Midas Touch", "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.", "While held, reveals the nearest gold ore vein within 32 blocks using a glowing Sulfur Cube marker.", "Supports vanilla pickaxe enchantments and Greed, Spread, and Auto-Smelt.");
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
             "A compact, deadly hunting blade.", "Supports Auto-Smelt.");
     public static final Item RAIDER_AXE = register("raider_axe", "Raider Axe", Items.IRON_AXE,
@@ -344,6 +344,15 @@ public final class DatapackItems {
         if (isEnchantableGear(path)) {
             properties.enchantable(15);
         }
+        // Polymer's vanilla fallback only controls the client representation.
+        // Copy the actual mining tool component onto the registered server item
+        // so it can harvest blocks and use the fallback pickaxe's mining speed.
+        if (isMiningTool(path)) {
+            var toolComponent = fallback.components().get(DataComponents.TOOL);
+            if (toolComponent != null) {
+                properties.component(DataComponents.TOOL, toolComponent);
+            }
+        }
         // Explicitly point the client at this mod's item definition so Polymer
         // sends the custom weapon model instead of only the vanilla fallback.
         if (isTexturedWeapon(path)) {
@@ -366,7 +375,7 @@ public final class DatapackItems {
 
     private static boolean isMiningTool(String path) {
         return switch (path) {
-            case "drill_bit", "ruby_drill", "amethyst_drill", "amber_drill", "topaz_drill",
+            case "drill_bit", "midas_pickaxe", "ruby_drill", "amethyst_drill", "amber_drill", "topaz_drill",
                     "sapphire_drill", "jade_drill", "opal_drill", "jasper_drill", "gemstone_gauntlet" -> true;
             default -> false;
         };
