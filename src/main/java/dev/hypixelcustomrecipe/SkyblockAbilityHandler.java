@@ -891,69 +891,12 @@ public final class SkyblockAbilityHandler {
 
 
 
-    public static void showStatViewerMenu(ServerPlayer player) {
-        player.sendSystemMessage(Component.literal("SkyBlock Menu").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
-        player.sendSystemMessage(Component.literal("[Stats]").withStyle(style -> style.withColor(0x55FFFF).withUnderlined(true)
-                .withClickEvent(new ClickEvent.RunCommand("/statviewer stats"))));
-        player.sendSystemMessage(Component.literal("[Accessory Bag]").withStyle(style -> style.withColor(0x55FFFF).withUnderlined(true)
-                .withClickEvent(new ClickEvent.RunCommand("/statviewer accessories"))));
-        player.sendSystemMessage(Component.literal("[Levels]").withStyle(style -> style.withColor(0x55FFFF).withUnderlined(true)
-                .withClickEvent(new ClickEvent.RunCommand("/statviewer levels"))));
-        boolean enabled = SkyblockPlayerState.get(player).levelMessagesEnabled();
-        player.sendSystemMessage(Component.literal("[Level-up Messages: " + (enabled ? "ON" : "OFF") + "]")
-                .withStyle(style -> style.withColor(enabled ? 0x55FF55 : 0xFF5555)
-                        .withUnderlined(true)
-                        .withClickEvent(new ClickEvent.RunCommand("/statviewer togglelevelmessages"))));
-        boolean keepInventory = SkyblockPlayerState.get(player).keepInventoryEnabled();
-        player.sendSystemMessage(Component.literal("[Keep Inventory: " + (keepInventory ? "ON (-5% Stats)" : "OFF") + "]")
-                .withStyle(style -> style.withColor(keepInventory ? 0x55FF55 : 0xFF5555)
-                        .withUnderlined(true)
-                        .withClickEvent(new ClickEvent.RunCommand("/statviewer togglekeepinventory"))));
-        boolean autoPickup = SkyblockPlayerState.get(player).autoPickupEnabled();
-        player.sendSystemMessage(Component.literal("[Auto Pickup: " + (autoPickup ? "ON" : "OFF") + "]")
-                .withStyle(style -> style.withColor(autoPickup ? 0x55FF55 : 0xFF5555)
-                        .withUnderlined(true)
-                        .withClickEvent(new ClickEvent.RunCommand("/statviewer toggleautopickup"))));
-    }
+    public static void showStatViewerMenu(ServerPlayer player) { SkyblockMenuHandler.openMain(player); }
 
-    public static void showLevels(ServerPlayer player) {
-        SkyblockPlayerState state = SkyblockPlayerState.get(player);
-        player.sendSystemMessage(Component.literal("Your Levels").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
-        player.sendSystemMessage(Component.literal(state.combatExperience() + "/" + state.combatExperienceRequired() + " Combat xp (Level " + state.combatLevel() + ")"));
-        player.sendSystemMessage(Component.literal(state.miningExperience() + "/" + state.miningExperienceRequired() + " Mining xp (Level " + state.miningLevel() + ")"));
-        player.sendSystemMessage(Component.literal(state.farmingExperience() + "/" + state.farmingExperienceRequired() + " Farming xp (Level " + state.farmingLevel() + ")"));
-        player.sendSystemMessage(Component.literal(state.levelExperience() + "/50 Player xp (Level " + state.level() + ")"));
-    }
+    public static void showLevels(ServerPlayer player) { SkyblockMenuHandler.openLevels(player); }
 
-    /** Displays the same core stat categories exposed by the datapack viewer. */
-    public static void showStats(ServerPlayer player) {
-        SkyblockPlayerState state = SkyblockPlayerState.get(player);
-        // Recalculate at click time so the currently held weapon is included,
-        // even when the Stat Viewer itself is clicked from another inventory slot.
-        SkyblockStats stats = state.applyPetStatBonuses(AccessoryBag.applyAdminRing(player, state.applyCategoryBonuses(
-                SkyblockLevelBonuses.apply(VanillaWeaponStats.applyHeldWeapon(
-                        ModArmorItems.getSkyblockStats(player), player.getMainHandItem()), state.level()))));
-        stats = state.applyKeepInventoryPenalty(stats);
-        SkyblockManaState mana = state.mana();
-        player.sendSystemMessage(Component.literal("Your Stats").withStyle(style -> style.withColor(0xFFAA00).withBold(true)));
-        player.sendSystemMessage(Component.literal("SkyBlock Level: " + state.level()
-                + " (" + state.levelExperience() + "/" + state.levelExperienceRequired() + " XP)"));
-        player.sendSystemMessage(Component.literal("Damage: " + String.format(java.util.Locale.ROOT, "%.0f", stats.calculateWeaponDamage(false) * state.damageMultiplier()
-                * AccessoryBag.damageBonusMultiplier(player))));
-        player.sendSystemMessage(Component.literal("Strength: " + stats.strength()));
-        player.sendSystemMessage(Component.literal("Armor Strength: " + stats.armorStrength()));
-        player.sendSystemMessage(Component.literal("Crit Chance: " + stats.critChance() + "%"));
-        player.sendSystemMessage(Component.literal("Crit Damage: " + stats.critDamage() + "%"));
-        player.sendSystemMessage(Component.literal("Maximum Mana: " + mana.maximumMana()));
-        player.sendSystemMessage(Component.literal("Mana Regeneration: " + mana.regenerationPerSecond() + " / second"));
-        player.sendSystemMessage(Component.literal("Defense: " + stats.defense()));
-        player.sendSystemMessage(Component.literal("True Defense: " + state.activePet().trueDefenseBonus()));
-        player.sendSystemMessage(Component.literal("Intelligence: " + stats.intelligence()));
-        player.sendSystemMessage(Component.literal("Click here to open Accessory Bag")
-                .withStyle(style -> style.withColor(0x55FFFF)
-                        .withUnderlined(true)
-                        .withClickEvent(new ClickEvent.RunCommand("/accessorybag"))));
-    }
+    /** Opens the visual stat screen instead of spamming the chat. */
+    public static void showStats(ServerPlayer player) { SkyblockMenuHandler.openStats(player); }
 
     /** Starts the ore scan using the tier of tracker held by the player. */
     private static void useOreTracker(ServerPlayer player, ItemStack stack) {
