@@ -168,7 +168,7 @@ public final class GoldorEncounter {
         attackTimer = 60;
         rainTimer = 300; rainLinesRemaining = 0; rainLineDelay = 0;
         lastHealth = (float) ENTITY_HEALTH;
-        BAR.setName(Component.literal("Goldor: 250,000,000 / 250,000,000 HP"));
+        BAR.setName(Component.literal("Goldor: 1,250,000,000 / 1,250,000,000 HP"));
         BAR.setProgress(1.0F);
         encounterLevel.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 2.0F, 0.55F);
         if (normalTrial) BossMusicManager.start(encounterLevel, BossMusicManager.GOLDOR, boss.blockPosition());
@@ -231,7 +231,7 @@ public final class GoldorEncounter {
         clearSwords();
         PARTICIPANTS.clear();
         DEAD_PARTICIPANTS.clear();
-        BAR.setName(Component.literal("Goldor: 250,000,000 / 250,000,000 HP"));
+        BAR.setName(Component.literal("Goldor: 1,250,000,000 / 1,250,000,000 HP"));
         BAR.setProgress(1.0F);
         BAR.addPlayer(player);
         level.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 2.0F, 0.55F);
@@ -372,7 +372,7 @@ public final class GoldorEncounter {
         BAR.setProgress(progress);
         long hp = Math.max(0L, Math.round(progress * MAX_HEALTH));
         BAR.setName(Component.literal("Goldor: " + String.format(java.util.Locale.ROOT, "%,d", hp)
-                + " / 250,000,000 HP"));
+                + " / 1,250,000,000 HP"));
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.level() == encounterLevel && player.distanceToSqr(goldor) <= 96.0D * 96.0D)
                 BAR.addPlayer(player);
