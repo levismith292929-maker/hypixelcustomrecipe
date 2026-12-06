@@ -312,7 +312,7 @@ public final class StormEncounter {
         DustParticleOptions red = new DustParticleOptions(0xFF2222, 1.7F);
         // A lethal, rapidly flashing ring surrounds Storm at the center of the vortex.
         for (int i = 0; i < 16; i++) {
-            double angle = Math.PI * 2.0D * i / 16.0D + (server.getTickCount() * 0.12D);
+            double angle = Math.PI * 2.0D * i / 16.0D + (storm.tickCount * 0.12D);
             double x = center.x + Math.cos(angle) * 4.5D;
             double z = center.z + Math.sin(angle) * 4.5D;
             level.sendParticles(red, x, arenaCenter.getY() + 1.1D, z,
@@ -338,7 +338,6 @@ public final class StormEncounter {
                 Vec3 velocity = player.getDeltaMovement().scale(0.55D).add(pull);
                 player.setDeltaMovement(velocity.x, player.getDeltaMovement().y,
                         velocity.z);
-                player.hurtMarked = true;
             }
             if (distance <= 4.5D) {
                 player.setHealth(0.0F);
