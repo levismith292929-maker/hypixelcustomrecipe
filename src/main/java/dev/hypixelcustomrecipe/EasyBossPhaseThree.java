@@ -278,7 +278,7 @@ public final class EasyBossPhaseThree {
         if (hitCooldown.containsKey(player.getUUID())) return;
         hitCooldown.put(player.getUUID(), 12);
         // Phase 3 attacks are one-hit kills, ignoring armor, Defense, Resistance, and max Health.
-        player.hurtServer(level, level.damageSources().outOfWorld(), 1_000_000_000.0F);
+        player.hurtServer(level, level.damageSources().genericKill(), 1_000_000_000.0F);
         player.sendSystemMessage(Component.literal(reason + "!").withStyle(style -> style.withColor(0xFF5555)));
     }
 
