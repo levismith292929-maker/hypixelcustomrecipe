@@ -73,8 +73,9 @@ public final class DatapackItems {
             "Wither Trial bosses: maximum 1% of their Max Health per hit.",
             "Can critically hit non-Trial enemies; Trial boss damage cannot crit.",
             "The only weapon that can damage Maxor and the Easy Boss.",
+            "Can damage Goldor's four shield crystals; each hit deals up to 50,000 crystal damage.",
             "Mana Cost: exactly 100 (never scales with your maximum Mana or stats)",
-            "Cooldown: 2 ticks", "Supports Auto-Smelt.");
+            "Cooldown: 1 tick", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Rainbow Requiem  RIGHT CLICK",
             "Each activation strikes every tick for 10 ticks.",
