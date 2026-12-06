@@ -9,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -45,17 +44,24 @@ public abstract class VoidriddenDragonBreathBottleMixin {
 
         if (!level.isClientSide()) {
             cloud.discard();
-            if (!player.getAbilities().instabuild) {
-                bottle.shrink(1);
-            }
-
             ItemStack dragonBreath = new ItemStack(Items.DRAGON_BREATH);
-            if (bottle.isEmpty()) {
+
+            // Replace a single bottle directly in-hand. For stacked bottles,
+            // consume one and insert the filled bottle as a separate item.
+            if (player.getAbilities().instabuild) {
+                if (!player.getInventory().add(dragonBreath)) {
+                    player.drop(dragonBreath, false);
+                }
+            } else if (bottle.getCount() == 1) {
                 player.setItemInHand(hand, dragonBreath);
-            } else if (!player.getInventory().add(dragonBreath)) {
-                player.drop(dragonBreath, false);
+            } else {
+                bottle.shrink(1);
+                if (!player.getInventory().add(dragonBreath)) {
+                    player.drop(dragonBreath, false);
+                }
             }
 
+            player.containerMenu.broadcastChanges();
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, player.getSoundSource(), 1.0F, 1.0F);
             }
