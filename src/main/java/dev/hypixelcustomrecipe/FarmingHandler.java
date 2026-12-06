@@ -102,7 +102,10 @@ public final class FarmingHandler {
             if (isCrop(state)) {
                 applyFarmingFortune(level, sp, pos, state, before == null ? Set.of() : before);
                 int droppedItems = countFreshFarmingDrops(level, pos, state, before == null ? Set.of() : before);
-                if (droppedItems > 0 && !(state.is(Blocks.SUGAR_CANE)\n                        && !world.getBlockState(pos.below()).is(Blocks.SUGAR_CANE))) {\n                    SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);\n                }
+                if (droppedItems > 0 && !(state.is(Blocks.SUGAR_CANE)
+                        && !world.getBlockState(pos.below()).is(Blocks.SUGAR_CANE))) {
+                    SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
+                }
                 autoPlant(level, sp, pos, state);
                 if (!EXTRA_BREAKS.contains(sp.getUUID())) harvestNearby(level, sp, pos);
             }
