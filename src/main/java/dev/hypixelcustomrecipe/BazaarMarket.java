@@ -77,7 +77,7 @@ public final class BazaarMarket extends SavedData {
             int count = Math.min(remaining, order.amount());
             long total = multiply(order.price(), count);
             if (!SkyblockPlayerState.get(buyer).trySpendCoins(total)) break;
-            ServerPlayer seller = buyer.getServer().getPlayerList().getPlayer(order.owner());
+            ServerPlayer seller = ((ServerLevel) buyer.level()).getServer().getPlayerList().getPlayer(order.owner());
             if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, total);
             give(buyer, createStack(item, count));
             replace(order, order.amount() - count);
@@ -103,7 +103,7 @@ public final class BazaarMarket extends SavedData {
             if (count <= 0) break;
             removeFromInventory(seller, item, count);
             long total = multiply(order.price(), count);
-            ServerPlayer buyer = seller.getServer().getPlayerList().getPlayer(order.owner());
+            ServerPlayer buyer = ((ServerLevel) seller.level()).getServer().getPlayerList().getPlayer(order.owner());
             if (buyer != null) give(buyer, createStack(item, count));
             SkyblockPlayerState.get(seller).addCoins(seller, total);
             replace(order, order.amount() - count);
