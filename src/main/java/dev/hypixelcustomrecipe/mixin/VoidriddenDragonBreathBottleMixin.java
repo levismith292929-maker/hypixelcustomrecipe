@@ -7,6 +7,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
@@ -43,25 +44,20 @@ public abstract class VoidriddenDragonBreathBottleMixin {
         }
 
         if (!level.isClientSide()) {
-            cloud.discard();
-            ItemStack dragonBreath = new ItemStack(Items.DRAGON_BREATH);
-
-            // Replace a single bottle directly in-hand. For stacked bottles,
-            // consume one and insert the filled bottle as a separate item.
-            if (player.getAbilities().instabuild) {
-                if (!player.getInventory().add(dragonBreath)) {
-                    player.drop(dragonBreath, false);
-                }
-            } else if (bottle.getCount() == 1) {
-                player.setItemInHand(hand, dragonBreath);
-            } else {
-                bottle.shrink(1);
-                if (!player.getInventory().add(dragonBreath)) {
-                    player.drop(dragonBreath, false);
-                }
-            }
-
+            // Use vanilla's filled-container helper so the held stack is
+            // replaced/merged exactly like a normally collected dragon breath.
+            ItemStack filledBottle = ItemUtils.createFilledResult(
+                    bottle,
+                    player,
+                    new ItemStack(Items.DRAGON_BREATH)
+            );
+            player.setItemInHand(hand, filledBottle);
             player.containerMenu.broadcastChanges();
+
+            // The cloud is deliberately one-use: one fireball can fill only
+            // one bottle, even if several players try to collect it.
+            cloud.discard();
+
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, player.getSoundSource(), 1.0F, 1.0F);
             }
