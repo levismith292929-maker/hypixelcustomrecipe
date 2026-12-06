@@ -82,7 +82,7 @@ public final class ModItems {
     public static final Item SOUL_SHARD = registerTexturedHeadFromValue(
             "soul_shard", "Soul Shard",
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTRiOGYzZGJlYTA4YjM2NDA1NTU3MjljMzJkNzQ2MWFhNDllZTIyOWI5ZDZiYjliYTNjOTA3ZmRjNDVmYTk1MiJ9fX0=", 64,
-            "A rare drop from Voidridden enemies."
+            "A rare drop from Voidridden creatures."
     );
     public static final Item SOUL = registerTexturedHeadFromValue(
             "soul", "Soul",
@@ -119,7 +119,7 @@ public final class ModItems {
             "Cooldown: 2 ticks");
 
     public static final Item MINING_SACK = registerItemOnlyTexturedHead("mining_sack", "Mining Sack", "915fcebbbe02fdb72acd2095d9edfcea095e604b3682db88963b5b83b2939b67", 1, "Stores ores, stone, quartz, and netherite.", "Auto-collects matching drops.", "Right-click to view and withdraw.", "Click the chest icon to deposit matching inventory items.");
-    public static final Item COMBAT_SACK = registerItemOnlyTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Stores mob drops and combat loot.", "Automatically collects matching drops.", "Right-click to view and withdraw items.", "Click the chest icon to deposit matching inventory items.");
+    public static final Item COMBAT_SACK = registerItemOnlyTexturedHead("combat_sack", "Combat Sack", "1c13c4774c82c07071e6d1408717b1e3eac56186042a5803fc174452e32a254a", 1, "Stores combat drops and loot.", "Automatically collects matching drops.", "Right-click to view and withdraw items.", "Click the chest icon to deposit matching inventory items.");
     public static final Item FARMING_SACK = registerItemOnlyTexturedHead("farming_sack", "Farming Sack", "ef835b8941fe319931749b87fe8e84c5d1f4a271b5fbce5e700a60004d881f79", 1, "Stores crops, seeds, and farming materials.", "Automatically collects matching drops.", "Right-click to view and withdraw items.", "Click the chest icon to deposit matching inventory items.");
     public static final Item DEEP_POCKET = registerDeepPocket();
 
