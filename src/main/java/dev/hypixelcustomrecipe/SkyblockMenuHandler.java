@@ -13,6 +13,13 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.ResolvableProfile;
+import net.minecraft.ChatFormatting;
+import com.google.common.collect.ImmutableMultimap;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
+import java.nio.charset.StandardCharsets;
 import net.minecraft.server.level.ServerPlayer;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +43,21 @@ public final class SkyblockMenuHandler {
         c.setItem(5, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled(), "Keeps your inventory when you die.", "All stats are reduced by 5% while enabled."));
         c.setItem(6, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
         c.setItem(7, toggle(Items.BOOK, "Join Tutorial", state.tutorialEnabled(), "Shows the SkyBlock guide when you join."));
+        c.setItem(8, moneyBagIcon());
         open(player, c, MenuType.GENERIC_9x1, 1, "Menu");
+    }
+
+    public static void openSell(ServerPlayer player) {
+        SimpleContainer c = new SimpleContainer(54) {
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == 22; }
+        };
+        ItemStack pane = glintIcon(Items.BLACK_STAINED_GLASS_PANE, " ", true);
+        for (int slot = 0; slot < 54; slot++) c.setItem(slot, pane.copy());
+        c.setItem(22, ItemStack.EMPTY);
+        c.setItem(31, styledIcon(Items.EMERALD, "Sell", ChatFormatting.GREEN,
+                "Sell every eligible item in the input slot."));
+        c.setItem(49, styledIcon(Items.BARRIER, "Back", ChatFormatting.RED, "Return to the Menu."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "SELL");
     }
 
     public static void openStats(ServerPlayer player) {
@@ -86,8 +107,31 @@ public final class SkyblockMenuHandler {
         String title = open.title();
         int size = open.size();
         if (slot < 0 || slot >= size) return false;
+        if (title.equals("SELL") && slot == 22 && clickType == ContainerInput.PICKUP) return false;
         if (clickType != ContainerInput.PICKUP) return true;
         if (button != 0 && button != 1) return true;
+        if (title.equals("SELL")) {
+            if (slot == 31) {
+                ItemStack input = player.containerMenu.getSlot(22).getItem();
+                long unitPrice = CoinEconomy.sellPrice(input);
+                if (!input.isEmpty() && unitPrice > 0L) {
+                    long total = unitPrice > Long.MAX_VALUE / input.getCount()
+                            ? Long.MAX_VALUE : unitPrice * input.getCount();
+                    int count = input.getCount();
+                    player.containerMenu.getSlot(22).set(ItemStack.EMPTY);
+                    SkyblockPlayerState.get(player).addCoins(player, total);
+                    player.sendSystemMessage(Component.literal("Sold " + count + " item(s) for "
+                            + String.format(java.util.Locale.ROOT, "%,d", total) + " coins.")
+                            .withStyle(ChatFormatting.GOLD));
+                } else if (!input.isEmpty()) {
+                    player.sendSystemMessage(Component.literal("That item cannot be sold here.")
+                            .withStyle(ChatFormatting.RED));
+                }
+            } else if (slot == 49) {
+                openMain(player);
+            }
+            return true;
+        }
         if (title.equals("Menu")) {
             switch (slot) {
                 case 1 -> openStats(player);
@@ -117,6 +161,31 @@ public final class SkyblockMenuHandler {
         for (int i = 0; i < size; i++) c.setItem(i, filler.copy());
         return c;
     }
+    private static ItemStack moneyBagIcon() {
+        String texture = "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjdmOGQ4YzM5Zjk5MjFhNjRkN2I3NTVkZTMyMmU0NDFmZGVkNGI3NzVhNzY1N2UwYjMxOTZiNmZkYTg2MzY0NiJ9fX0=";
+        Property property = new Property("textures", texture);
+        PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", property));
+        GameProfile gameProfile = new GameProfile(
+                UUID.nameUUIDFromBytes("hypixel:money_bag".getBytes(StandardCharsets.UTF_8)),
+                "MoneyBag", properties);
+        ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
+        stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(gameProfile));
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Money Bag")
+                .withStyle(style -> style.withColor(ChatFormatting.GOLD)
+                        .withUnderlined(true).withBold(true).withItalic(false)));
+        stack.set(DataComponents.LORE, new ItemLore(List.of(
+                Component.literal("Custom Head ID: 107387").withStyle(ChatFormatting.GRAY),
+                Component.literal("www.minecraft-heads.com").withStyle(ChatFormatting.BLUE))));
+        return stack;
+    }
+
+    private static ItemStack styledIcon(Item item, String name, ChatFormatting color, String... lore) {
+        ItemStack stack = icon(item, name, lore);
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal(name)
+                .withStyle(style -> style.withColor(color).withItalic(false)));
+        return stack;
+    }
+
     private static ItemStack toggle(Item item, String name, boolean enabled, String... extraLore) {
         String[] lore = new String[extraLore.length + 2];
         lore[0] = enabled ? "Enabled" : "Disabled";
