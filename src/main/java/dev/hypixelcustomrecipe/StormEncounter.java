@@ -203,7 +203,7 @@ public final class StormEncounter {
         long hp = Math.max(0L, Math.round(progress * BOSS_HEALTH));
         BOSS_BAR.setName(Component.literal("Storm: "
                 + String.format(java.util.Locale.ROOT, "%,d", hp)
-                + " / 100,000,000 HP"));
+                + " / 500,000,000 HP"));
         updateBossBarPlayers(server);
         tickPillars(server);
 
@@ -270,7 +270,7 @@ public final class StormEncounter {
         lastHealth = (float) ENTITY_HEALTH;
         breakTimer = 0;
         waveTimer = WAVE_INTERVAL_TICKS;
-        BOSS_BAR.setName(Component.literal("Storm: 100,000,000 / 100,000,000 HP"));
+        BOSS_BAR.setName(Component.literal("Storm: 100,000,000 / 500,000,000 HP"));
         BOSS_BAR.setProgress(1.0F);
         level.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN,
                 SoundSource.HOSTILE, 2.0F, 0.9F);
