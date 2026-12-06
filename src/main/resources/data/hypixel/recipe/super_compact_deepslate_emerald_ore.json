@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "misc",
+  "ingredients": [
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore",
+    "hypixel:compact_deepslate_emerald_ore"
+  ],
+  "result": {
+    "id": "hypixel:super_compact_deepslate_emerald_ore",
+    "count": 1
+  }
+}
