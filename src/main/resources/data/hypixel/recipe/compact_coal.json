@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "iBi",
+    "iii"
+  ],
+  "key": {
+    "i": [
+      "minecraft:coal"
+    ],
+    "B": [
+      "minecraft:coal_block"
+    ]
+  },
+  "result": {
+    "id": "hypixel:compact_coal",
+    "count": 1
+  }
+}
