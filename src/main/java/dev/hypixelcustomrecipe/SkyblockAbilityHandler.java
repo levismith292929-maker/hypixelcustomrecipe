@@ -524,12 +524,19 @@ public final class SkyblockAbilityHandler {
         boolean freeNecronScythe = !soulBlade
                 && SkyblockPlayerState.get(player).activePet() == SkyblockPlayerState.Pet.NECRON;
         if (soulBlade) {
-            if (!beginAbility(player, abilityId, 100, 1)) {
-                if (mana(player).isOnCooldown(abilityId)) {
-                    player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
-                }
+            SkyblockManaState soulMana = mana(player);
+            if (soulMana.isOnCooldown(abilityId)) {
+                player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
                 return;
             }
+            // Soul Blade always costs exactly 100 mana; Mana Amplifier and other
+            // percentage/digit-based cost modifiers do not alter this fixed cost.
+            if (!soulMana.spend(100)) {
+                player.sendSystemMessage(Component.literal("Not enough mana! (100 required)"));
+                return;
+            }
+            soulMana.setRegenerationDelay(40);
+            soulMana.startCooldown(abilityId, 1);
         } else if (!freeNecronScythe) {
             // Necron's Scythe has no cooldown; it still spends its normal mana cost.
             SkyblockManaState scytheMana = mana(player);
@@ -704,7 +711,7 @@ public final class SkyblockAbilityHandler {
         Map<UUID, Integer> targetHits = NECRON_SCYTHE_HITS.computeIfAbsent(
                 player.getUUID(), ignored -> new ConcurrentHashMap<>());
         int hits = targetHits.merge(target.getUUID(), 1, Integer::sum);
-        if (hits < 250) return;
+        if (hits < 50) return;
 
         targetHits.remove(target.getUUID());
         fireNecronScytheSpecial(player, target, level, source);
