@@ -41,7 +41,7 @@ import java.util.UUID;
 
 /** Storm phase of the Wither Altar encounter. */
 public final class StormEncounter {
-    private static final double BOSS_HEALTH = 100_000_000.0D;
+    private static final double BOSS_HEALTH = 500_000_000.0D;
     private static final double ENTITY_HEALTH = 1_024.0D;
     private static final double BOSS_HP_PER_ENTITY_HP = BOSS_HEALTH / ENTITY_HEALTH;
     private static final double REWARD_THRESHOLD = BOSS_HEALTH * 0.20D;
