@@ -446,7 +446,7 @@ public final class EnemyGearProgression {
         // ordinary-health mobs while keeping early-game mobs close to vanilla.
         Averages averages = GLOBAL_AVERAGES;
         double weaponProgressionScale = Math.max(1.0D,
-                Math.min(50.0D, averages.weapon * 2.0D));
+                Math.min(10.0D, averages.weapon * 0.5D));
         double scaledHealth = baseMaximum * armorHealthScale * weaponProgressionScale;
         // Every managed mob, in every dimension, scales from BOTH the average
         // player's recorded weapon progression and their average normal damage.
@@ -455,7 +455,7 @@ public final class EnemyGearProgression {
         // their best weapon during the periodic scan.
         double averagePlayerNormalDamage = GLOBAL_AVERAGE_PLAYER_DAMAGE;
         double damageScaledHealth = averagePlayerNormalDamage > 0.0D
-                ? Math.max(1.0D, Math.ceil(averagePlayerNormalDamage * 5.0D)) : 0.0D;
+                ? Math.max(1.0D, Math.ceil(averagePlayerNormalDamage * 1.5D)) : 0.0D;
         double finalHealth = Math.max(scaledHealth, damageScaledHealth);
         finalHealth = Math.max(1.0D, Math.min(2_000_000.0D, finalHealth));
         setExtendedMobMaxHealth(mob, finalHealth);
