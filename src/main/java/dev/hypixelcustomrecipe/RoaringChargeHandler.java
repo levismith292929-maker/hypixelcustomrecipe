@@ -119,7 +119,7 @@ public final class RoaringChargeHandler {
             double radius = BEAM_RADIUS + target.getBbWidth() * 0.5D;
             if (center.distanceToSqr(closest) <= radius * radius) {
                 net.minecraft.core.BlockPos deathPos = target instanceof ServerPlayer
-                        ? net.minecraft.core.BlockPos.containing(target.getX(), target.getY() - 0.1D, target.getZ())
+                        ? net.minecraft.core.BlockPos.containing(target.getX(), target.getY(), target.getZ())
                         : null;
                 target.setHealth(0.0F);
                 target.die(level.damageSources().playerAttack(player));
