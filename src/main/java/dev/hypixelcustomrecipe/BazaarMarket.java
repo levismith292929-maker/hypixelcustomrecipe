@@ -88,8 +88,8 @@ public final class BazaarMarket extends SavedData {
 
     /** Estimates an instant sell against currently available online buy orders. */
     public TradeQuote estimateSell(ServerPlayer seller, Item item, int requested) {
-        int target = Math.min(Math.max(1, requested), countInInventory(seller, item));
-        int remaining = target, filled = 0;
+        int target = Math.max(1, requested);
+        int remaining = Math.min(target, countInInventory(seller, item)), filled = 0;
         long total = 0L;
         String id = itemId(item);
         List<Order> book = orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id)
