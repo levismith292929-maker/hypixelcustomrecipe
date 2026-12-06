@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "misc",
+  "pattern": ["ddd", "ddd", "ddd"],
+  "key": {
+    "d": ["minecraft:dirt"]
+  },
+  "result": {
+    "id": "hypixel:easy_boss_altar",
+    "count": 1
+  }
+}
