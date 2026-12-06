@@ -92,10 +92,27 @@ public final class DatapackItems {
             "Damage: 500", "Strength: 100", "Crit Damage: 100%", "Supports Auto-Smelt.");
     public static final Item HALBERD_OF_THE_SHREDDED = register("halberd_of_the_shredded", "Halberd of the Shredded", Items.NETHERITE_AXE,
             "Damage: 140", "Strength: 115");
-    public static final Item COMPACT_IRON_INGOT = registerStackableGlint("compact_iron_ingot", "Compact Iron Ingot", Items.IRON_INGOT);
-    public static final Item COMPACT_IRON_BLOCK = registerStackableGlint("compact_iron_block", "Compact Iron Block", Items.IRON_BLOCK);
-    public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT);
-    public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
+    public static final Item COMPACT_IRON_INGOT = registerStackableGlint("compact_iron_ingot", "Compact Iron Ingot", Items.IRON_INGOT, "Crafted from 8 Iron Ingots and 1 Block of Iron.");
+    public static final Item COMPACT_IRON_BLOCK = registerStackableGlint("compact_iron_block", "Compact Iron Block", Items.IRON_BLOCK, "Crafted from 9 Compact Iron Ingots.");
+    public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT, "Crafted from 8 Gold Ingots and 1 Block of Gold.");
+    public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK, "Crafted from 9 Compact Gold Ingots.");
+    public static final Item COMPACT_COAL = registerStackableGlint("compact_coal", "Compact Coal", Items.COAL, "Crafted from 8 Coal and 1 Block of Coal.");
+    public static final Item COMPACT_COAL_BLOCK = registerStackableGlint("compact_coal_block", "Compact Coal Block", Items.COAL_BLOCK, "Crafted from 9 Compact Coal.");
+    public static final Item COMPACT_RAW_COPPER = registerStackableGlint("compact_raw_copper", "Compact Raw Copper", Items.RAW_COPPER, "Crafted from 8 Raw Copper and 1 Block of Raw Copper.");
+    public static final Item COMPACT_RAW_COPPER_BLOCK = registerStackableGlint("compact_raw_copper_block", "Compact Raw Copper Block", Items.RAW_COPPER_BLOCK, "Crafted from 9 Compact Raw Copper.");
+    public static final Item COMPACT_REDSTONE = registerStackableGlint("compact_redstone", "Compact Redstone", Items.REDSTONE, "Crafted from 8 Redstone Dust and 1 Block of Redstone.");
+    public static final Item COMPACT_REDSTONE_BLOCK = registerStackableGlint("compact_redstone_block", "Compact Redstone Block", Items.REDSTONE_BLOCK, "Crafted from 9 Compact Redstone.");
+    public static final Item COMPACT_LAPIS = registerStackableGlint("compact_lapis", "Compact Lapis Lazuli", Items.LAPIS_LAZULI, "Crafted from 8 Lapis Lazuli and 1 Block of Lapis Lazuli.");
+    public static final Item COMPACT_LAPIS_BLOCK = registerStackableGlint("compact_lapis_block", "Compact Lapis Lazuli Block", Items.LAPIS_BLOCK, "Crafted from 9 Compact Lapis Lazuli.");
+    public static final Item COMPACT_DIAMOND = registerStackableGlint("compact_diamond", "Compact Diamond", Items.DIAMOND, "Crafted from 8 Diamonds and 1 Block of Diamond.");
+    public static final Item COMPACT_DIAMOND_BLOCK = registerStackableGlint("compact_diamond_block", "Compact Diamond Block", Items.DIAMOND_BLOCK, "Crafted from 9 Compact Diamonds.");
+    public static final Item COMPACT_EMERALD = registerStackableGlint("compact_emerald", "Compact Emerald", Items.EMERALD, "Crafted from 8 Emeralds and 1 Block of Emerald.");
+    public static final Item COMPACT_EMERALD_BLOCK = registerStackableGlint("compact_emerald_block", "Compact Emerald Block", Items.EMERALD_BLOCK, "Crafted from 9 Compact Emeralds.");
+    public static final Item COMPACT_QUARTZ = registerStackableGlint("compact_quartz", "Compact Nether Quartz", Items.QUARTZ, "Crafted from 8 Nether Quartz and 1 Block of Quartz.");
+    public static final Item COMPACT_QUARTZ_BLOCK = registerStackableGlint("compact_quartz_block", "Compact Nether Quartz Block", Items.QUARTZ_BLOCK, "Crafted from 9 Compact Nether Quartz.");
+    public static final Item COMPACT_ANCIENT_DEBRIS = registerStackableGlint("compact_ancient_debris", "Compact Ancient Debris", Items.ANCIENT_DEBRIS, "Crafted from 9 Ancient Debris.");
+    public static final Item COMPACT_DEEPSLATE_EMERALD_ORE = registerStackableGlint("compact_deepslate_emerald_ore", "Compact Deepslate Emerald Ore", Items.DEEPSLATE_EMERALD_ORE, "Crafted from 9 Deepslate Emerald Ore.");
+    public static final Item SUPER_COMPACT_DEEPSLATE_EMERALD_ORE = registerStackableGlint("super_compact_deepslate_emerald_ore", "Super Compact Deepslate Emerald Ore", Items.DEEPSLATE_EMERALD_ORE, "A joke item. No use, purpose, or value.");
     public static final Item GOLDEN_GEM = registerProfileHead("golden_gem", "Golden Gem", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvY2U4MDI4NjFjOWM2Yzg5NGQxOGExZmUyZTIzOGQ2OTA4NTQ2OGNjODc1N2UxMzU3NTY0YmJhOTdlMDY3ZmVkMCJ9fX0=",
             "Rare drop from Gold Ore.",
