@@ -4,6 +4,7 @@ import net.minecraft.server.level.ServerLevel;
 import dev.hypixelcustomrecipe.NecronEncounter;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.particles.PowerParticleOption;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,7 +39,7 @@ public final class VoidballEntity extends DragonFireball {
             // bottle interaction, so each fireball yields at most one bottle.
             AreaEffectCloud cloud = new AreaEffectCloud(serverLevel, hitResult.getLocation().x, hitResult.getLocation().y, hitResult.getLocation().z);
             cloud.setOwner(getOwner() instanceof LivingEntity owner ? owner : null);
-            cloud.addTag("hypixel_voidridden_dragon_breath");
+            cloud.setCustomName(Component.literal("hypixel_voidridden_dragon_breath"));
             cloud.setCustomParticle(PowerParticleOption.create(ParticleTypes.DRAGON_BREATH, 1.0F));
             cloud.setRadius(0.5F);
             cloud.setRadiusOnUse(-0.5F);
