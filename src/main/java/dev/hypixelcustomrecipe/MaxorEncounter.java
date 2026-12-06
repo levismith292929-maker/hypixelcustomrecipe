@@ -70,6 +70,7 @@ public final class MaxorEncounter {
     private static boolean maxorVulnerable = true;
     private static int stationaryLaserTimer = 60;
     private static BlockDisplay stationaryLaser;
+    private static BlockPos stationaryLaserCenter;
     private static boolean stationaryLaserActive;
     private static int crystalChallengeTimer = 80;
     private static int crystalChallengeTicks;
@@ -283,7 +284,7 @@ public final class MaxorEncounter {
 
         // Maxor remains centered; his attacks provide the movement pressure.
         BlockPos arenaCenter = BossArena.getCenter(encounterLevel, maxor.blockPosition());
-        maxor.setPos(arenaCenter.getX() + 0.5D, arenaCenter.getY() + 1.0D, arenaCenter.getZ() + 0.5D);
+        if (!stationaryLaserActive) maxor.setPos(arenaCenter.getX() + 0.5D, arenaCenter.getY() + 1.0D, arenaCenter.getZ() + 0.5D);
         maxor.setDeltaMovement(Vec3.ZERO);
         ServerPlayer target = nearestPlayerInEncounter();
         if (target != null) maxor.setTarget(target);
@@ -444,14 +445,18 @@ public final class MaxorEncounter {
             if (--stationaryLaserTimer > 0) return;
             BlockPos center = BossArena.getCenter(encounterLevel, maxor.blockPosition());
             stationaryLaser = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
-            if (stationaryLaser == null) { stationaryLaserTimer = 300; return; }
+            if (stationaryLaser == null) { stationaryLaserTimer = 60; return; }
             stationaryLaser.setBlockState(BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:red_stained_glass")).defaultBlockState());
             // A 2x2 vertical pillar, 12 blocks tall. Display entities are visual-only,
             // so players can walk through it; the server-side AABB below handles hits.
             stationaryLaser.setTransformation(new Transformation(
                     new Vector3f(), new Quaternionf(), new Vector3f(2.0F, 12.0F, 2.0F), new Quaternionf()));
             stationaryLaser.setNoGravity(true);
-            stationaryLaser.setPos(center.getX() - 1.0D, center.getY(), center.getZ() - 1.0D);
+            double angle = encounterLevel.getRandom().nextDouble() * Math.PI * 2.0D;
+            stationaryLaserCenter = BlockPos.containing(center.getX() + 0.5D + Math.cos(angle) * 10.0D,
+                    center.getY(), center.getZ() + 0.5D + Math.sin(angle) * 10.0D);
+            stationaryLaser.setPos(stationaryLaserCenter.getX() - 1.0D, stationaryLaserCenter.getY(),
+                    stationaryLaserCenter.getZ() - 1.0D);
             encounterLevel.addFreshEntity(stationaryLaser);
             stationaryLaserActive = true;
             maxorVulnerable = false;
@@ -459,7 +464,14 @@ public final class MaxorEncounter {
                     Component.literal("MAXOR IS IMMUNE! Lure him into the red laser!")
                             .withStyle(s -> s.withColor(0xFF5555).withBold(true)), false);
         }
-        BlockPos center = BossArena.getCenter(encounterLevel, maxor.blockPosition());
+        BlockPos center = stationaryLaserCenter == null
+                ? BossArena.getCenter(encounterLevel, maxor.blockPosition()) : stationaryLaserCenter;
+        Vec3 towardLaser = new Vec3(center.getX() + 0.5D - maxor.getX(), 0.0D,
+                center.getZ() + 0.5D - maxor.getZ());
+        if (towardLaser.lengthSqr() > 0.25D) {
+            Vec3 step = towardLaser.normalize().scale(0.35D);
+            maxor.setPos(maxor.getX() + step.x, maxor.getY(), maxor.getZ() + step.z);
+        }
         // 2x2 vertical laser pillar, 12 blocks tall. It has no physical collision;
         // only this overlap test makes it lethal, so players can walk through it.
         AABB beam = new AABB(center.getX() - 1.0D, center.getY(),
@@ -468,6 +480,7 @@ public final class MaxorEncounter {
         if (maxor.getBoundingBox().intersects(beam)) {
             stationaryLaser.discard();
             stationaryLaser = null;
+            stationaryLaserCenter = null;
             stationaryLaserActive = false;
             maxorVulnerable = true;
             stationaryLaserTimer = 60;
@@ -727,6 +740,7 @@ public final class MaxorEncounter {
         if (encounterLevel != null) BossMusicManager.stop(encounterLevel.getServer(), BossMusicManager.MAXOR);
         if (stationaryLaser != null) stationaryLaser.discard();
         stationaryLaser = null;
+        stationaryLaserCenter = null;
         clearCrossfire();
         stationaryLaserActive = false;
         if (encounterLevel != null) {
