@@ -20,6 +20,7 @@ public final class EasyBossPhaseThree {
     private static int attackIndex;
     private static int shockwaveTicks;
     private static double shockwaveRadius;
+    private static BlockPos arenaFloor;
     private static int singularityTicks;
     private static int slashTicks;
     private static Vec3 slashStart, slashEnd;
@@ -45,6 +46,7 @@ public final class EasyBossPhaseThree {
         attackTimer = 60;
         attackIndex = 0;
         shockwaveTicks = singularityTicks = slashTicks = 0;
+        arenaFloor = BossArena.getCenter(world, entity.blockPosition().below());
         strikes.clear();
         patterns.clear();
         hitCooldown.clear();
@@ -57,6 +59,7 @@ public final class EasyBossPhaseThree {
         patterns.clear();
         hitCooldown.clear();
         shockwaveTicks = singularityTicks = slashTicks = 0;
+        arenaFloor = null;
     }
 
     public static void recordDash(ServerPlayer player, Vec3 movement) {
@@ -142,8 +145,9 @@ public final class EasyBossPhaseThree {
     }
 
     private static void worldbreaker() {
+        arenaFloor = BossArena.getCenter(level, boss.blockPosition().below());
         shockwaveTicks = 36;
-        shockwaveRadius = 1;
+        shockwaveRadius = 0.8;
         announce("WORLDBREAKER! Jump over the expanding shockwave!");
         level.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4, 0.45F);
     }
@@ -202,19 +206,32 @@ public final class EasyBossPhaseThree {
     }
 
     private static void tickShockwave() {
-        if (shockwaveTicks <= 0) return;
-        shockwaveRadius += 1.35;
-        for (int i = 0; i < 72; i++) {
-            double angle = Math.PI * 2 * i / 72;
-            level.sendParticles(ParticleTypes.SONIC_BOOM, boss.getX() + Math.cos(angle) * shockwaveRadius,
-                    boss.getY(), boss.getZ() + Math.sin(angle) * shockwaveRadius, 1, 0, 0, 0, 0);
+        if (shockwaveTicks <= 0 || arenaFloor == null) return;
+        // arenaFloor is the bedrock platform block; render one block above its surface.
+        double floorY = arenaFloor.getY() + 1.04D;
+        double centerX = arenaFloor.getX() + 0.5D;
+        double centerZ = arenaFloor.getZ() + 0.5D;
+        shockwaveRadius = Math.min(50.0D, shockwaveRadius + 1.42D);
+        for (int i = 0; i < 144; i++) {
+            double angle = Math.PI * 2.0D * i / 144.0D;
+            double x = centerX + Math.cos(angle) * shockwaveRadius;
+            double z = centerZ + Math.sin(angle) * shockwaveRadius;
+            level.sendParticles(ParticleTypes.SONIC_BOOM, x, floorY + 0.15D, z, 1, 0, 0, 0, 0);
+            level.sendParticles(ParticleTypes.FLAME, x, floorY, z, 2, 0.08D, 0.03D, 0.08D, 0.005D);
+            level.sendParticles(ParticleTypes.CLOUD, x, floorY + 0.05D, z, 1, 0.12D, 0.02D, 0.12D, 0.01D);
         }
         for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
-            if (player.level() != level || !player.isAlive() || player.getY() > boss.getY() + 2.3) continue;
-            double distance = Math.sqrt(player.distanceToSqr(boss.getX(), player.getY(), boss.getZ()));
-            if (Math.abs(distance - shockwaveRadius) < 1.25) hit(player, 800, "Worldbreaker shockwave");
+            if (player.level() != level || !player.isAlive() || !player.onGround()) continue;
+            if (player.getY() > floorY + 1.35D) continue;
+            double dx = player.getX() - centerX;
+            double dz = player.getZ() - centerZ;
+            double distance = Math.sqrt(dx * dx + dz * dz);
+            if (Math.abs(distance - shockwaveRadius) < 1.65D) hit(player, 1, "Worldbreaker");
         }
-        if (--shockwaveTicks <= 0) shockwaveRadius = 0;
+        if (--shockwaveTicks <= 0) {
+            shockwaveRadius = 0;
+            arenaFloor = null;
+        }
     }
 
     private static void tickSingularity() {
@@ -260,7 +277,8 @@ public final class EasyBossPhaseThree {
     private static void hit(ServerPlayer player, float damage, String reason) {
         if (hitCooldown.containsKey(player.getUUID())) return;
         hitCooldown.put(player.getUUID(), 12);
-        player.hurtServer(level, level.damageSources().magic(), damage);
+        // Phase 3 attacks are one-hit kills, ignoring armor, Defense, Resistance, and max Health.
+        player.hurtServer(level, level.damageSources().outOfWorld(), 1_000_000_000.0F);
         player.sendSystemMessage(Component.literal(reason + "!").withStyle(style -> style.withColor(0xFF5555)));
     }
 
