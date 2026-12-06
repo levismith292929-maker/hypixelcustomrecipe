@@ -89,6 +89,12 @@ public final class MaxorEncounter {
     private static final Set<UUID> PARTICIPANTS = new HashSet<>();
     private static final Set<UUID> DEAD_PARTICIPANTS = new HashSet<>();
     private static final List<UUID> MINIONS = new ArrayList<>();
+    private static int crossfireTimer = 100;
+    private static int crossfireWarningTicks;
+    private static int crossfireActiveTicks;
+    private static BlockDisplay crossfireHorizontal;
+    private static BlockDisplay crossfireVertical;
+    private static final Set<UUID> CROSSFIRE_HITS = new HashSet<>();
     private static final ServerBossEvent BOSS_BAR = new ServerBossEvent(
             UUID.randomUUID(),
             Component.literal("Maxor"),
@@ -225,9 +231,11 @@ public final class MaxorEncounter {
         minionSpawnTimer = MINION_INTERVAL_TICKS;
         laserBeamTimer = 0;
         maxorVulnerable = true;
-        stationaryLaserTimer = 300;
+        stationaryLaserTimer = 60;
         stationaryLaserActive = false;
-        crystalChallengeTimer = 400;
+        crystalChallengeTimer = 80;
+        crossfireTimer = 100; crossfireWarningTicks = 0; crossfireActiveTicks = 0;
+        clearCrossfire();
         crystalChallengeTicks = 0;
         challengeCrystals.clear();
         laserChargeTicks = 0;
@@ -286,6 +294,8 @@ public final class MaxorEncounter {
 
         tickStationaryLaser();
         // The stationary laser can also kill the final participant.
+        if (maxor == null || encounterLevel == null) return;
+        tickCrossfire(server);
         if (maxor == null || encounterLevel == null) return;
 
         LASER_HIT_COOLDOWNS.replaceAll((uuid, ticks) -> ticks - 1);
@@ -475,6 +485,81 @@ public final class MaxorEncounter {
         }
     }
 
+    private static void tickCrossfire(MinecraftServer server) {
+        if (crossfireWarningTicks > 0) {
+            if (--crossfireWarningTicks == 0) {
+                if (crossfireHorizontal != null) crossfireHorizontal.setBlockState(Blocks.RED_CONCRETE.defaultBlockState());
+                if (crossfireVertical != null) crossfireVertical.setBlockState(Blocks.RED_CONCRETE.defaultBlockState());
+                crossfireActiveTicks = 8;
+                applyCrossfireDamage(server);
+                encounterLevel.playSound(null, maxor.blockPosition(), SoundEvents.BEACON_DEACTIVATE,
+                        SoundSource.HOSTILE, 2.0F, 0.65F);
+            }
+            return;
+        }
+        if (crossfireActiveTicks > 0) {
+            crossfireActiveTicks--;
+            if (crossfireActiveTicks <= 0) clearCrossfire();
+            return;
+        }
+        if (--crossfireTimer <= 0) {
+            BlockPos center = BossArena.getCenter(encounterLevel, maxor.blockPosition());
+            crossfireHorizontal = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
+            crossfireVertical = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
+            if (crossfireHorizontal != null) {
+                crossfireHorizontal.setBlockState(Blocks.YELLOW_CONCRETE.defaultBlockState());
+                crossfireHorizontal.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
+                        new Vector3f(100.0F, 0.08F, 1.5F), new Quaternionf()));
+                crossfireHorizontal.setNoGravity(true);
+                crossfireHorizontal.setPos(center.getX() - 50.0D, center.getY() + 1.04D, center.getZ() - 0.75D);
+                encounterLevel.addFreshEntity(crossfireHorizontal);
+            }
+            if (crossfireVertical != null) {
+                crossfireVertical.setBlockState(Blocks.YELLOW_CONCRETE.defaultBlockState());
+                crossfireVertical.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
+                        new Vector3f(1.5F, 0.08F, 100.0F), new Quaternionf()));
+                crossfireVertical.setNoGravity(true);
+                crossfireVertical.setPos(center.getX() - 0.75D, center.getY() + 1.04D, center.getZ() - 50.0D);
+                encounterLevel.addFreshEntity(crossfireVertical);
+            }
+            CROSSFIRE_HITS.clear();
+            crossfireWarningTicks = 30;
+            crossfireTimer = 100;
+            encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
+                    Component.literal("MAXOR: CROSSFIRE! Leave both marked laser lines!")
+                            .withStyle(s -> s.withColor(0xFFFF55).withBold(true)), false);
+        }
+    }
+
+    private static void applyCrossfireDamage(MinecraftServer server) {
+        BlockPos center = BossArena.getCenter(encounterLevel, maxor.blockPosition());
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() != encounterLevel || !player.isAlive() || player.isSpectator()) continue;
+            double dx = Math.abs(player.getX() - (center.getX() + 0.5D));
+            double dz = Math.abs(player.getZ() - (center.getZ() + 0.5D));
+            boolean hit = (dx <= 50.0D && dz <= 1.1D) || (dz <= 50.0D && dx <= 1.1D);
+            if (!hit || !CROSSFIRE_HITS.add(player.getUUID())) continue;
+            SkyblockPlayerState state = SkyblockPlayerState.get(player);
+            float damage = (float) (state.maximumHealth() * 0.50D);
+            boolean defeated = state.applyTrueDamage(damage);
+            DamageNumberHandler.show(encounterLevel, player, damage, false);
+            if (defeated) {
+                player.setHealth(0.0F);
+                player.die(encounterLevel.damageSources().generic());
+            }
+        }
+    }
+
+    private static void clearCrossfire() {
+        if (crossfireHorizontal != null) crossfireHorizontal.discard();
+        if (crossfireVertical != null) crossfireVertical.discard();
+        crossfireHorizontal = null;
+        crossfireVertical = null;
+        crossfireWarningTicks = 0;
+        crossfireActiveTicks = 0;
+        CROSSFIRE_HITS.clear();
+    }
+
     private static void spawnMinionWave() {
         MINIONS.removeIf(uuid -> {
             Entity entity = encounterLevel.getEntity(uuid);
@@ -642,6 +727,7 @@ public final class MaxorEncounter {
         if (encounterLevel != null) BossMusicManager.stop(encounterLevel.getServer(), BossMusicManager.MAXOR);
         if (stationaryLaser != null) stationaryLaser.discard();
         stationaryLaser = null;
+        clearCrossfire();
         stationaryLaserActive = false;
         if (encounterLevel != null) {
             for (UUID id : challengeCrystals) {
