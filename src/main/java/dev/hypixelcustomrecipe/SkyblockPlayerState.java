@@ -304,6 +304,11 @@ public final class SkyblockPlayerState {
     }
 
     public long coins() { return coins; }
+    public boolean trySpendCoins(long amount) {
+        if (amount < 0L || coins < amount) return false;
+        coins -= amount;
+        return true;
+    }
     public void addCoins(ServerPlayer player, long amount) {
         if (amount <= 0) return;
         coins = coins > Long.MAX_VALUE - amount ? Long.MAX_VALUE : coins + amount;
