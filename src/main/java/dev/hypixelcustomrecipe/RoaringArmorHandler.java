@@ -5,6 +5,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Rotations;
 
@@ -62,22 +64,38 @@ public final class RoaringArmorHandler {
                 if (!(echo.level() instanceof ServerLevel echoLevel)) continue;
                 UUID ownerId = ECHO_OWNERS.get(echo.getUUID());
                 if (ownerId == null) continue;
-                for (ServerPlayer victim : echoLevel.getEntitiesOfClass(
-                        ServerPlayer.class, echo.getBoundingBox().inflate(0.08D),
+                ServerPlayer owner = echoLevel.getServer().getPlayerList().getPlayer(ownerId);
+                if (owner != null) {
+                    // Suppress the stand model when it is practically overlapping its owner.
+                    echo.setInvisible(owner.distanceTo(echo) < 0.2D);
+                }
+                for (LivingEntity victim : echoLevel.getEntitiesOfClass(
+                        LivingEntity.class, echo.getBoundingBox().inflate(0.08D),
                         candidate -> candidate.isAlive()
+                                && !(candidate instanceof ArmorStand)
+                                && !(candidate instanceof Player && candidate.getUUID().equals(ownerId))
                                 && !candidate.getUUID().equals(ownerId)
                                 && !damagedThisTick.contains(candidate.getUUID()))) {
-                    SkyblockPlayerState state = SkyblockPlayerState.get(victim);
-                    int maximumHealth = state.maximumHealth();
-                    if (maximumHealth <= 0) continue;
-                    // applyTrueDamage converts 1 damage unit into 10 custom Health.
-                    // maximumHealth * 0.001 therefore removes exactly 1% of max Health.
-                    boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
-                    state.markCombat();
                     damagedThisTick.add(victim.getUUID());
-                    if (killed) {
-                        ServerPlayer owner = echoLevel.getServer().getPlayerList().getPlayer(ownerId);
-                        victim.die(owner != null ? victim.damageSources().playerAttack(owner) : victim.damageSources().generic());
+                    if (victim instanceof ServerPlayer targetPlayer) {
+                        SkyblockPlayerState state = SkyblockPlayerState.get(targetPlayer);
+                        int maximumHealth = state.maximumHealth();
+                        if (maximumHealth <= 0) continue;
+                        // Player custom Health uses ten points per damage unit.
+                        boolean killed = state.applyTrueDamage(Math.max(0.1F, maximumHealth * 0.001F));
+                        state.markCombat();
+                        if (killed) {
+                            targetPlayer.die(owner != null
+                                    ? targetPlayer.damageSources().playerAttack(owner)
+                                    : targetPlayer.damageSources().generic());
+                        }
+                    } else {
+                        // Mob targets take 1% of their maximum health as direct trail damage.
+                        float damage = Math.max(0.1F, victim.getMaxHealth() * 0.01F);
+                        victim.hurtServer(echoLevel,
+                                owner != null ? echoLevel.damageSources().playerAttack(owner)
+                                        : echoLevel.damageSources().generic(),
+                                damage);
                     }
                 }
             }
@@ -149,7 +167,7 @@ public final class RoaringArmorHandler {
         echo.setYRot(player.getYRot());
         echo.setYHeadRot(player.getYHeadRot());
         echo.setNoGravity(true);
-        echo.setInvisible(true);
+        echo.setInvisible(player.distanceTo(echo) < 0.2D);
         echo.setNoBasePlate(true);
         echo.setShowArms(true);
         echo.setInvulnerable(true);
