@@ -1,0 +1,192 @@
+package dev.hypixelcustomrecipe;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.saveddata.SavedDataType;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/** A world-shared, persistent player-to-player Bazaar order book. */
+public final class BazaarMarket extends SavedData {
+    public enum Side { BUY, SELL }
+    public record Order(UUID id, UUID owner, Side side, String itemId, long price, int amount) {}
+
+    private static final Codec<BazaarMarket> CODEC = Codec.STRING.listOf().xmap(
+            BazaarMarket::new, market -> market.orders.stream().map(BazaarMarket::encode).toList());
+    private static final SavedDataType<BazaarMarket> TYPE = new SavedDataType<>(
+            Identifier.fromNamespaceAndPath(HypixelCustomRecipe.MOD_ID, "bazaar_market"),
+            BazaarMarket::new, CODEC, null);
+
+    private final List<Order> orders = new ArrayList<>();
+
+    private BazaarMarket() {}
+    private BazaarMarket(List<String> encoded) {
+        for (String value : encoded) {
+            try {
+                String[] p = value.split("\\|", -1);
+                if (p.length != 6) continue;
+                orders.add(new Order(UUID.fromString(p[0]), UUID.fromString(p[1]),
+                        Side.valueOf(p[2]), p[3], Math.max(1L, Long.parseLong(p[4])),
+                        Math.max(1, Integer.parseInt(p[5]))));
+            } catch (RuntimeException ignored) {}
+        }
+    }
+
+    public static BazaarMarket get(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    public List<Order> ordersFor(UUID owner) {
+        return orders.stream().filter(o -> o.owner().equals(owner)).toList();
+    }
+
+    public long lowestSellPrice(Item item) {
+        String id = itemId(item);
+        return orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id))
+                .mapToLong(Order::price).min().orElse(CoinEconomy.sellPrice(new ItemStack(item)));
+    }
+
+    public long highestBuyPrice(Item item) {
+        String id = itemId(item);
+        return orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id))
+                .mapToLong(Order::price).max().orElse(0L);
+    }
+
+    public int buyNow(ServerPlayer buyer, Item item, int requested) {
+        int remaining = Math.max(1, requested);
+        int bought = 0;
+        String id = itemId(item);
+        while (remaining > 0) {
+            Order order = orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id)
+                            && !o.owner().equals(buyer.getUUID()))
+                    .min(Comparator.comparingLong(Order::price)).orElse(null);
+            if (order == null) break;
+            int count = Math.min(remaining, order.amount());
+            long total = multiply(order.price(), count);
+            if (!SkyblockPlayerState.get(buyer).trySpendCoins(total)) break;
+            ServerPlayer seller = buyer.getServer().getPlayerList().getPlayer(order.owner());
+            if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, total);
+            give(buyer, createStack(item, count));
+            replace(order, order.amount() - count);
+            remaining -= count;
+            bought += count;
+        }
+        if (bought > 0) setDirty();
+        return bought;
+    }
+
+    public int sellNow(ServerPlayer seller, Item item, int requested) {
+        int remaining = Math.max(1, requested);
+        int sold = 0;
+        String id = itemId(item);
+        while (remaining > 0) {
+            Order order = orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id)
+                            && !o.owner().equals(seller.getUUID()))
+                    .max(Comparator.comparingLong(Order::price)).orElse(null);
+            if (order == null) break;
+            int available = countInInventory(seller, item);
+            int count = Math.min(Math.min(remaining, order.amount()), available);
+            if (count <= 0) break;
+            removeFromInventory(seller, item, count);
+            long total = multiply(order.price(), count);
+            ServerPlayer buyer = seller.getServer().getPlayerList().getPlayer(order.owner());
+            if (buyer != null) give(buyer, createStack(item, count));
+            SkyblockPlayerState.get(seller).addCoins(seller, total);
+            replace(order, order.amount() - count);
+            remaining -= count;
+            sold += count;
+        }
+        if (sold > 0) setDirty();
+        return sold;
+    }
+
+    public boolean createBuyOrder(ServerPlayer player, Item item, int amount, long price) {
+        amount = Math.max(1, Math.min(2304, amount));
+        price = Math.max(1L, price);
+        long total = multiply(price, amount);
+        if (!SkyblockPlayerState.get(player).trySpendCoins(total)) return false;
+        orders.add(new Order(UUID.randomUUID(), player.getUUID(), Side.BUY, itemId(item), price, amount));
+        setDirty();
+        return true;
+    }
+
+    public boolean createSellOffer(ServerPlayer player, Item item, int amount, long price) {
+        amount = Math.max(1, Math.min(2304, amount));
+        price = Math.max(1L, price);
+        if (countInInventory(player, item) < amount) return false;
+        removeFromInventory(player, item, amount);
+        orders.add(new Order(UUID.randomUUID(), player.getUUID(), Side.SELL, itemId(item), price, amount));
+        setDirty();
+        return true;
+    }
+
+    public boolean cancel(ServerPlayer player, UUID orderId) {
+        Order order = orders.stream().filter(o -> o.id().equals(orderId)
+                && o.owner().equals(player.getUUID())).findFirst().orElse(null);
+        if (order == null) return false;
+        orders.remove(order);
+        if (order.side() == Side.BUY) {
+            SkyblockPlayerState.get(player).addCoins(player, multiply(order.price(), order.amount()));
+        } else {
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(order.itemId()));
+            if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                give(player, createStack(item, order.amount()));
+            }
+        }
+        setDirty();
+        return true;
+    }
+
+    private void replace(Order old, int remaining) {
+        orders.remove(old);
+        if (remaining > 0) orders.add(new Order(old.id(), old.owner(), old.side(),
+                old.itemId(), old.price(), remaining));
+    }
+
+    private static String itemId(Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).toString();
+    }
+    private static String encode(Order o) {
+        return o.id() + "|" + o.owner() + "|" + o.side().name() + "|" + o.itemId()
+                + "|" + o.price() + "|" + o.amount();
+    }
+    private static long multiply(long price, int amount) {
+        return price > Long.MAX_VALUE / Math.max(1, amount) ? Long.MAX_VALUE : price * amount;
+    }
+    private static ItemStack createStack(Item item, int amount) {
+        return new ItemStack(item, amount);
+    }
+    private static void give(ServerPlayer player, ItemStack stack) {
+        if (stack.isEmpty()) return;
+        if (!player.getInventory().add(stack)) player.drop(stack, false);
+    }
+    private static int countInInventory(ServerPlayer player, Item item) {
+        int count = 0;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (stack.is(item)) count += stack.getCount();
+        }
+        return count;
+    }
+    private static void removeFromInventory(ServerPlayer player, Item item, int amount) {
+        int remaining = amount;
+        for (int i = 0; i < player.getInventory().getContainerSize() && remaining > 0; i++) {
+            ItemStack stack = player.getInventory().getItem(i);
+            if (!stack.is(item)) continue;
+            int take = Math.min(remaining, stack.getCount());
+            stack.shrink(take);
+            remaining -= take;
+        }
+    }
+}
