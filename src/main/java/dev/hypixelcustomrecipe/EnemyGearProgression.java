@@ -296,8 +296,7 @@ public final class EnemyGearProgression {
 
     private static Averages calculateAverages(MinecraftServer server) {
         List<ServerPlayer> players = server.getPlayerList().getPlayers();
-        if (players.isEmpty()) return Averages.EMPTY;
-        double weapon = 0.0D;
+        if (players.isEmpty()) return Averages.EMPTY;        double weapon = 0.0D;
         double usable = 0.0D;
         double[] armor = new double[4];
         for (ServerPlayer player : players) {
@@ -449,12 +448,16 @@ public final class EnemyGearProgression {
         double weaponProgressionScale = Math.max(1.0D,
                 Math.min(50.0D, averages.weapon * 2.0D));
         double scaledHealth = baseMaximum * armorHealthScale * weaponProgressionScale;
-        // Every managed mob, in every dimension, uses five times the average
-        // online player's normal (non-critical) melee damage as its health.
+        // Every managed mob, in every dimension, scales from BOTH the average
+        // player's recorded weapon progression and their average normal damage.
+        // Use the stronger result: the damage-based value alone can leave
+        // late-game mobs with tiny health pools when a player is not holding
+        // their best weapon during the periodic scan.
         double averagePlayerNormalDamage = GLOBAL_AVERAGE_PLAYER_DAMAGE;
-        double finalHealth = averagePlayerNormalDamage > 0.0D
-                ? Math.max(1.0D, Math.ceil(averagePlayerNormalDamage * 5.0D))
-                : Math.min(2_000_000.0D, scaledHealth);
+        double damageScaledHealth = averagePlayerNormalDamage > 0.0D
+                ? Math.max(1.0D, Math.ceil(averagePlayerNormalDamage * 5.0D)) : 0.0D;
+        double finalHealth = Math.max(scaledHealth, damageScaledHealth);
+        finalHealth = Math.max(1.0D, Math.min(2_000_000.0D, finalHealth));
         setExtendedMobMaxHealth(mob, finalHealth);
         // Keep the vanilla attribute valid, but use LivingEntity's normal Health
         // value with the extended getMaxHealth override for the real maximum.
@@ -597,8 +600,7 @@ public final class EnemyGearProgression {
     }
 
     private static List<Item> vanillaArmor(int slot) {
-        return switch (slot) {
-            case 0 -> List.of(Items.LEATHER_HELMET, Items.GOLDEN_HELMET, Items.CHAINMAIL_HELMET,
+        return switch (slot) {            case 0 -> List.of(Items.LEATHER_HELMET, Items.GOLDEN_HELMET, Items.CHAINMAIL_HELMET,
                     Items.COPPER_HELMET, Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET);
             case 1 -> List.of(Items.LEATHER_CHESTPLATE, Items.GOLDEN_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE,
                     Items.COPPER_CHESTPLATE, Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE);
@@ -897,8 +899,7 @@ public final class EnemyGearProgression {
                     if (targetType.contains("wither") || targetType.equals("zombie")
                             || targetType.equals("skeleton") || targetType.equals("zombified_piglin")) {
                         target.hurtServer(level, level.damageSources().mobAttack(mob),
-                                (float) Math.max(10.0D, VanillaWeaponStats.get(held).damage() * 0.25D));
-                        NEXT_ABILITY.put(mob.getUUID(), now + 30L);
+                                (float) Math.max(10.0D, VanillaWeaponStats.get(held).damage() * 0.25D));                        NEXT_ABILITY.put(mob.getUUID(), now + 30L);
                     }
                 }
             }
