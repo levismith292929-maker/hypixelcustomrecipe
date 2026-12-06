@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
+import java.util.ArrayDeque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -36,7 +38,7 @@ public final class MidasPickaxeHandler {
     private static final Map<UUID, BlockPos> NEAREST_GOLD = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> SCAN_COOLDOWNS = new ConcurrentHashMap<>();
     private static final int GOLD_SCAN_RADIUS = 32;
-    private static final Map<UUID, Entity> GOLD_MARKERS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Map<BlockPos, Entity>> GOLD_MARKERS = new ConcurrentHashMap<>();
 
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(MidasPickaxeHandler::tickGoldFinder);
@@ -90,27 +92,22 @@ public final class MidasPickaxeHandler {
             }
             int cooldown = SCAN_COOLDOWNS.getOrDefault(id, 0) - 1;
             if (cooldown <= 0 || !NEAREST_GOLD.containsKey(id)) {
-                BlockPos nearest = findNearestGold((ServerLevel) player.level(), player.blockPosition());
-                BlockPos previous = NEAREST_GOLD.get(id);
+                ServerLevel level = (ServerLevel) player.level();
+                BlockPos nearest = findNearestGold(level, player.blockPosition());
                 if (nearest == null) {
                     NEAREST_GOLD.remove(id);
                     removeGoldMarker(id);
                 } else {
                     NEAREST_GOLD.put(id, nearest);
-                    if (!nearest.equals(previous)) createGoldMarker((ServerLevel) player.level(), id, nearest);
+                    Set<BlockPos> vein = findConnectedGoldVein(level, nearest);
+                    Map<BlockPos, Entity> existing = GOLD_MARKERS.get(id);
+                    boolean refresh = existing == null || !existing.keySet().equals(vein)
+                            || existing.values().stream().anyMatch(marker -> !marker.isAlive());
+                    if (refresh) createGoldMarkers(level, id, vein);
                 }
                 SCAN_COOLDOWNS.put(id, 20);
             } else {
                 SCAN_COOLDOWNS.put(id, cooldown);
-            }
-            BlockPos target = NEAREST_GOLD.get(id);
-            if (target != null && player.level() instanceof ServerLevel level
-                    && level.hasChunkAt(target) && isGoldOre(level.getBlockState(target))) {
-                Entity marker = GOLD_MARKERS.get(id);
-                if (marker == null || !marker.isAlive()) createGoldMarker(level, id, target);
-            } else if (target != null) {
-                NEAREST_GOLD.remove(id);
-                removeGoldMarker(id);
             }
         }
     }
@@ -133,29 +130,58 @@ public final class MidasPickaxeHandler {
         return nearest;
     }
 
-    /** Uses an invisible, glowing Sulfur Cube (resolved by its 26.2 registry ID) as a block-sized outline marker. */
-    private static void createGoldMarker(ServerLevel level, UUID playerId, BlockPos pos) {
+    /** Collects every face-connected gold ore block in the selected vein without loading chunks. */
+    private static Set<BlockPos> findConnectedGoldVein(ServerLevel level, BlockPos start) {
+        Set<BlockPos> vein = new HashSet<>();
+        ArrayDeque<BlockPos> pending = new ArrayDeque<>();
+        pending.add(start.immutable());
+        while (!pending.isEmpty()) {
+            BlockPos current = pending.removeFirst();
+            if (!vein.add(current)) continue;
+            for (int[] direction : new int[][] {
+                    {1, 0, 0}, {-1, 0, 0}, {0, 1, 0},
+                    {0, -1, 0}, {0, 0, 1}, {0, 0, -1}
+            }) {
+                BlockPos next = current.offset(direction[0], direction[1], direction[2]);
+                if (!vein.contains(next) && level.hasChunkAt(next) && isGoldOre(level.getBlockState(next))) {
+                    pending.addLast(next.immutable());
+                }
+            }
+        }
+        return vein;
+    }
+
+    /** Places one invisible, glowing Sulfur Cube over every block in the vein. */
+    private static void createGoldMarkers(ServerLevel level, UUID playerId, Set<BlockPos> vein) {
         removeGoldMarker(playerId);
         EntityType<?> sulfurCubeType = BuiltInRegistries.ENTITY_TYPE
                 .get(Identifier.fromNamespaceAndPath("minecraft", "sulfur_cube"))
                 .map(reference -> reference.value()).orElse(null);
         if (sulfurCubeType == null) return;
-        Entity marker = sulfurCubeType.create(level, EntitySpawnReason.COMMAND);
-        if (marker == null) return;
-        marker.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
-        marker.setNoGravity(true);
-        marker.setInvulnerable(true);
-        marker.setSilent(true);
-        marker.setInvisible(true);
-        marker.setGlowingTag(true);
-        if (marker instanceof Mob mob) mob.setNoAi(true);
-        marker.setDeltaMovement(0.0D, 0.0D, 0.0D);
-        if (level.addFreshEntity(marker)) GOLD_MARKERS.put(playerId, marker);
+        Map<BlockPos, Entity> markers = new HashMap<>();
+        for (BlockPos pos : vein) {
+            Entity marker = sulfurCubeType.create(level, EntitySpawnReason.COMMAND);
+            if (marker == null) continue;
+            marker.setPos(pos.getX() + 0.5D, pos.getY(), pos.getZ() + 0.5D);
+            marker.setNoGravity(true);
+            marker.setInvulnerable(true);
+            marker.setSilent(true);
+            marker.setInvisible(true);
+            marker.setGlowingTag(true);
+            if (marker instanceof Mob mob) mob.setNoAi(true);
+            marker.setDeltaMovement(0.0D, 0.0D, 0.0D);
+            if (level.addFreshEntity(marker)) markers.put(pos.immutable(), marker);
+        }
+        if (!markers.isEmpty()) GOLD_MARKERS.put(playerId, markers);
     }
 
     private static void removeGoldMarker(UUID playerId) {
-        Entity marker = GOLD_MARKERS.remove(playerId);
-        if (marker != null && marker.isAlive()) marker.discard();
+        Map<BlockPos, Entity> markers = GOLD_MARKERS.remove(playerId);
+        if (markers != null) {
+            for (Entity marker : markers.values()) {
+                if (marker != null && marker.isAlive()) marker.discard();
+            }
+        }
     }
 
     /** Also used by Spread, whose additional block breaks do not fire block-break events. */
