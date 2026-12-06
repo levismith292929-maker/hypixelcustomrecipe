@@ -472,6 +472,7 @@ public final class ModArmorItems {
             if (set.id.equals("roaring")) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Roaring Momentum"));
                 lore.add(ItemFormatting.lore("Full Set: Leaves a white and purple afterimage trail while moving."));
+                lore.add(ItemFormatting.lore("Your own afterimages are hidden from your view."));
                 lore.add(ItemFormatting.lore("Full Set Bonus: +15% Crit Chance (not increased by stars, VOID, or DARK)."));
                 if (darkUpgraded) {
                     lore.add(ItemFormatting.lore("Ability: CHARGE"));
