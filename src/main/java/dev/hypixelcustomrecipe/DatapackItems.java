@@ -98,8 +98,8 @@ public final class DatapackItems {
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK, "Crafted from 9 Compact Gold Ingots.");
     public static final Item COMPACT_COAL = registerStackableGlint("compact_coal", "Compact Coal", Items.COAL, "Crafted from 8 Coal and 1 Block of Coal.");
     public static final Item COMPACT_COAL_BLOCK = registerStackableGlint("compact_coal_block", "Compact Coal Block", Items.COAL_BLOCK, "Crafted from 9 Compact Coal.");
-    public static final Item COMPACT_COPPER = registerStackableGlint("compact_copper", "Compact Copper", Items.COPPER_INGOT, "Crafted from 8 Copper Ingots and 1 Block of Copper.");
-    public static final Item COMPACT_COPPER_BLOCK = registerStackableGlint("compact_copper_block", "Compact Copper Block", Items.COPPER_BLOCK, "Crafted from 9 Compact Copper.");
+    public static final Item COMPACT_COPPER = registerStackableGlint("compact_copper", "Compact Copper", Items.RAW_COPPER, "Crafted from 8 Raw Copper and 1 Block of Raw Copper.");
+    public static final Item COMPACT_COPPER_BLOCK = registerStackableGlint("compact_copper_block", "Compact Copper Block", Items.RAW_COPPER_BLOCK, "Crafted from 9 Compact Copper.");
     public static final Item COMPACT_REDSTONE = registerStackableGlint("compact_redstone", "Compact Redstone", Items.REDSTONE, "Crafted from 8 Redstone Dust and 1 Block of Redstone.");
     public static final Item COMPACT_REDSTONE_BLOCK = registerStackableGlint("compact_redstone_block", "Compact Redstone Block", Items.REDSTONE_BLOCK, "Crafted from 9 Compact Redstone.");
     public static final Item COMPACT_LAPIS = registerStackableGlint("compact_lapis", "Compact Lapis Lazuli", Items.LAPIS_LAZULI, "Crafted from 8 Lapis Lazuli and 1 Block of Lapis Lazuli.");
