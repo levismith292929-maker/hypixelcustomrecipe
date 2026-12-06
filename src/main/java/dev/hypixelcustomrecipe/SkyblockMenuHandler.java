@@ -36,6 +36,7 @@ public final class SkyblockMenuHandler {
     private static final Map<UUID, String> BAZAAR_CATEGORY = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> BAZAAR_PRICE = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> BAZAAR_AMOUNT = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> BAZAAR_PAGE = new ConcurrentHashMap<>();
     private static final Map<UUID, List<UUID>> BAZAAR_ORDER_SLOTS = new ConcurrentHashMap<>();
     private SkyblockMenuHandler() {}
 
@@ -115,17 +116,25 @@ public final class SkyblockMenuHandler {
         }).toList();
     }
     private static void openBazaarItems(ServerPlayer player, String category) {
-        BAZAAR_CATEGORY.put(player.getUUID(), category);
+        String previous = BAZAAR_CATEGORY.put(player.getUUID(), category);
+        if (!category.equals(previous)) BAZAAR_PAGE.put(player.getUUID(), 0);
+        int page = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0);
         List<Item> items = bazaarItems(category);
+        int pages = Math.max(1, (items.size() + 35) / 36);
+        page = Math.max(0, Math.min(page, pages - 1));
+        BAZAAR_PAGE.put(player.getUUID(), page);
         SimpleContainer c = filled(54);
-        for (int i = 0; i < Math.min(45, items.size()); i++) {
-            Item item = items.get(i);
+        int start = page * 36;
+        for (int i = 0; i < 36 && start + i < items.size(); i++) {
+            Item item = items.get(start + i);
             long reference = CoinEconomy.sellPrice(new ItemStack(item));
             c.setItem(i, icon(item, new ItemStack(item).getHoverName().getString(),
                     "Bazaar reference: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                     "Click to view buy and sell options."));
         }
+        if (page > 0) c.setItem(45, icon(Items.ARROW, "Previous Page"));
         c.setItem(49, icon(Items.BARRIER, "Back", "Return to Bazaar categories."));
+        if (page + 1 < pages) c.setItem(53, icon(Items.ARROW, "Next Page"));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
     }
     private static void openBazaarItem(ServerPlayer player, Item item) {
@@ -235,8 +244,15 @@ public final class SkyblockMenuHandler {
         if (title.startsWith("Bazaar: ")) {
             if (slot == 49) { openBazaar(player); return true; }
             String category = title.substring("Bazaar: ".length());
+            if (slot == 45 || slot == 53) {
+                int page = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0);
+                BAZAAR_PAGE.put(player.getUUID(), Math.max(0, page + (slot == 45 ? -1 : 1)));
+                openBazaarItems(player, category);
+                return true;
+            }
             List<Item> items = bazaarItems(category);
-            if (slot >= 0 && slot < Math.min(45, items.size())) openBazaarItem(player, items.get(slot));
+            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 36 + slot;
+            if (slot >= 0 && slot < 36 && index < items.size()) openBazaarItem(player, items.get(index));
             return true;
         }
         if (title.equals("Bazaar Item")) {
