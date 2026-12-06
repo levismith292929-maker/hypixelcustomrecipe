@@ -54,18 +54,17 @@ public final class EasyBossEncounter {
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(EasyBossEncounter::tick);
         EasyBossPhaseThree.initialize();
-        // The Easy Boss can only be damaged while the attacker is holding Soul Blade.
-        // Phase 1 counts every accepted Soul Blade hit as exactly one HP.
-        // Other weapons, projectiles, pets, and ability damage are rejected.
+        // Phase 1: any player weapon can land a hit, but every hit removes exactly 1 HP.
+        // Phase 3: only direct Soul Blade hits are accepted.
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (boss == null || entity != boss) return true;
-            if (!(source.getEntity() instanceof ServerPlayer attacker)
-                    || !attacker.getMainHandItem().is(DatapackItems.SOUL_BLADE)) return false;
             if (phase == 1) {
+                if (!(source.getEntity() instanceof ServerPlayer)) return false;
                 boss.setHealth(Math.max(0.0F, boss.getHealth() - 1.0F));
                 return false;
             }
-            return phase == 3;
+            if (phase != 3 || !(source.getEntity() instanceof ServerPlayer attacker)) return false;
+            return attacker.getMainHandItem().is(DatapackItems.SOUL_BLADE);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (boss == null || entity != boss) return;
