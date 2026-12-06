@@ -493,8 +493,8 @@ public final class SkyblockAbilityHandler {
             Vec3 closestPoint = origin.add(direction.scale(along));
             if (!target.getBoundingBox().inflate(1.5D).contains(closestPoint)) continue;
 
-            applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
             registerNecronScytheHit(player, level, target, source);
+            applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
         }
 
         if (++attack.age >= 10) {
@@ -636,8 +636,8 @@ public final class SkyblockAbilityHandler {
             if (hitTargets.add(target.getUUID())) {
                 // Necron's Scythe removes a percentage of current HP, with an
                 // execution threshold based on the target's maximum HP.
-                applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
                 if (!soulBlade) registerNecronScytheHit(player, level, target, source);
+                applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
             }
         }
 
