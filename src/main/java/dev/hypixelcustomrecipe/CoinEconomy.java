@@ -23,7 +23,7 @@ public final class CoinEconomy {
     public static void initialize() {
         registerPrices();
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
-            if (entity instanceof ServerPlayer || entity.getPersistentData().contains("hypixel_no_coin_reward")) return;
+            if (entity instanceof ServerPlayer) return;
             Entity killer = source.getEntity();
             if (!(killer instanceof ServerPlayer player) || !player.isAlive()) return;
             long base = baseMobCoins(entity);
