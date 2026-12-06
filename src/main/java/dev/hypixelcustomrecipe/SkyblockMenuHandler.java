@@ -128,14 +128,16 @@ public final class SkyblockMenuHandler {
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
     }
     private static void openBazaarItem(ServerPlayer player, Item item) {
-        BAZAAR_SELECTED.put(player.getUUID(), item);
+        Item previous = BAZAAR_SELECTED.put(player.getUUID(), item);
         BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
         long reference = Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)));
         long sell = market.lowestSellPrice(item);
         long buy = market.highestBuyPrice(item);
         long initial = sell > 0L ? sell : (buy > 0L ? buy : reference);
-        BAZAAR_PRICE.put(player.getUUID(), initial);
-        BAZAAR_AMOUNT.put(player.getUUID(), 1);
+        if (previous != item || !BAZAAR_PRICE.containsKey(player.getUUID())) {
+            BAZAAR_PRICE.put(player.getUUID(), initial);
+            BAZAAR_AMOUNT.put(player.getUUID(), 1);
+        }
         SimpleContainer c = filled(54);
         c.setItem(4, icon(item, item.getName().getString(),
                 "Best sell offer: " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : "None"),
@@ -145,9 +147,9 @@ public final class SkyblockMenuHandler {
         c.setItem(12, styledIcon(Items.GOLD_INGOT, "Instant Sell", ChatFormatting.RED, "Sell into the highest active buy order."));
         c.setItem(14, styledIcon(Items.EMERALD, "Create Buy Order", ChatFormatting.GREEN, "Reserve coins and wait for a seller."));
         c.setItem(16, styledIcon(Items.PAPER, "Create Sell Offer", ChatFormatting.YELLOW, "List items from your inventory."));
-        c.setItem(28, icon(Items.REDSTONE, "Lower Price", "Decrease your order price."));
-        c.setItem(30, icon(Items.GLOWSTONE_DUST, "Raise Price", "Increase your order price."));
-        c.setItem(32, icon(Items.HOPPER, "Order Amount: 1", "Click to cycle 1 / 16 / 64."));
+        c.setItem(28, icon(Items.REDSTONE, "Lower Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Decrease your order price."));
+        c.setItem(30, icon(Items.GLOWSTONE_DUST, "Raise Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Increase your order price."));
+        c.setItem(32, icon(Items.HOPPER, "Order Amount: " + BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1), "Click to cycle 1 / 16 / 64."));
         c.setItem(40, icon(Items.BOOK, "Manage Orders", "View and cancel your active orders."));
         c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Item");
