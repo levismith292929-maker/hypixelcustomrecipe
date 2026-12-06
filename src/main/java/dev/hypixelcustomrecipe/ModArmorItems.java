@@ -272,6 +272,7 @@ public final class ModArmorItems {
             Stats stats = getStats(stack);
             if (stats != null) chance += stats.critChance();
         }
+        if (isWearingFullRoaringSet(player)) chance += 15;
         return Math.min(chance, 100);
     }
 
@@ -322,7 +323,11 @@ public final class ModArmorItems {
             }
         }
 
+        boolean roaringSet = isWearingFullRoaringSet(player);
         boolean darkRoaring = isWearingFullDarkRoaringSet(player);
+        // This is a separate full-set bonus, deliberately not part of piece stats,
+        // so stars, VOID, and DARK upgrades cannot scale it.
+        if (roaringSet) critChance += 15;
         return new SkyblockStats(
                 health, defense, strength, armorStrength, 0, critChance, critDamage,
                 intelligence, darkRoaring ? 10000 : SkyblockStats.BASE.manaMaximum() + intelligence,
@@ -467,6 +472,7 @@ public final class ModArmorItems {
             if (set.id.equals("roaring")) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Roaring Momentum"));
                 lore.add(ItemFormatting.lore("Full Set: Leaves a white and purple afterimage trail while moving."));
+                lore.add(ItemFormatting.lore("Full Set Bonus: +15% Crit Chance (not increased by stars, VOID, or DARK)."));
                 if (darkUpgraded) {
                     lore.add(ItemFormatting.lore("Ability: CHARGE"));
                     lore.add(ItemFormatting.lore("Hold Shift + Alt + Right Click to drain all Mana."));
