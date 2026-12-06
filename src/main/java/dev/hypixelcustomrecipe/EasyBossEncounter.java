@@ -193,6 +193,7 @@ public final class EasyBossEncounter {
         boss = created;
         phase = newPhase;
         lastHealth = (float) health;
+        if (newPhase == 3) EasyBossPhaseThree.start(level, created);
         BAR.removeAllPlayers();
         BAR.setProgress(1.0F);
         BAR.setName(Component.literal(newPhase == 1 ? "Easy Boss: 100 / 100 HP"
@@ -200,6 +201,7 @@ public final class EasyBossEncounter {
     }
 
     private static void finish() {
+        EasyBossPhaseThree.stop();
         if (level != null) {
             level.getServer().getPlayerList().broadcastSystemMessage(
                     Component.literal("Easy Boss has been defeated!").withStyle(s -> s.withColor(0x55FF55)), false);
@@ -210,6 +212,7 @@ public final class EasyBossEncounter {
     }
 
     private static void clear() {
+        EasyBossPhaseThree.stop();
         boss = null;
         level = null;
         center = null;
