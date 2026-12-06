@@ -72,7 +72,7 @@ public final class DatapackItems {
             "Slash forward, dealing 3.5% of each target's Max Health, divided by its number of digits.",
             "Minimum damage: 0.25% of Max Health. Damage is true damage.",
             "The only weapon that can damage the Easy Boss.",
-            "Mana Cost: 100",
+            "Mana Cost: exactly 100 (never scales with your maximum Mana or stats)",
             "Cooldown: 1 tick", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Rainbow Requiem  RIGHT CLICK",
@@ -81,7 +81,7 @@ public final class DatapackItems {
             "Hits targets up to 3 blocks ahead.",
             "Removes (9 - max Health digit count)% of current Health per tick.",
             "Minimum damage: 0.5% of current Health (at least 1 HP) per tick.",
-            "Every 50 successful hits on the same target triggers a rainbow slash.",
+            "Passive: Every 50 successful hits on the same target triggers a rainbow slash.",
             "The rainbow slash deals 50% of the target's scaled maximum Health as true damage.",
             "Damage scales with the target's maximum Health.",
             "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
