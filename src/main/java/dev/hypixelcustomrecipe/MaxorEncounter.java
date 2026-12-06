@@ -51,7 +51,7 @@ import java.util.UUID;
  * Damage contribution is recorded before vanilla mitigation is applied.
  */
 public final class MaxorEncounter {
-    private static final double MAXOR_HEALTH = 25_000_000.0D;
+    private static final double MAXOR_HEALTH = 125_000_000.0D;
     // Vanilla's max-health attribute is capped, so map 1,024 entity HP to 25,000,000 boss HP.
     private static final double ENTITY_HEALTH = 1_024.0D;
     private static final double BOSS_HP_PER_ENTITY_HP = MAXOR_HEALTH / ENTITY_HEALTH;
@@ -156,7 +156,7 @@ public final class MaxorEncounter {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             // Keep Maxor immune to normal attacks, but let operator /kill work.
             // Soul Blade uses its separate direct true-damage path.
-            if (maxor != null && entity == maxor && !maxorVulnerable
+            if (maxor != null && entity == maxor
                     && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 return false;
             }
