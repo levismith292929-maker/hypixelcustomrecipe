@@ -69,7 +69,8 @@ public final class BazaarMarket extends SavedData {
         String id = itemId(item);
         while (remaining > 0) {
             Order order = orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id)
-                            && !o.owner().equals(buyer.getUUID()))
+                            && !o.owner().equals(buyer.getUUID())
+                            && buyer.getServer().getPlayerList().getPlayer(o.owner()) != null)
                     .min(Comparator.comparingLong(Order::price)).orElse(null);
             if (order == null) break;
             int count = Math.min(remaining, order.amount());
@@ -92,7 +93,8 @@ public final class BazaarMarket extends SavedData {
         String id = itemId(item);
         while (remaining > 0) {
             Order order = orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id)
-                            && !o.owner().equals(seller.getUUID()))
+                            && !o.owner().equals(seller.getUUID())
+                            && seller.getServer().getPlayerList().getPlayer(o.owner()) != null)
                     .max(Comparator.comparingLong(Order::price)).orElse(null);
             if (order == null) break;
             int available = countInInventory(seller, item);
