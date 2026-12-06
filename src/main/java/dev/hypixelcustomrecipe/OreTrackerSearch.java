@@ -39,7 +39,8 @@ public final class OreTrackerSearch {
         int radius = safeTier * 10 + 10;
         ACTIVE_BEAMS.remove(player.getUUID());
         ACTIVE.put(player.getUUID(), new Search((ServerLevel) player.level(),
-                player.blockPosition().immutable(), safeTier, radius));
+                player.blockPosition().immutable(), safeTier, radius,
+                player.getX(), player.getY() + player.getBbHeight() * 0.55D, player.getZ()));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Ore Tracker " + roman(safeTier) + ": scanning for ore veins (one location per vein) within "
                         + radius + " blocks..."));
@@ -54,10 +55,10 @@ public final class OreTrackerSearch {
                 ACTIVE_BEAMS.remove(player.getUUID());
                 return;
             }
-            // Refresh every tick so the particle trail reads as one continuous,
-            // non-blinking line while following the player's current position.
+            // Keep each beam anchored to the exact position where the tracker was used.
             for (Map.Entry<String, BlockPos> entry : beams.locations.entrySet()) {
-                spawnOreBeam(beams.level, player, entry.getValue(), entry.getKey());
+                spawnOreBeam(beams.level, player, beams.startX, beams.startY, beams.startZ,
+                        entry.getValue(), entry.getKey());
             }
             return;
         }
@@ -96,7 +97,8 @@ public final class OreTrackerSearch {
         if (nearestByOre.isEmpty()) {
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     "No tracked ore veins found within " + search.radius + " blocks in this dimension."));
-            ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.of()));
+            ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.of(),
+                    search.startX, search.startY, search.startZ));
             return;
         }
 
@@ -104,18 +106,21 @@ public final class OreTrackerSearch {
                 "Ore Tracker " + roman(search.tier) + " found " + nearestByOre.size()
                         + " nearest ore vein(s) within " + search.radius + " blocks (one per ore type):"));
 
-        ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.copyOf(nearestByOre)));
+        ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.copyOf(nearestByOre),
+                search.startX, search.startY, search.startZ));
         for (Map.Entry<String, BlockPos> entry : nearestByOre.entrySet()) {
             BlockPos pos = entry.getValue();
             player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                     entry.getKey() + ": " + pos.getX() + " " + pos.getY() + " " + pos.getZ()));
-            spawnOreBeam(search.level, player, pos, entry.getKey());
+            spawnOreBeam(search.level, player, search.startX, search.startY, search.startZ, pos, entry.getKey());
         }
     }
 
 
-    /** Draws a continuous, ore-colored particle beam from the player's chest toward a tracked vein. */
-    private static void spawnOreBeam(ServerLevel level, ServerPlayer player, BlockPos target, String oreName) {
+    /** Draws a continuous, ore-colored particle beam from the tracker activation point toward a tracked vein. */
+    private static void spawnOreBeam(ServerLevel level, ServerPlayer player,
+                                     double startX, double startY, double startZ,
+                                     BlockPos target, String oreName) {
         int color = switch (oreName) {
             case "Coal" -> 0x474747;
             case "Copper" -> 0xD96B29;
@@ -127,7 +132,6 @@ public final class OreTrackerSearch {
             default -> 0xFFFFFF;
         };
         DustParticleOptions particle = new DustParticleOptions(color, 1.15F);
-        double startX = player.getX(), startY = player.getY() + player.getBbHeight() * 0.55D, startZ = player.getZ();
         double endX = target.getX() + 0.5D, endY = target.getY() + 0.5D, endZ = target.getZ() + 0.5D;
         double dx = endX - startX, dy = endY - startY, dz = endZ - startZ;
         int steps = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 1.5D));
@@ -205,10 +209,14 @@ public final class OreTrackerSearch {
     private static final class BeamState {
         private final ServerLevel level;
         private final Map<String, BlockPos> locations;
-        private int tickCounter;
-        private BeamState(ServerLevel level, Map<String, BlockPos> locations) {
+        private final double startX, startY, startZ;
+        private BeamState(ServerLevel level, Map<String, BlockPos> locations,
+                          double startX, double startY, double startZ) {
             this.level = level;
             this.locations = locations;
+            this.startX = startX;
+            this.startY = startY;
+            this.startZ = startZ;
         }
     }
     private static final class Search {
@@ -218,8 +226,11 @@ public final class OreTrackerSearch {
         private final int radius;
         private final Map<String, Set<BlockPos>> locations = new LinkedHashMap<>();
         private int cursor;
-        private Search(ServerLevel level, BlockPos origin, int tier, int radius) {
+        private final double startX, startY, startZ;
+        private Search(ServerLevel level, BlockPos origin, int tier, int radius,
+                       double startX, double startY, double startZ) {
             this.level = level; this.origin = origin; this.tier = tier; this.radius = radius;
+            this.startX = startX; this.startY = startY; this.startZ = startZ;
         }
     }
 }
