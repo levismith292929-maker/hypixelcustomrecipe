@@ -529,12 +529,13 @@ public final class SkyblockAbilityHandler {
                 player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
                 return;
             }
-            // Soul Blade always costs exactly 100 mana; Mana Amplifier and other
-            // percentage/digit-based cost modifiers do not alter this fixed cost.
-            if (!soulMana.spend(100)) {
+            // Deduct a literal 100 Mana. Do not pass this through accessory,
+            // intelligence, percentage, or maximum-mana cost scaling.
+            if (soulMana.currentMana() < 100) {
                 player.sendSystemMessage(Component.literal("Not enough mana! (100 required)"));
                 return;
             }
+            soulMana.setCurrentMana(soulMana.currentMana() - 100);
             soulMana.setRegenerationDelay(40);
             soulMana.startCooldown(abilityId, 1);
         } else if (!freeNecronScythe) {
