@@ -153,8 +153,19 @@ public final class SkyblockMenuHandler {
                 "Best sell offer: " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : "None"),
                 "Best buy order: " + (buy > 0 ? String.format(java.util.Locale.ROOT, "%,d", buy) : "None"),
                 "Reference value: " + String.format(java.util.Locale.ROOT, "%,d", reference)));
-        c.setItem(10, styledIcon(Items.GOLD_INGOT, "Instant Buy", ChatFormatting.GREEN, "Buy at the lowest active sell offer."));
-        c.setItem(12, styledIcon(Items.GOLD_INGOT, "Instant Sell", ChatFormatting.RED, "Sell into the highest active buy order."));
+        BazaarMarket.TradeQuote buyQuote = market.estimateBuy(player, item, BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1));
+        BazaarMarket.TradeQuote sellQuote = market.estimateSell(player, item, BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1));
+        c.setItem(10, styledIcon(Items.GOLD_INGOT, "Instant Buy", ChatFormatting.GREEN,
+                "Available: " + buyQuote.filled() + "/" + buyQuote.requested(),
+                "Estimated total: " + String.format(java.util.Locale.ROOT, "%,d", buyQuote.total()) + " coins",
+                "Weighted average: " + String.format(java.util.Locale.ROOT, "%,.2f", buyQuote.averagePrice()) + " coins/item",
+                "Unfilled: " + buyQuote.unfilled() + " items", "Click to execute this trade."));
+        c.setItem(12, styledIcon(Items.GOLD_INGOT, "Instant Sell", ChatFormatting.RED,
+                "Available: " + sellQuote.filled() + "/" + sellQuote.requested(),
+                "Estimated total: " + String.format(java.util.Locale.ROOT, "%,d", sellQuote.total()) + " coins",
+                "Weighted average: " + String.format(java.util.Locale.ROOT, "%,.2f", sellQuote.averagePrice()) + " coins/item",
+                "Unfilled: " + sellQuote.unfilled() + " items", "Click to execute this trade."));
+        c.setItem(22, icon(Items.BOOK, "View Order Book", "See the best available buy orders and sell offers."));
         c.setItem(14, styledIcon(Items.EMERALD, "Create Buy Order", ChatFormatting.GREEN, "Reserve coins and wait for a seller."));
         c.setItem(16, styledIcon(Items.PAPER, "Create Sell Offer", ChatFormatting.YELLOW, "List items from your inventory."));
         c.setItem(28, icon(Items.REDSTONE, "Lower Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Decrease your order price."));
@@ -169,6 +180,29 @@ public final class SkyblockMenuHandler {
         c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Item");
     }
+    private static void openBazaarOrderBook(ServerPlayer player, Item item) {
+        BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
+        SimpleContainer c = filled(54);
+        c.setItem(4, icon(item, new ItemStack(item).getHoverName().getString(),
+                "Live orders from online players only."));
+        List<BazaarMarket.Order> sells = market.visibleOrders(player, item, BazaarMarket.Side.SELL, 8);
+        List<BazaarMarket.Order> buys = market.visibleOrders(player, item, BazaarMarket.Side.BUY, 8);
+        for (int i = 0; i < sells.size(); i++) {
+            BazaarMarket.Order order = sells.get(i);
+            c.setItem(10 + i, icon(Items.RED_STAINED_GLASS_PANE, "Sell Offer",
+                    "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()) + " coins/item",
+                    "Available: " + order.amount()));
+        }
+        for (int i = 0; i < buys.size(); i++) {
+            BazaarMarket.Order order = buys.get(i);
+            c.setItem(28 + i, icon(Items.LIME_STAINED_GLASS_PANE, "Buy Order",
+                    "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()) + " coins/item",
+                    "Wanted: " + order.amount()));
+        }
+        c.setItem(49, icon(Items.BARRIER, "Back", "Return to item trading."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Order Book");
+    }
+
     private static void openBazaarOrders(ServerPlayer player) {
         List<BazaarMarket.Order> orders = BazaarMarket.get((ServerLevel) player.level()).ordersFor(player.getUUID());
         SimpleContainer c = filled(54);
@@ -273,6 +307,11 @@ public final class SkyblockMenuHandler {
             return true;
         }
         if (title.equals("Bazaar Item")) {
+            if (slot == 22) {
+                Item selected = BAZAAR_SELECTED.get(player.getUUID());
+                if (selected != null) openBazaarOrderBook(player, selected);
+                return true;
+            }
             Item item = BAZAAR_SELECTED.get(player.getUUID());
             if (item == null) { openBazaar(player); return true; }
             BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
@@ -319,6 +358,13 @@ public final class SkyblockMenuHandler {
                 openBazaarOrders(player);
             } else if (slot == 49) {
                 openBazaarItems(player, BAZAAR_CATEGORY.getOrDefault(player.getUUID(), "Mining"));
+            }
+            return true;
+        }
+        if (title.equals("Bazaar Order Book")) {
+            if (slot == 49) {
+                Item item = BAZAAR_SELECTED.get(player.getUUID());
+                if (item != null) openBazaarItem(player, item); else openBazaar(player);
             }
             return true;
         }
