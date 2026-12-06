@@ -81,7 +81,7 @@ public final class DatapackItems {
             "Hits targets up to 3 blocks ahead.",
             "Removes (9 - max Health digit count)% of current Health per tick.",
             "Minimum damage: 0.5% of current Health (at least 1 HP) per tick.",
-            "Every 250 successful hits on the same target triggers a rainbow slash.",
+            "Every 50 successful hits on the same target triggers a rainbow slash.",
             "The rainbow slash deals 50% of the target's scaled maximum Health as true damage.",
             "Damage scales with the target's maximum Health.",
             "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
@@ -201,7 +201,7 @@ public final class DatapackItems {
             "Accessory", "+5 Combat XP when defeating a creature.");
     public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
-            "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more.");
+            "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more. Soul Blade always costs 100 Mana.");
     public static final Item SPEED_TALISMAN = register("speed_talisman", "Speed Talisman", Items.RABBIT_FOOT,
             "Accessory", "Ability: Dash  RIGHT CLICK with an empty hand",
             "Without Dash Armor: Dash 10 blocks in the direction you are looking.",
