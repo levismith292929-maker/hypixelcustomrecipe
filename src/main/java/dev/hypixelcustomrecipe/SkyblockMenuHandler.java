@@ -42,7 +42,8 @@ public final class SkyblockMenuHandler {
     public static void openMain(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
         SimpleContainer c = container(9);
-        c.setItem(0, icon(Items.EMERALD, "Bazaar", "Trade with other players on this server."));\n        c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
+        c.setItem(0, icon(Items.EMERALD, "Bazaar", "Trade with other players on this server."));
+        c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
         c.setItem(2, icon(Items.BUNDLE, "Accessory Bag", "Open your accessory storage."));
         c.setItem(3, icon(Items.EXPERIENCE_BOTTLE, "Levels", "View your Player, Combat, Mining, and Farming levels."));
         c.setItem(4, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
@@ -171,7 +172,8 @@ public final class SkyblockMenuHandler {
         c.setItem(49, icon(Items.BARRIER, "Back", "Return to item."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Orders");
     }
-\n    public static void openStats(ServerPlayer player) {
+
+    public static void openStats(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
         SkyblockStats stats = state.applyPetStatBonuses(AccessoryBag.applyAdminRing(player, state.applyCategoryBonuses(
                 SkyblockLevelBonuses.apply(VanillaWeaponStats.applyHeldWeapon(
@@ -318,7 +320,8 @@ public final class SkyblockMenuHandler {
         }
         if (title.equals("Menu")) {
             switch (slot) {
-                case 0 -> openBazaar(player);\n                case 1 -> openStats(player);
+                case 0 -> openBazaar(player);
+                case 1 -> openStats(player);
                 case 2 -> AccessoryBag.open(player);
                 case 3 -> openLevels(player);
                 case 4 -> { SkyblockPlayerState.get(player).toggleLevelMessages(); openMain(player); }
