@@ -370,16 +370,13 @@ public final class SkyblockMenuHandler {
         Property property = new Property("textures", texture);
         PropertyMap properties = new PropertyMap(ImmutableMultimap.of("textures", property));
         GameProfile gameProfile = new GameProfile(
-                UUID.nameUUIDFromBytes("hypixel:money_bag".getBytes(StandardCharsets.UTF_8)),
-                "MoneyBag", properties);
+                UUID.nameUUIDFromBytes("hypixel:sell_menu".getBytes(StandardCharsets.UTF_8)),
+                "Sell", properties);
         ItemStack stack = new ItemStack(Items.PLAYER_HEAD);
         stack.set(DataComponents.PROFILE, ResolvableProfile.createResolved(gameProfile));
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Money Bag")
+        stack.set(DataComponents.CUSTOM_NAME, Component.literal("SELL")
                 .withStyle(style -> style.withColor(ChatFormatting.GOLD)
                         .withUnderlined(true).withBold(true).withItalic(false)));
-        stack.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("Custom Head ID: 107387").withStyle(ChatFormatting.GRAY),
-                Component.literal("www.minecraft-heads.com").withStyle(ChatFormatting.BLUE))));
         return stack;
     }
 
