@@ -47,7 +47,7 @@ public final class DatapackItems {
             "Damage: 225", "Strength: 100",
             "Ability: Dragon Rage  RIGHT CLICK",
             "Breathe fire up to 15 blocks in a wide cone in the direction you look.",
-            "Each mob is hit once for 100 base ability damage, increased by Strength and Intelligence.",
+            "Each target is hit once for 100 base ability damage, increased by Strength and Intelligence.",
             "Mana Cost: 80",
             "Cooldown: 12 ticks", "Supports Auto-Smelt.");
     public static final Item ASTRAEA = registerColored("astraea", "Astraea", Items.NETHERITE_SWORD, 0xFF55FF,
@@ -77,12 +77,12 @@ public final class DatapackItems {
             "Ability: Rainbow Requiem  RIGHT CLICK",
             "Each activation strikes every tick for 10 ticks.",
             "Hold right-click to repeat 10-tick sweeping attacks.",
-            "Hits enemies and bosses up to 3 blocks ahead.",
+            "Hits targets up to 3 blocks ahead.",
             "Removes (9 - max Health digit count)% of current Health per tick.",
             "Minimum damage: 0.5% of current Health (at least 1 HP) per tick.",
-            "Every 250 successful hits on the same enemy triggers a rainbow slash.",
-            "The rainbow slash deals 50% of that enemy's scaled maximum Health as true damage.",
-            "Works on scaled enemies and custom encounter bosses.",
+            "Every 250 successful hits on the same target triggers a rainbow slash.",
+            "The rainbow slash deals 50% of the target's scaled maximum Health as true damage.",
+            "Damage scales with the target's maximum Health.",
             "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
             "No cooldown", "Supports Auto-Smelt.");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
@@ -143,13 +143,11 @@ public final class DatapackItems {
     public static final Item ORNATE_ZOMBIE_SWORD = registerHealingSword("ornate_zombie_sword", "Ornate Zombie Sword",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 15% of your maximum Health.",
             "Heals other players for 2% of their maximum Health.",
-            "Enemy wielders instead heal nearby non-player mobs for 1% (mob healing is halved).",
             "Base healing radius: 2 blocks (+0.1 blocks per Intelligence digit).",
             "Mana Cost: 100", "Cooldown: 20 ticks", "Supports Auto-Smelt.");
     public static final Item EMBELLISHED_ZOMBIE_SWORD = registerHealingSword("embellished_zombie_sword", "Embellished Zombie Sword",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 25% of your maximum Health.",
             "Heals other players for 6% of their maximum Health.",
-            "Enemy wielders instead heal nearby non-player mobs for 3% (mob healing is halved).",
             "Base healing radius: 2.5 blocks (+0.2 blocks per Intelligence digit).",
             "Mana Cost: 300", "Cooldown: 10 seconds", "Supports Auto-Smelt.");
     public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker I", Items.COMPASS,
@@ -177,17 +175,17 @@ public final class DatapackItems {
             "Toggle Level Up Messages, Keep Inventory, and Auto Pickup.",
             "Keep Inventory applies a 5% stat penalty while enabled.");
     public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,
-            "Accessory", "Take 10% less damage from Undead mobs.");
+            "Accessory", "Take 10% less damage from Undead creatures.");
     public static final Item DEVOUR_RING = register("devour_ring", "Devour Ring", Items.GOLDEN_APPLE,
-            "Accessory", "Heal 5 Health when you kill a mob.");
+            "Accessory", "Heal 5 Health when you defeat a creature.");
     public static final Item ZOMBIE_ARTIFACT = register("zombie_artifact", "Zombie Artifact", Items.ZOMBIE_HEAD,
-            "Accessory", "Take 15% less damage from Undead mobs.");
+            "Accessory", "Take 15% less damage from Undead creatures.");
     public static final Item REAPER_ORB = register("reaper_orb", "Reaper Orb", Items.WITHER_SKELETON_SKULL,
-            "Accessory", "Gain +2 Strength for each mob killed in the last 5 seconds.");
+            "Accessory", "Gain +2 Strength for each creature defeated in the last 5 seconds.");
     public static final Item SPIDER_RING = register("spider_ring", "Spider Ring", Items.SPIDER_EYE,
             "Accessory", "Take 10% less damage from Arthropods.");
     public static final Item TARANTULA_TALISMAN = register("tarantula_talisman", "Tarantula Talisman", Items.FERMENTED_SPIDER_EYE,
-            "Accessory", "Every 10th melee hit against the same enemy deals 10% extra damage.");
+            "Accessory", "Every 10th melee hit against the same target deals 10% extra damage.");
     public static final Item SPIDER_ARTIFACT = register("spider_artifact", "Spider Artifact", Items.COBWEB,
             "Accessory", "Take 15% less damage from Arthropods.");
     public static final Item RED_CLAW_TALISMAN = register("red_claw_talisman", "Red Claw Talisman", Items.REDSTONE,
@@ -197,9 +195,9 @@ public final class DatapackItems {
     public static final Item RED_CLAW_ARTIFACT = register("red_claw_artifact", "Red Claw Artifact", Items.REDSTONE_BLOCK,
             "Accessory", "+5% Crit Damage.");
     public static final Item HUNTER_TALISMAN = register("hunter_talisman", "Hunter Talisman", Items.BONE,
-            "Accessory", "+2 Combat XP per mob kill.");
+            "Accessory", "+2 Combat XP when defeating a creature.");
     public static final Item HUNTER_RING = register("hunter_ring", "Hunter Ring", Items.BONE_BLOCK,
-            "Accessory", "+5 Combat XP per mob kill.");
+            "Accessory", "+5 Combat XP when defeating a creature.");
     public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
             "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more.");
@@ -232,8 +230,8 @@ public final class DatapackItems {
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTliYWVjNWZiNGNkOWRjNTk2ZDYxMGI2YzZiZDM4YWI5OTAxYjY4Yzk1OTQ5ZTJkNzFiOTI1MzE3MjcwZDAxMSJ9fX0=",
             "Pet Ability: Soul Surge",
             "+5 True Defense",
-            "Soul Blade: +0.5 percentage points against Wither Trial enemies",
-            "Soul Blade: +6.5 percentage points against other enemies",
+            "Soul Blade: +0.5 percentage points against Wither Trial targets",
+            "Soul Blade: +6.5 percentage points against other targets",
             "Soul Blade is returned to you when you die.");
     public static final Item GOLDOR_PET = registerProfileHead("goldor_pet", "Goldor Pet", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTZlZDM3YTI5ZDRjNTI5ODA5MmY1OGEzMDMyYmFhODQ4Mjk2ZThhZDYxOWNlYzVhM2FmODQ3ZDIzMDllNzAxNCJ9fX0=",
@@ -249,9 +247,9 @@ public final class DatapackItems {
             "+25 True Defense",
             "+50% Damage",
             "+100% to every stat",
-            "Soul Blade: +6.5 percentage points against Wither Trial enemies",
-            "Soul Blade: +21.5 percentage points against other enemies",
-            "Drains 1% of nearby enemies' maximum Health per second within 2 blocks",
+            "Soul Blade: +6.5 percentage points against Wither Trial targets",
+            "Soul Blade: +21.5 percentage points against other targets",
+            "Drains 1% of nearby targets' maximum Health per second within 2 blocks",
             "Necron's Scythe has no mana cost or cooldown.");
     public static final Item PET_REMOVER = registerProfileHead("pet_remover", "Pet Remover", "MHF_TNT2", null,
             "Ability: Dismiss Pet", "Removes your active pet and restores your normal mana stats.");
