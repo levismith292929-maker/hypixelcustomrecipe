@@ -109,7 +109,11 @@ public final class RoaringChargeHandler {
         ).inflate(BEAM_RADIUS + 1.0D);
 
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
-                entity -> entity != player && entity.isAlive())) {
+                entity -> entity != player && entity.isAlive()
+                        && !MaxorEncounter.isMaxor(entity)
+                        && !GoldorEncounter.isGoldor(entity)
+                        && !StormEncounter.isStorm(entity)
+                        && !NecronEncounter.isNecron(entity))) {
             Vec3 center = target.getBoundingBox().getCenter();
             Vec3 segment = end.subtract(start);
             double lengthSquared = segment.lengthSqr();
