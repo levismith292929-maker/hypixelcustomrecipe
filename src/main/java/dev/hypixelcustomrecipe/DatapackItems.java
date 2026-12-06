@@ -351,22 +351,8 @@ public final class DatapackItems {
         if (isEnchantableGear(path)) {
             properties.enchantable(15);
         }
-        // Polymer's vanilla fallback only controls the client representation.
-        // Copy the actual mining tool component onto the registered server item
-        // so it can harvest blocks and use the fallback pickaxe's mining speed.
-        if (isMiningTool(path)) {
-            // Midas keeps its golden-pickaxe appearance, but receives a full
-            // Netherite pickaxe tool component so it can mine every normal
-            // pickaxe block and harvest high-tier ores.
-            Item toolTemplate = path.equals("midas_pickaxe") ? Items.NETHERITE_PICKAXE : fallback;
-            var toolComponent = toolTemplate.components().get(DataComponents.TOOL);
-            if (toolComponent == null) {
-                toolComponent = Items.NETHERITE_PICKAXE.components().get(DataComponents.TOOL);
-            }
-            if (toolComponent != null) {
-                properties.component(DataComponents.TOOL, toolComponent);
-            }
-        }
+        // Mining components are copied onto the held Midas stack at runtime.
+        // Reading vanilla item components here is unsafe during static registry initialization.
         // Explicitly point the client at this mod's item definition so Polymer
         // sends the custom weapon model instead of only the vanilla fallback.
         if (isTexturedWeapon(path)) {
