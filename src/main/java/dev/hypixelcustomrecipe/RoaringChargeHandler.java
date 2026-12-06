@@ -118,13 +118,15 @@ public final class RoaringChargeHandler {
             Vec3 closest = start.add(segment.scale(projection));
             double radius = BEAM_RADIUS + target.getBbWidth() * 0.5D;
             if (center.distanceToSqr(closest) <= radius * radius) {
-                // Leave a permanent skeleton-skull marker at the victim's death
-                // position. Place it in the floor block occupied by their feet.
-                net.minecraft.core.BlockPos deathPos = net.minecraft.core.BlockPos.containing(
-                        target.getX(), target.getY() - 0.1D, target.getZ());
+                net.minecraft.core.BlockPos deathPos = target instanceof ServerPlayer
+                        ? net.minecraft.core.BlockPos.containing(target.getX(), target.getY() - 0.1D, target.getZ())
+                        : null;
                 target.setHealth(0.0F);
                 target.die(level.damageSources().playerAttack(player));
-                level.setBlockAndUpdate(deathPos, Blocks.SKELETON_SKULL.defaultBlockState());
+                if (deathPos != null) {
+                    // Leave a permanent skeleton-skull marker where a player died.
+                    level.setBlockAndUpdate(deathPos, Blocks.SKELETON_SKULL.defaultBlockState());
+                }
             }
         }
 
