@@ -189,13 +189,13 @@ public final class SkyblockMenuHandler {
         List<BazaarMarket.Order> buys = market.visibleOrders(player, item, BazaarMarket.Side.BUY, 8);
         for (int i = 0; i < sells.size(); i++) {
             BazaarMarket.Order order = sells.get(i);
-            c.setItem(10 + i, icon(Items.RED_STAINED_GLASS_PANE, "Sell Offer",
+            c.setItem(10 + i, icon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_stained_glass_pane")), "Sell Offer",
                     "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()) + " coins/item",
                     "Available: " + order.amount()));
         }
         for (int i = 0; i < buys.size(); i++) {
             BazaarMarket.Order order = buys.get(i);
-            c.setItem(28 + i, icon(Items.LIME_STAINED_GLASS_PANE, "Buy Order",
+            c.setItem(28 + i, icon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "lime_stained_glass_pane")), "Buy Order",
                     "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()) + " coins/item",
                     "Wanted: " + order.amount()));
         }
