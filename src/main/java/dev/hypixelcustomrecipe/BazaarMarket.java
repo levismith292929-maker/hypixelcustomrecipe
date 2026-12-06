@@ -74,7 +74,7 @@ public final class BazaarMarket extends SavedData {
         String id = itemId(item);
         List<Order> book = orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id)
                         && !o.owner().equals(buyer.getUUID())
-                        && buyer.getServer().getPlayerList().getPlayer(o.owner()) != null)
+                        && ((ServerLevel) buyer.level()).getServer().getPlayerList().getPlayer(o.owner()) != null)
                 .sorted(Comparator.comparingLong(Order::price)).toList();
         for (Order order : book) {
             if (remaining <= 0) break;
@@ -94,7 +94,7 @@ public final class BazaarMarket extends SavedData {
         String id = itemId(item);
         List<Order> book = orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id)
                         && !o.owner().equals(seller.getUUID())
-                        && seller.getServer().getPlayerList().getPlayer(o.owner()) != null)
+                        && ((ServerLevel) seller.level()).getServer().getPlayerList().getPlayer(o.owner()) != null)
                 .sorted(Comparator.comparingLong(Order::price).reversed()).toList();
         for (Order order : book) {
             if (remaining <= 0) break;
@@ -113,7 +113,7 @@ public final class BazaarMarket extends SavedData {
         if (side == Side.BUY) comparator = comparator.reversed();
         return orders.stream().filter(o -> o.side() == side && o.itemId().equals(id)
                         && !o.owner().equals(viewer.getUUID())
-                        && viewer.getServer().getPlayerList().getPlayer(o.owner()) != null)
+                        && ((ServerLevel) viewer.level()).getServer().getPlayerList().getPlayer(o.owner()) != null)
                 .sorted(comparator).limit(Math.max(1, limit)).toList();
     }
 
