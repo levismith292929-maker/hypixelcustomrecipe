@@ -96,9 +96,15 @@ public final class DatapackItems {
     public static final Item COMPACT_IRON_BLOCK = registerStackableGlint("compact_iron_block", "Compact Iron Block", Items.IRON_BLOCK);
     public static final Item COMPACT_GOLD_INGOT = registerStackableGlint("compact_gold_ingot", "Compact Gold Ingot", Items.GOLD_INGOT);
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
+    public static final Item GOLDEN_GEM = registerProfileHead("golden_gem", "Golden Gem", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvY2U4MDI4NjFjOWM2Yzg5NGQxOGExZmUyZTIzOGQ2OTA4NTQ2OGNjODc1N2UxMzU3NTY0YmJhOTdlMDY3ZmVkMCJ9fX0=",
+            "A rare drop from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore.",
+            "Requires Greed IV or higher.",
+            "1% drop chance; guaranteed within 1,000 eligible gold ore blocks.");
     public static final Item MIDAS_PICKAXE = register("midas_pickaxe", "Midas Pickaxe", Items.GOLDEN_PICKAXE,
             "Mining Ability: Midas Touch", "Mines blocks with Netherite-tier pickaxe effectiveness.",
             "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.",
+            "Crafted with 4 Golden Gems in the corners and 4 Compact Gold Ingots on the edges.",
             "While held, reveals the nearest gold ore vein within 32 blocks using a glowing Sulfur Cube marker.",
             "Supports Efficiency, Fortune, Silk Touch, Unbreaking, Mending, Greed, Spread, and Auto-Smelt.");
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
@@ -337,7 +343,10 @@ public final class DatapackItems {
                 Identifier.fromNamespaceAndPath(NAMESPACE, path));
         Component displayName = color != null
                 ? ItemFormatting.name(name, color)
-                : ItemFormatting.name(name, ItemFormatting.rarityColor(path));
+                : path.equals("golden_gem")
+                    ? Component.literal(name).withStyle(style -> style.withColor(net.minecraft.ChatFormatting.GOLD)
+                            .withUnderlined(true).withBold(true).withItalic(false))
+                    : ItemFormatting.name(name, ItemFormatting.rarityColor(path));
         Item.Properties properties = new Item.Properties()
                 .setId(key)
                 .stacksTo(1)
