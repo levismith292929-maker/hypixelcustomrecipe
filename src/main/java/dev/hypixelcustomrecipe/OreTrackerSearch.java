@@ -1,6 +1,7 @@
 package dev.hypixelcustomrecipe;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
@@ -161,16 +162,8 @@ public final class OreTrackerSearch {
     }
 
     private static boolean isOreBlock(ServerLevel level, BlockPos pos, Block block) {
-        var state = block.defaultBlockState();
-        if (block == Blocks.ANCIENT_DEBRIS
-                || state.is(net.minecraft.tags.BlockTags.COAL_ORES)
-                || state.is(net.minecraft.tags.BlockTags.COPPER_ORES)
-                || state.is(net.minecraft.tags.BlockTags.IRON_ORES)
-                || state.is(net.minecraft.tags.BlockTags.GOLD_ORES)
-                || state.is(net.minecraft.tags.BlockTags.REDSTONE_ORES)
-                || state.is(net.minecraft.tags.BlockTags.LAPIS_ORES)
-                || state.is(net.minecraft.tags.BlockTags.DIAMOND_ORES)
-                || state.is(net.minecraft.tags.BlockTags.EMERALD_ORES)) return true;
+        String blockPath = BuiltInRegistries.BLOCK.getKey(block).getPath();
+        if (blockPath.endsWith("_ore") || blockPath.equals("ancient_debris")) return true;
         return GemstoneOreMiningHandler.isGemstoneOre(level.getBlockState(pos));
     }
 
