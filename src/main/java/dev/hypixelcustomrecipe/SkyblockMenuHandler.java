@@ -159,7 +159,12 @@ public final class SkyblockMenuHandler {
         c.setItem(16, styledIcon(Items.PAPER, "Create Sell Offer", ChatFormatting.YELLOW, "List items from your inventory."));
         c.setItem(28, icon(Items.REDSTONE, "Lower Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Decrease your order price."));
         c.setItem(30, icon(Items.GLOWSTONE_DUST, "Raise Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Increase your order price."));
-        c.setItem(32, icon(Items.HOPPER, "Order Amount: " + BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1), "Click to cycle 1 / 16 / 64."));
+        int selectedAmount = BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1);
+        c.setItem(32, icon(Items.HOPPER, "Amount: " + String.format(java.util.Locale.ROOT, "%,d", selectedAmount),
+                "Exact quantity selection.", "Use /bazaar amount <number> to set any amount from 1 to 2,304."));
+        c.setItem(33, icon(Items.PAPER, "Set Amount", "Enter any exact amount with /bazaar amount <number>.",
+                "Maximum: 2,304 items (36 stacks)."));
+        c.setItem(34, icon(Items.CHEST, "Inventory Amount", "Set the amount to all matching items in your inventory."));
         c.setItem(40, icon(Items.BOOK, "Manage Orders", "View and cancel your active orders."));
         c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Item");
@@ -220,6 +225,18 @@ public final class SkyblockMenuHandler {
                 "Level: " + state.farmingLevel(), "XP: " + state.farmingExperience() + "/" + state.farmingExperienceRequired()));
         c.setItem(22, icon(Items.BARRIER, "Go Back", "Return to the Menu."));
         open(player, c, MenuType.GENERIC_9x3, 3, "Levels");
+    }
+
+    public static void setBazaarAmount(ServerPlayer player, int amount) {
+        BAZAAR_AMOUNT.put(player.getUUID(), Math.max(1, Math.min(2304, amount)));
+        Item selected = BAZAAR_SELECTED.get(player.getUUID());
+        if (selected != null) openBazaarItem(player, selected);
+    }
+
+    public static void setBazaarPrice(ServerPlayer player, long price) {
+        BAZAAR_PRICE.put(player.getUUID(), Math.max(1L, price));
+        Item selected = BAZAAR_SELECTED.get(player.getUUID());
+        if (selected != null) openBazaarItem(player, selected);
     }
 
     /** Prevents GUI icons from being picked up and routes button clicks. */
@@ -286,9 +303,17 @@ public final class SkyblockMenuHandler {
                 BAZAAR_PRICE.put(player.getUUID(), slot == 28 ? Math.max(1L, price - step)
                         : (price > Long.MAX_VALUE - step ? Long.MAX_VALUE : price + step));
                 openBazaarItem(player, item);
-            } else if (slot == 32) {
-                int next = amount == 1 ? 16 : amount == 16 ? 64 : 1;
-                BAZAAR_AMOUNT.put(player.getUUID(), next);
+            } else if (slot == 32 || slot == 33) {
+                player.sendSystemMessage(Component.literal("Set an exact amount with /bazaar amount <number> (1-2,304).")
+                        .withStyle(ChatFormatting.YELLOW));
+                openBazaarItem(player, item);
+            } else if (slot == 34) {
+                int inventoryAmount = 0;
+                for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+                    ItemStack stack = player.getInventory().getItem(i);
+                    if (stack.is(item)) inventoryAmount += stack.getCount();
+                }
+                BAZAAR_AMOUNT.put(player.getUUID(), Math.max(1, Math.min(2304, inventoryAmount)));
                 openBazaarItem(player, item);
             } else if (slot == 40) {
                 openBazaarOrders(player);
