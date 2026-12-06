@@ -56,7 +56,7 @@ public final class MaxorEncounter {
     private static final double ENTITY_HEALTH = 1_024.0D;
     private static final double BOSS_HP_PER_ENTITY_HP = MAXOR_HEALTH / ENTITY_HEALTH;
     private static final double REWARD_THRESHOLD = MAXOR_HEALTH * 0.20D;
-    private static final int MINION_INTERVAL_TICKS = 80;
+    private static final int MINION_INTERVAL_TICKS = 16;
     private static final int MINION_BATCH_SIZE = 8;
     private static final int MAX_LIVING_MINIONS = 48;
 
@@ -68,10 +68,10 @@ public final class MaxorEncounter {
     private static int minionSpawnTimer;
     private static int laserBeamTimer;
     private static boolean maxorVulnerable = true;
-    private static int stationaryLaserTimer = 300;
+    private static int stationaryLaserTimer = 60;
     private static BlockDisplay stationaryLaser;
     private static boolean stationaryLaserActive;
-    private static int crystalChallengeTimer = 400;
+    private static int crystalChallengeTimer = 80;
     private static int crystalChallengeTicks;
     private static final List<UUID> challengeCrystals = new ArrayList<>();
     private static final DustParticleOptions LASER_PARTICLE = new DustParticleOptions(0xAA00FF, 0.85F);
@@ -197,12 +197,14 @@ public final class MaxorEncounter {
             return false;
         }
 
-        BlockPos spawnPos = starter.blockPosition().relative(starter.getDirection(), 5);
-        boss.setPos(spawnPos.getX() + 0.5D, spawnPos.getY(), spawnPos.getZ() + 0.5D);
+        BlockPos spawnPos = BossArena.ensure(level, starter.blockPosition().below());
+        boss.setPos(spawnPos.getX() + 0.5D, spawnPos.getY() + 1.0D, spawnPos.getZ() + 0.5D);
         boss.setCustomName(Component.literal("Maxor").withStyle(style -> style
                 .withColor(0xAA00AA).withBold(true)));
         boss.setCustomNameVisible(true);
         boss.setPersistenceRequired();
+        boss.setNoAi(true);
+        boss.setNoGravity(true);
         var maxHealth = boss.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth != null) {
             maxHealth.setBaseValue(ENTITY_HEALTH);
@@ -216,7 +218,6 @@ public final class MaxorEncounter {
             return false;
         }
 
-        BossArena.ensure(level, spawnPos.below());
         maxor = boss;
         testMode = testing;
         encounterLevel = level;
@@ -272,25 +273,12 @@ public final class MaxorEncounter {
             lastKnownHealth = currentHealth;
         }
 
-        // Keep Maxor focused on actual players and prevent the vanilla Wither
-        // flight AI from carrying him far above the arena.
+        // Maxor remains centered; his attacks provide the movement pressure.
+        BlockPos arenaCenter = BossArena.getCenter(encounterLevel, maxor.blockPosition());
+        maxor.setPos(arenaCenter.getX() + 0.5D, arenaCenter.getY() + 1.0D, arenaCenter.getZ() + 0.5D);
+        maxor.setDeltaMovement(Vec3.ZERO);
         ServerPlayer target = nearestPlayerInEncounter();
-        if (target != null) {
-            maxor.setTarget(target);
-            Vec3 delta = target.position().subtract(maxor.position());
-            Vec3 horizontal = new Vec3(delta.x, 0.0D, delta.z);
-            if (horizontal.lengthSqr() > 2.25D) {
-                Vec3 motion = horizontal.normalize().scale(0.20D);
-                maxor.setDeltaMovement(motion.x,
-                        Math.max(-0.08D, Math.min(0.08D, delta.y * 0.035D)), motion.z);
-            }
-            double maximumY = target.getY() + 2.0D;
-            if (maxor.getY() > maximumY) {
-                maxor.setPos(maxor.getX(), maximumY, maxor.getZ());
-                Vec3 motion = maxor.getDeltaMovement();
-                maxor.setDeltaMovement(motion.x, Math.min(motion.y, -0.12D), motion.z);
-            }
-        }
+        if (target != null) maxor.setTarget(target);
         tickCrystalChallenge(server);
         // The crystal challenge can kill the final participant, which aborts the
         // encounter and clears these static references from the death callback.
@@ -323,7 +311,7 @@ public final class MaxorEncounter {
             if (target != null) {
                 beginLaserCharge(target);
             }
-            laserBeamTimer = 100;
+            laserBeamTimer = 20;
         }
 
         float progress = Math.max(0.0F, Math.min(1.0F, maxor.getHealth() / (float) ENTITY_HEALTH));
@@ -388,10 +376,10 @@ public final class MaxorEncounter {
             if (player.getBoundingBox().inflate(0.45D)
                     .clip(laserShotStart, laserShotEnd).isEmpty()) continue;
 
-            SkyblockPlayerState.get(player).addMaxorLaserStack();
+            for (int i = 0; i < 5; i++) SkyblockPlayerState.get(player).addMaxorLaserStack();
             LASER_AFFECTED.add(player.getUUID());
-            LASER_HIT_COOLDOWNS.put(player.getUUID(), 100);
-            player.sendSystemMessage(Component.literal("Maxor's laser reduced your maximum Health by 2%!")
+            LASER_HIT_COOLDOWNS.put(player.getUUID(), 20);
+            player.sendSystemMessage(Component.literal("Maxor's laser reduced your maximum Health by 10%!")
                     .withStyle(style -> style.withColor(0xAA00AA)));
         }
     }
@@ -418,7 +406,7 @@ public final class MaxorEncounter {
                     if (crystal != null) crystal.discard();
                 }
                 challengeCrystals.clear();
-                crystalChallengeTimer = 600;
+                crystalChallengeTimer = 120;
             }
             return;
         }
@@ -472,7 +460,7 @@ public final class MaxorEncounter {
             stationaryLaser = null;
             stationaryLaserActive = false;
             maxorVulnerable = true;
-            stationaryLaserTimer = 300;
+            stationaryLaserTimer = 60;
             encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
                     Component.literal("MAXOR HIT THE LASER! He is vulnerable again!")
                             .withStyle(s -> s.withColor(0x55FF55).withBold(true)), false);
