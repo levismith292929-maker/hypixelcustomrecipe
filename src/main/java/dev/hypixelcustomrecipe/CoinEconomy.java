@@ -13,6 +13,9 @@ import net.minecraft.world.item.Items;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 /** Per-player coins, kill rewards, and the item valuation table for the SELL menu. */
 public final class CoinEconomy {
@@ -99,6 +102,13 @@ public final class CoinEconomy {
                 || path.equals("blackstone") || path.equals("gravel") || path.equals("sand")
                 || path.equals("red_sand") || path.equals("flint")) return 1L;
         return 0L;
+    }
+
+    public static List<Item> sellableItems() {
+        return BuiltInRegistries.ITEM.stream()
+                .filter(item -> sellPrice(new ItemStack(item)) > 0L)
+                .sorted(Comparator.comparing(item -> BuiltInRegistries.ITEM.getKey(item).toString()))
+                .toList();
     }
 
     private static void registerPrices() {
