@@ -502,7 +502,7 @@ public final class MaxorEncounter {
         if (crossfireWarningTicks > 0) {
             if (--crossfireWarningTicks == 0) {
                 if (crossfireHorizontal != null) crossfireHorizontal.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_concrete")).defaultBlockState());
-                if (crossfireVertical != null) crossfireVertical.setBlockState(Blocks.RED_CONCRETE.defaultBlockState());
+                if (crossfireVertical != null) crossfireVertical.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_concrete")).defaultBlockState());
                 crossfireActiveTicks = 8;
                 applyCrossfireDamage(server);
                 encounterLevel.playSound(null, maxor.blockPosition(), SoundEvents.BEACON_DEACTIVATE,
@@ -528,7 +528,7 @@ public final class MaxorEncounter {
                 encounterLevel.addFreshEntity(crossfireHorizontal);
             }
             if (crossfireVertical != null) {
-                crossfireVertical.setBlockState(Blocks.YELLOW_CONCRETE.defaultBlockState());
+                crossfireVertical.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("yellow_concrete")).defaultBlockState());
                 crossfireVertical.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                         new Vector3f(1.5F, 0.08F, 100.0F), new Quaternionf()));
                 crossfireVertical.setNoGravity(true);
