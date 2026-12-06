@@ -39,7 +39,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
 /** Goldor's chase-and-sword-slam encounter. */
 public final class GoldorEncounter {
-    private static final double MAX_HEALTH = 250_000_000.0D;
+    private static final double MAX_HEALTH = 1_250_000_000.0D;
     private static final double ENTITY_HEALTH = 1_024.0D;
     private static final double REWARD_THRESHOLD = MAX_HEALTH * 0.20D;
     private static final int BREAK_TICKS = 2 * 60 * 20;
