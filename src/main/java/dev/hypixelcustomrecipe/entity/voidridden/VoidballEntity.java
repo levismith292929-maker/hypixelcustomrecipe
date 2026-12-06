@@ -2,6 +2,8 @@ package dev.hypixelcustomrecipe.entity.voidridden;
 
 import net.minecraft.server.level.ServerLevel;
 import dev.hypixelcustomrecipe.NecronEncounter;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
@@ -16,19 +18,32 @@ public final class VoidballEntity extends DragonFireball {
 
     @Override
     protected void onHit(HitResult hitResult) {
-        if (level() instanceof ServerLevel serverLevel
-                && hitResult instanceof EntityHitResult entityHit
-                && entityHit.getEntity() instanceof LivingEntity target) {
-            if (getOwner() instanceof LivingEntity owner) {
-                target.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(owner), 500.0F);
-            } else {
-                target.hurtServer(serverLevel, serverLevel.damageSources().generic(), 500.0F);
+        if (level() instanceof ServerLevel serverLevel) {
+            if (hitResult instanceof EntityHitResult entityHit
+                    && entityHit.getEntity() instanceof LivingEntity target) {
+                if (getOwner() instanceof LivingEntity owner) {
+                    target.hurtServer(serverLevel, serverLevel.damageSources().mobAttack(owner), 500.0F);
+                } else {
+                    target.hurtServer(serverLevel, serverLevel.damageSources().generic(), 500.0F);
+                }
+                // Necron's Voidridden wave should still deal its hit damage, but not
+                // apply the long-lasting Void status effect during the boss encounter.
+                if (!NecronEncounter.isActive()) {
+                    VoidriddenEffects.applyVoid(target, 10);
+                }
             }
-            // Necron's Voidridden wave should still deal its hit damage, but not
-            // apply the long-lasting Void status effect during the boss encounter.
-            if (!NecronEncounter.isActive()) {
-                VoidriddenEffects.applyVoid(target, 10);
-            }
+
+            // Leave a tiny dragon-breath cloud. Its radius is consumed by one
+            // bottle interaction, so each fireball yields at most one bottle.
+            AreaEffectCloud cloud = new AreaEffectCloud(EntityType.AREA_EFFECT_CLOUD, serverLevel);
+            cloud.setOwner(getOwner() instanceof LivingEntity owner ? owner : null);
+            cloud.setPos(hitResult.getLocation());
+            cloud.setParticle(ParticleTypes.DRAGON_BREATH);
+            cloud.setRadius(0.5F);
+            cloud.setRadiusOnUse(-0.5F);
+            cloud.setDuration(600);
+            cloud.setWaitTime(0);
+            serverLevel.addFreshEntity(cloud);
         }
 
         // This projectile uses the dragon-fireball appearance, but deliberately
