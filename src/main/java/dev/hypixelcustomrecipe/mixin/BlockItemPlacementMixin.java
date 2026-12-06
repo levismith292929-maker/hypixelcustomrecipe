@@ -2,6 +2,8 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.PlayerPlacedBlockData;
 import dev.hypixelcustomrecipe.BossArena;
+import dev.hypixelcustomrecipe.EasyBossAltarBlock;
+import dev.hypixelcustomrecipe.EasyBossEncounter;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -44,8 +46,11 @@ public abstract class BlockItemPlacementMixin {
     ) {
         if (!cir.getReturnValue().consumesAction()) return;
         if (!(context.getLevel() instanceof ServerLevel level)) return;
-        if (!(context.getPlayer() instanceof ServerPlayer)) return;
-
+        if (!(context.getPlayer() instanceof ServerPlayer player)) return;
+        if (level.getBlockState(context.getClickedPos()).is(EasyBossAltarBlock.BLOCK)) {
+            EasyBossEncounter.altarPlaced(player, level, context.getClickedPos());
+            return;
+        }
         PlayerPlacedBlockData.get(level).add(level, context.getClickedPos());
     }
 }
