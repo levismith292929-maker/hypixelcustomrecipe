@@ -16,6 +16,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -46,7 +48,7 @@ public final class GoldorEncounter {
     private static final int WARNING_TICKS = 40;
     private static final int SWORD_LIFETIME = 600;
     private static final int FLIGHT_TICKS = 4;
-    private static final int ATTACK_INTERVAL = 60;
+    private static final int ATTACK_INTERVAL = 12;
     private static final double SWORD_RADIUS = 1.5D;
 
     private static WitherBoss goldor;
@@ -66,6 +68,7 @@ public final class GoldorEncounter {
     private static final List<PendingSword> PENDING = new ArrayList<>();
     private static final List<FlyingSword> FLYING = new ArrayList<>();
     private static final List<ActiveSword> ACTIVE = new ArrayList<>();
+    private static final Map<UUID, ShieldCrystal> SHIELD_CRYSTALS = new HashMap<>();
     // Defer encounter teardown until the next server tick. AFTER_DEATH can run
     // inside an attack loop, so clearing state there invalidates that active tick.
     private static String pendingAbortMessage;
@@ -80,7 +83,7 @@ public final class GoldorEncounter {
 
     public static void initialize() {
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-            if (goldor != null && entity == goldor
+            if (goldor != null && entity == goldor && !SHIELD_CRYSTALS.isEmpty()
                     && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
             return true;
         });
@@ -122,7 +125,7 @@ public final class GoldorEncounter {
 
     public static void recordDirectDamage(net.minecraft.world.entity.LivingEntity target,
                                           ServerPlayer attacker, double entityDamage) {
-        if (goldor == null || target != goldor || entityDamage <= 0.0D) return;
+        if (goldor == null || target != goldor || entityDamage <= 0.0D || !SHIELD_CRYSTALS.isEmpty()) return;
         PARTICIPANTS.add(attacker.getUUID());
         if (normalTrial) PLAYER_DAMAGE.merge(attacker.getUUID(), entityDamage * MAX_HEALTH / ENTITY_HEALTH, Double::sum);
         float next = (float) Math.max(0.0D, goldor.getHealth() - entityDamage);
@@ -158,6 +161,8 @@ public final class GoldorEncounter {
         boss.setCustomName(Component.literal("Goldor").withStyle(s -> s.withColor(0xFFAA00).withBold(true)));
         boss.setCustomNameVisible(true);
         boss.setPersistenceRequired();
+        boss.setNoAi(true);
+        boss.setNoGravity(true);
         var health = boss.getAttribute(Attributes.MAX_HEALTH);
         if (health != null) health.setBaseValue(ENTITY_HEALTH);
         boss.setHealth((float) ENTITY_HEALTH);
@@ -165,8 +170,9 @@ public final class GoldorEncounter {
         if (target != null) boss.setTarget(target);
         if (!encounterLevel.addFreshEntity(boss)) { abortTrial("Goldor could not be spawned."); return false; }
         goldor = boss;
-        attackTimer = 60;
-        rainTimer = 300; rainLinesRemaining = 0; rainLineDelay = 0;
+        attackTimer = ATTACK_INTERVAL;
+        rainTimer = 60; rainLinesRemaining = 0; rainLineDelay = 0;
+        spawnGoldorShields();
         lastHealth = (float) ENTITY_HEALTH;
         BAR.setName(Component.literal("Goldor: 1,250,000,000 / 1,250,000,000 HP"));
         BAR.setProgress(1.0F);
@@ -285,28 +291,22 @@ public final class GoldorEncounter {
         else lastHealth = current;
 
         ServerPlayer target = nearestPlayer();
-        if (target != null) {
-            goldor.setTarget(target);
-            Vec3 delta = target.position().subtract(goldor.position());
-            Vec3 horizontal = new Vec3(delta.x, 0.0D, delta.z);
-            if (horizontal.lengthSqr() > 2.25D) {
-                Vec3 velocity = horizontal.normalize().scale(0.22D);
-                goldor.setDeltaMovement(velocity.x, Math.max(-0.08D, Math.min(0.08D, delta.y * 0.04D)), velocity.z);
-            } else {
-                goldor.setDeltaMovement(Vec3.ZERO);
-            }
-        }
+        // Goldor remains anchored at the center of the arena throughout the phase.
+        goldor.setPos(trialCenter.getX() + 0.5D, trialCenter.getY() + 1.0D, trialCenter.getZ() + 0.5D);
+        goldor.setDeltaMovement(Vec3.ZERO);
+        if (target != null) goldor.setTarget(target);
+        tickGoldorShields();
 
         if (rainLinesRemaining > 0) {
             if (--rainLineDelay <= 0 && target != null) {
                 createSwordRainLine(target.position());
                 rainLinesRemaining--;
-                rainLineDelay = 40;
+                rainLineDelay = 8;
             }
         } else if (--rainTimer <= 0 && target != null) {
             rainLinesRemaining = 5;
             rainLineDelay = 0;
-            rainTimer = 500;
+            rainTimer = 100;
         }
 
         if (--attackTimer <= 0 && target != null) {
@@ -477,6 +477,94 @@ public final class GoldorEncounter {
         encounterLevel.playSound(null, pos, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 2.0F, 0.65F);
     }
 
+    /** Four linked crystals power the four shields surrounding Goldor. */
+    private static void spawnGoldorShields() {
+        clearGoldorShields();
+        if (encounterLevel == null || goldor == null) return;
+        for (int i = 0; i < 4; i++) {
+            EndCrystal crystal = EntityTypes.END_CRYSTAL.create(encounterLevel, EntitySpawnReason.COMMAND);
+            if (crystal == null) continue;
+            double x = trialCenter.getX() + 0.5D + encounterLevel.getRandom().nextInt(-40, 41);
+            double z = trialCenter.getZ() + 0.5D + encounterLevel.getRandom().nextInt(-40, 41);
+            crystal.setPos(x, trialCenter.getY() + 1.0D, z);
+            crystal.setInvulnerable(true);
+            Display.BlockDisplay shield = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
+            if (shield == null) continue;
+            shield.setBlockState(Blocks.BLUE_STAINED_GLASS.defaultBlockState());
+            shield.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
+                    new Vector3f(0.18F, 5.0F, 2.5F), new Quaternionf().rotationY((float) (i * Math.PI / 2.0D))));
+            shield.setNoGravity(true);
+            double angle = i * Math.PI / 2.0D;
+            shield.setPos(goldor.getX() + Math.cos(angle) * 3.0D - 1.25D,
+                    goldor.getY(), goldor.getZ() + Math.sin(angle) * 3.0D - 1.25D);
+            if (encounterLevel.addFreshEntity(crystal) && encounterLevel.addFreshEntity(shield)) {
+                SHIELD_CRYSTALS.put(crystal.getUUID(), new ShieldCrystal(crystal, shield));
+            } else {
+                crystal.discard();
+                shield.discard();
+            }
+        }
+        encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
+                Component.literal("GOLDOR'S FOUR SHIELDS ARE POWERED BY END CRYSTALS! Soul Blade or Death Beam only — 1,000,000 damage per crystal.")
+                        .withStyle(s -> s.withColor(0x55FFFF).withBold(true)), false);
+    }
+
+    /** A shield crystal accepts at most 50,000 custom damage per successful hit. */
+    public static boolean isShieldCrystal(Entity entity) {
+        return entity != null && SHIELD_CRYSTALS.containsKey(entity.getUUID());
+    }
+
+    public static void damageShieldCrystal(Entity entity, double requestedDamage, ServerPlayer attacker) {
+        if (entity == null || attacker == null) return;
+        ShieldCrystal crystal = SHIELD_CRYSTALS.get(entity.getUUID());
+        if (crystal == null) return;
+        double dealt = Math.min(50_000.0D, Math.max(0.0D, requestedDamage));
+        if (dealt <= 0.0D) return;
+        crystal.damage += dealt;
+        attacker.sendSystemMessage(Component.literal("Goldor Shield Crystal: "
+                + String.format(java.util.Locale.ROOT, "%,d", (long) Math.min(1_000_000.0D, crystal.damage))
+                + " / 1,000,000 damage").withStyle(s -> s.withColor(0x55FFFF)));
+        if (crystal.damage >= 1_000_000.0D) {
+            crystal.entity.discard();
+            crystal.shield.discard();
+            SHIELD_CRYSTALS.remove(entity.getUUID());
+            encounterLevel.playSound(null, crystal.entity.blockPosition(), SoundEvents.BEACON_DEACTIVATE,
+                    SoundSource.HOSTILE, 1.5F, 1.0F);
+            encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
+                    Component.literal("A Goldor shield has shattered! " + SHIELD_CRYSTALS.size() + " remain.")
+                            .withStyle(s -> s.withColor(0x55FF55)), false);
+            if (SHIELD_CRYSTALS.isEmpty()) {
+                encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
+                        Component.literal("ALL FOUR SHIELDS DESTROYED! Goldor is vulnerable to Soul Blade!")
+                                .withStyle(s -> s.withColor(0xFFAA00).withBold(true)), false);
+            }
+        }
+    }
+
+    private static void tickGoldorShields() {
+        for (ShieldCrystal crystal : SHIELD_CRYSTALS.values()) {
+            if (!crystal.entity.isRemoved()) crystal.entity.setInvulnerable(true);
+        }
+    }
+
+    private static void clearGoldorShields() {
+        for (ShieldCrystal crystal : SHIELD_CRYSTALS.values()) {
+            crystal.entity.discard();
+            crystal.shield.discard();
+        }
+        SHIELD_CRYSTALS.clear();
+    }
+
+    private static final class ShieldCrystal {
+        final EndCrystal entity;
+        final Display.BlockDisplay shield;
+        double damage;
+        ShieldCrystal(EndCrystal entity, Display.BlockDisplay shield) {
+            this.entity = entity;
+            this.shield = shield;
+        }
+    }
+
     private static void finish() {
         if (encounterLevel == null) return;
         MinecraftServer server = encounterLevel.getServer();
@@ -496,6 +584,7 @@ public final class GoldorEncounter {
         }
         BAR.removeAllPlayers();
         clearSwords();
+        clearGoldorShields();
         server.getPlayerList().broadcastSystemMessage(Component.literal(normalTrial
                 ? "Goldor has been defeated! " + rewarded + " player(s) earned +100 Player Levels. Necron begins in 2 minutes!"
                 : "Goldor has been defeated!"), false);
@@ -553,6 +642,7 @@ public final class GoldorEncounter {
 
     private static void clear() {
         if (encounterLevel != null) BossMusicManager.stop(encounterLevel.getServer(), BossMusicManager.GOLDOR);
+        clearGoldorShields();
         goldor = null;
         encounterLevel = null;
         trialCenter = null;
