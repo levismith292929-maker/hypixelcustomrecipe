@@ -107,6 +107,7 @@ public final class SkyblockPlayerState {
     private int miningExperience;
     private int farmingLevel;
     private int farmingExperience;
+    private int goldBlocksSinceGoldenGem;
     private boolean levelMessagesEnabled = true;
     private boolean autoPickupEnabled = true;
     private boolean keepInventoryEnabled = false;
@@ -269,6 +270,15 @@ public final class SkyblockPlayerState {
     public int farmingLevel() { return farmingLevel; }
     public int farmingExperience() { return farmingExperience; }
     public int farmingExperienceRequired() { return categoryExperienceRequired(250, farmingLevel); }
+    /** Tracks eligible gold-ore mining progress and rolls the Golden Gem drop. */
+    public boolean recordGoldOreMinedForGoldenGem(ServerPlayer player) {
+        goldBlocksSinceGoldenGem++;
+        if (goldBlocksSinceGoldenGem >= 1000 || player.getRandom().nextFloat() < 0.01F) {
+            goldBlocksSinceGoldenGem = 0;
+            return true;
+        }
+        return false;
+    }
     public double categoryExperienceMultiplier() { return 1.0D + 0.10D * skyblockLevel; }
     public boolean levelMessagesEnabled() { return levelMessagesEnabled; }
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
@@ -473,6 +483,7 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_mining_xp", miningExperience);
         output.putInt("hypixel_farming_level", farmingLevel);
         output.putInt("hypixel_farming_xp", farmingExperience);
+        output.putInt("hypixel_gold_blocks_since_golden_gem", goldBlocksSinceGoldenGem);
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
@@ -517,6 +528,7 @@ public final class SkyblockPlayerState {
         farmingLevel = Math.max(0, input.getIntOr("hypixel_farming_level", 0));
         farmingExperience = Math.max(0, input.getIntOr("hypixel_farming_xp", 0));
         farmingExperience = Math.min(farmingExperience, farmingExperienceRequired() - 1);
+        goldBlocksSinceGoldenGem = Math.max(0, Math.min(999, input.getIntOr("hypixel_gold_blocks_since_golden_gem", 0)));
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
