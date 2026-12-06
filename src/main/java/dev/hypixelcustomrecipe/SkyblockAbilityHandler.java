@@ -500,6 +500,7 @@ public final class SkyblockAbilityHandler {
         AABB corridor = new AABB(origin, slashEnd).inflate(1.5D);
         DamageSource source = level.damageSources().source(DamageTypes.DRAGON_BREATH, null, player);
 
+        boolean hitEnemy = false;
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, corridor,
                 entity -> isValidScytheTarget(entity, player))) {
             Vec3 toTarget = target.position().subtract(origin);
@@ -507,13 +508,17 @@ public final class SkyblockAbilityHandler {
             Vec3 closestPoint = origin.add(direction.scale(along));
             if (!target.getBoundingBox().inflate(1.5D).contains(closestPoint)) continue;
 
+            hitEnemy = true;
             applyScytheTrueDamage(level, target, source, necronScytheDamage(target));
         }
 
-        int uses = NECRON_SCYTHE_USES.merge(player.getUUID(), 1, Integer::sum);
-        if (uses >= 50) {
-            NECRON_SCYTHE_USES.put(player.getUUID(), 0);
-            fireNecronScytheSpecial(player, level);
+        // The special is charged by successful hits, never by empty swings.
+        if (hitEnemy) {
+            int uses = NECRON_SCYTHE_USES.merge(player.getUUID(), 1, Integer::sum);
+            if (uses >= 50) {
+                NECRON_SCYTHE_USES.put(player.getUUID(), 0);
+                fireNecronScytheSpecial(player, level);
+            }
         }
 
         if (++attack.age >= 10) {
@@ -659,10 +664,13 @@ public final class SkyblockAbilityHandler {
             }
         }
 
-        int uses = NECRON_SCYTHE_USES.merge(player.getUUID(), 1, Integer::sum);
-        if (uses >= 50) {
-            NECRON_SCYTHE_USES.put(player.getUUID(), 0);
-            fireNecronScytheSpecial(player, level);
+        // Only a slash that actually connected with an enemy charges the skull.
+        if (!hitTargets.isEmpty()) {
+            int uses = NECRON_SCYTHE_USES.merge(player.getUUID(), 1, Integer::sum);
+            if (uses >= 50) {
+                NECRON_SCYTHE_USES.put(player.getUUID(), 0);
+                fireNecronScytheSpecial(player, level);
+            }
         }
 
         Vec3 slashCenter = player.getEyePosition().add(direction.scale(3.0));
