@@ -128,10 +128,8 @@ public final class GoldorEncounter {
         if (goldor == null || target != goldor || entityDamage <= 0.0D || !SHIELD_CRYSTALS.isEmpty()) return;
         PARTICIPANTS.add(attacker.getUUID());
         if (normalTrial) PLAYER_DAMAGE.merge(attacker.getUUID(), entityDamage * MAX_HEALTH / ENTITY_HEALTH, Double::sum);
-        float next = (float) Math.max(0.0D, goldor.getHealth() - entityDamage);
-        goldor.setHealth(next);
-        lastHealth = next;
-        if (next <= 0.0F) goldor.die(encounterLevel.damageSources().generic());
+        // The caller has already applied the direct hit to the backing Wither pool.
+        // This hook only records the logical contribution, avoiding a second subtraction.
     }
 
     /** Starts the two-minute intermission before the Normal Trial Goldor phase. */
