@@ -51,7 +51,7 @@ public final class SkyblockMenuHandler {
         SimpleContainer c = new SimpleContainer(54) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot == 22; }
         };
-        ItemStack pane = glintIcon(Items.BLACK_STAINED_GLASS_PANE, " ", true);
+        ItemStack pane = glintIcon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ", true);
         for (int slot = 0; slot < 54; slot++) c.setItem(slot, pane.copy());
         c.setItem(22, ItemStack.EMPTY);
         c.setItem(31, styledIcon(Items.EMERALD, "Sell", ChatFormatting.GREEN,
