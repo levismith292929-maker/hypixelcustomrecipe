@@ -39,6 +39,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         ModCreativeTab.initialize();
         RecipeUnlocker.initialize();
         SkyblockPlayerState.initialize();
+        CoinEconomy.initialize();
         SkyblockAbilityHandler.initialize();
         EnemyGearProgression.initialize();
         NecronGuardHandler.initialize();
