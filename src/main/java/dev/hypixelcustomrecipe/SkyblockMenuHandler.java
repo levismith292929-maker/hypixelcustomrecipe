@@ -121,7 +121,7 @@ public final class SkyblockMenuHandler {
         for (int i = 0; i < Math.min(45, items.size()); i++) {
             Item item = items.get(i);
             long reference = CoinEconomy.sellPrice(new ItemStack(item));
-            c.setItem(i, icon(item, item.getName().getString(),
+            c.setItem(i, icon(item, new ItemStack(item).getHoverName().getString(),
                     "Bazaar reference: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                     "Click to view buy and sell options."));
         }
@@ -140,7 +140,7 @@ public final class SkyblockMenuHandler {
             BAZAAR_AMOUNT.put(player.getUUID(), 1);
         }
         SimpleContainer c = filled(54);
-        c.setItem(4, icon(item, item.getName().getString(),
+        c.setItem(4, icon(item, new ItemStack(item).getHoverName().getString(),
                 "Best sell offer: " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : "None"),
                 "Best buy order: " + (buy > 0 ? String.format(java.util.Locale.ROOT, "%,d", buy) : "None"),
                 "Reference value: " + String.format(java.util.Locale.ROOT, "%,d", reference)));
@@ -165,7 +165,7 @@ public final class SkyblockMenuHandler {
             if (item == Items.AIR) continue;
             slots.add(order.id());
             c.setItem(i, icon(item, order.side() == BazaarMarket.Side.BUY ? "Buy Order" : "Sell Offer",
-                    item.getName().getString(), "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()),
+                    new ItemStack(item).getHoverName().getString(), "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()),
                     "Remaining: " + order.amount(), "Click to cancel."));
         }
         BAZAAR_ORDER_SLOTS.put(player.getUUID(), slots);
@@ -247,12 +247,12 @@ public final class SkyblockMenuHandler {
             long price = BAZAAR_PRICE.getOrDefault(player.getUUID(), Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item))));
             if (slot == 10) {
                 int count = market.buyNow(player, item, amount);
-                player.sendSystemMessage(Component.literal(count > 0 ? "Bought " + count + " " + item.getName().getString() + "." : "No matching sell offers or insufficient coins.")
+                player.sendSystemMessage(Component.literal(count > 0 ? "Bought " + count + " " + new ItemStack(item).getHoverName().getString() + "." : "No matching sell offers or insufficient coins.")
                         .withStyle(count > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
                 openBazaarItem(player, item);
             } else if (slot == 12) {
                 int count = market.sellNow(player, item, amount);
-                player.sendSystemMessage(Component.literal(count > 0 ? "Sold " + count + " " + item.getName().getString() + "." : "No matching buy orders or you do not have the item.")
+                player.sendSystemMessage(Component.literal(count > 0 ? "Sold " + count + " " + new ItemStack(item).getHoverName().getString() + "." : "No matching buy orders or you do not have the item.")
                         .withStyle(count > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
                 openBazaarItem(player, item);
             } else if (slot == 14) {
