@@ -47,11 +47,11 @@ public final class ItemFormatting {
             String value = line.substring(colon + 1);
             ChatFormatting color = switch (label) {
                 case "Health:" -> ChatFormatting.RED;
-                case "Defense:" -> ChatFormatting.GREEN;
+                case "Defense:", "True Defense:" -> ChatFormatting.GREEN;
                 case "Strength:", "Damage:" -> ChatFormatting.RED;
                 case "Intelligence:", "Mana Cost:", "Max Mana:", "Mana Regeneration:" -> ChatFormatting.AQUA;
-                case "Crit Chance:", "Crit Damage:", "Cooldown:" -> ChatFormatting.BLUE;
-                case "Ability:", "Full Set Bonus:" -> ChatFormatting.GOLD;
+                case "Crit Chance:", "Crit Damage:", "Cooldown:", "Farming Fortune:", "Mining Fortune:", "Speed:" -> ChatFormatting.BLUE;
+                case "Ability:", "Mining Ability:", "Pet Ability:", "Full Set Bonus:", "Passive:" -> ChatFormatting.GOLD;
                 default -> ChatFormatting.GRAY;
             };
             ChatFormatting valueColor = color == ChatFormatting.BLUE ? ChatFormatting.GRAY : color;
