@@ -3,29 +3,28 @@ package dev.hypixelcustomrecipe.mixin;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BottleItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.GameEvent;
 import net.minecraft.world.level.Level;
+import net.minecraft.network.chat.Component;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(BottleItem.class)
+@Mixin(net.minecraft.world.item.BottleItem.class)
 public abstract class VoidriddenDragonBreathBottleMixin {
-    private static final String VOID_BREATH_TAG = "hypixel_voidridden_dragon_breath";
+    private static final String VOID_BREATH_MARKER = "hypixel_voidridden_dragon_breath";
 
     @Inject(method = "use", at = @At("HEAD"), cancellable = true)
     private void hypixelcustomrecipe$collectVoidriddenBreath(
             Level level,
             Player player,
             InteractionHand hand,
-            CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir
+            CallbackInfoReturnable<InteractionResult> cir
     ) {
         ItemStack bottle = player.getItemInHand(hand);
         if (!bottle.is(Items.GLASS_BOTTLE)) {
@@ -35,7 +34,9 @@ public abstract class VoidriddenDragonBreathBottleMixin {
         AreaEffectCloud cloud = level.getEntitiesOfClass(
                 AreaEffectCloud.class,
                 player.getBoundingBox().inflate(2.0D),
-                candidate -> candidate.getTags().contains(VOID_BREATH_TAG) && candidate.getRadius() > 0.0F
+                candidate -> candidate.hasCustomName()
+                        && candidate.getCustomName().getString().equals(VOID_BREATH_MARKER)
+                        && candidate.getRadius() > 0.0F
         ).stream().findFirst().orElse(null);
 
         if (cloud == null) {
@@ -43,11 +44,7 @@ public abstract class VoidriddenDragonBreathBottleMixin {
         }
 
         if (!level.isClientSide()) {
-            cloud.setRadius(Math.max(0.0F, cloud.getRadius() - 0.5F));
-            if (cloud.getRadius() <= 0.0F) {
-                cloud.discard();
-            }
-
+            cloud.discard();
             if (!player.getAbilities().instabuild) {
                 bottle.shrink(1);
             }
@@ -61,10 +58,9 @@ public abstract class VoidriddenDragonBreathBottleMixin {
 
             if (level instanceof ServerLevel serverLevel) {
                 serverLevel.playSound(null, player.blockPosition(), SoundEvents.BOTTLE_FILL_DRAGONBREATH, player.getSoundSource(), 1.0F, 1.0F);
-                serverLevel.gameEvent(player, GameEvent.FLUID_PICKUP, player.position());
             }
         }
 
-        cir.setReturnValue(InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide()));
+        cir.setReturnValue(InteractionResult.SUCCESS);
     }
 }
