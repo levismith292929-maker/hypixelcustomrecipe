@@ -61,12 +61,13 @@ public final class EasyBossPhaseThree {
 
     public static void recordDash(ServerPlayer player, Vec3 movement) {
         if (boss == null || level == null || player.level() != level) return;
-        Vec3 look = player.getLookAngle();
-        Vec3 right = new Vec3(-look.z, 0, look.x).normalize();
+        Vec3 radial = player.position().subtract(boss.position());
+        Vec3 forwardAxis = new Vec3(radial.x, 0, radial.z).normalize();
+        Vec3 right = new Vec3(-forwardAxis.z, 0, forwardAxis.x);
         Vec3 flat = new Vec3(movement.x, 0, movement.z).normalize();
         if (flat.lengthSqr() < 0.01) return;
         double side = flat.dot(right);
-        double forward = flat.dot(new Vec3(look.x, 0, look.z).normalize());
+        double forward = flat.dot(forwardAxis);
         Direction direction = Math.abs(side) > Math.abs(forward)
                 ? (side < 0 ? Direction.LEFT : Direction.RIGHT)
                 : (forward < 0 ? Direction.BACK : Direction.FORWARD);
