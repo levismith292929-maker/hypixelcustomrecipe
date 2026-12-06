@@ -297,7 +297,6 @@ public final class SkyblockAbilityHandler {
         // Air drag over several ticks carries the player approximately the requested
         // distance. This does not modify food level or exhaustion.
         Vec3 look = player.getLookAngle().normalize();
-        EasyBossPhaseThree.recordDash(player, look);
         double lungeSpeed = distance / 5.8D;
         player.setDeltaMovement(look.scale(lungeSpeed));
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
