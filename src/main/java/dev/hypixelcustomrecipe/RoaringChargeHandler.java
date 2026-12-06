@@ -1,6 +1,7 @@
 package dev.hypixelcustomrecipe;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -15,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.Blocks;
 
 import java.util.Map;
 import java.util.UUID;
@@ -33,6 +35,11 @@ public final class RoaringChargeHandler {
         PayloadTypeRegistry.serverboundPlay().register(RoaringChargePayload.TYPE, RoaringChargePayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RoaringChargePayload.TYPE,
                 (payload, context) -> handleInput(context.player(), payload.charging()));
+
+        // Death markers are skeleton skull blocks. Survival players cannot mine
+        // them; creative players retain normal block-breaking permissions.
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, blockEntity) ->
+                !state.is(Blocks.SKELETON_SKULL) || player.getAbilities().instabuild);
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -111,8 +118,13 @@ public final class RoaringChargeHandler {
             Vec3 closest = start.add(segment.scale(projection));
             double radius = BEAM_RADIUS + target.getBbWidth() * 0.5D;
             if (center.distanceToSqr(closest) <= radius * radius) {
+                // Leave a permanent skeleton-skull marker at the victim's death
+                // position. Place it in the floor block occupied by their feet.
+                net.minecraft.core.BlockPos deathPos = net.minecraft.core.BlockPos.containing(
+                        target.getX(), target.getY() - 0.1D, target.getZ());
                 target.setHealth(0.0F);
                 target.die(level.damageSources().playerAttack(player));
+                level.setBlockAndUpdate(deathPos, Blocks.SKELETON_SKULL.defaultBlockState());
             }
         }
 
