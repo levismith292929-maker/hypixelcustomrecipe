@@ -51,8 +51,8 @@ public final class StormEncounter {
     // Each safe zone is 4 blocks across (2-block radius).
     private static final double SAFE_ZONE_RADIUS = 2.0D;
     private static final int WARNING_TICKS = 160; // 8 seconds to reach a safe zone before the simultaneous strike
-    private static final int WAVE_INTERVAL_TICKS = 100;
-    private static final int PILLAR_INTERVAL_TICKS = 40; // One pillar every 2 seconds
+    private static final int WAVE_INTERVAL_TICKS = 20;
+    private static final int PILLAR_INTERVAL_TICKS = 8; // Five times as frequent as before
 
     private static ServerLevel level;
     private static BlockPos arenaCenter;
@@ -73,6 +73,11 @@ public final class StormEncounter {
     private static boolean testMode;
     private static int pillarSpawnTimer = PILLAR_INTERVAL_TICKS;
     private static final List<FallingPillar> PILLARS = new ArrayList<>();
+    private static int eyeTimer = 100;
+    private static int eyeWarningTicks;
+    private static int eyeActiveTicks;
+    private static int eyeLightningTimer;
+    private static EyeStrike eyeStrike;
     // Encounter teardown is deferred until the next server tick so the current
     // death callback and the attack tick that caused it can finish safely.
     private static String pendingAbortMessage;
@@ -136,6 +141,7 @@ public final class StormEncounter {
         breakTimer = BREAK_TICKS;
         warningTimer = -1;
         waveTimer = WAVE_INTERVAL_TICKS;
+        eyeTimer = 100; eyeWarningTicks = 0; eyeActiveTicks = 0; eyeLightningTimer = 0; eyeStrike = null;
         BOSS_BAR.setName(Component.literal("Storm begins in 2:00"));
         BOSS_BAR.setProgress(1.0F);
         BOSS_BAR.removeAllPlayers();
@@ -186,16 +192,11 @@ public final class StormEncounter {
         }
 
         ServerPlayer target = nearestPlayer();
-        if (target != null) {
-            storm.setTarget(target);
-            Vec3 delta = target.position().subtract(storm.position());
-            Vec3 horizontal = new Vec3(delta.x, 0.0D, delta.z);
-            if (horizontal.lengthSqr() > 2.25D) {
-                Vec3 motion = horizontal.normalize().scale(0.22D);
-                storm.setDeltaMovement(motion.x,
-                        Math.max(-0.08D, Math.min(0.08D, delta.y * 0.035D)), motion.z);
-            }
-        }
+        // Storm stays fixed in the arena center; his attacks, not movement, control the fight.
+        storm.setPos(arenaCenter.getX() + 0.5D, arenaCenter.getY() + 1.0D, arenaCenter.getZ() + 0.5D);
+        storm.setDeltaMovement(Vec3.ZERO);
+        if (target != null) storm.setTarget(target);
+        tickEyeOfStorm(server);
 
         float progress = Math.max(0.0F, Math.min(1.0F,
                 storm.getHealth() / (float) ENTITY_HEALTH));
@@ -257,6 +258,8 @@ public final class StormEncounter {
                 style.withColor(0x5555FF).withBold(true)));
         boss.setCustomNameVisible(true);
         boss.setPersistenceRequired();
+        boss.setNoAi(true);
+        boss.setNoGravity(true);
         var maxHealth = boss.getAttribute(Attributes.MAX_HEALTH);
         if (maxHealth != null) maxHealth.setBaseValue(ENTITY_HEALTH);
         boss.setHealth((float) ENTITY_HEALTH);
@@ -279,6 +282,131 @@ public final class StormEncounter {
                 Component.literal(testMode ? "STORM TEST SUMMONED!" : "STORM HAS AWAKENED!").withStyle(style ->
                         style.withColor(0x5555FF).withBold(true)), false);
         return true;
+    }
+
+    private static void tickEyeOfStorm(MinecraftServer server) {
+        if (eyeWarningTicks > 0) {
+            renderEyeMarker();
+            if (--eyeWarningTicks == 0) {
+                eyeActiveTicks = 80;
+                eyeLightningTimer = 0;
+                level.getServer().getPlayerList().broadcastSystemMessage(
+                        Component.literal("STORM: THE EYE OF THE STORM IS OPEN! Fight the pull and avoid the marked lightning!")
+                                .withStyle(s -> s.withColor(0x5555FF).withBold(true)), false);
+            }
+            return;
+        }
+        if (eyeActiveTicks <= 0) {
+            if (--eyeTimer <= 0) {
+                eyeTimer = 100;
+                eyeWarningTicks = 20;
+                eyeStrike = null;
+                level.getServer().getPlayerList().broadcastSystemMessage(
+                        Component.literal("STORM IS SUMMONING THE EYE OF THE STORM!")
+                                .withStyle(s -> s.withColor(0x5555FF).withBold(true)), false);
+            }
+            return;
+        }
+
+        Vec3 center = Vec3.atCenterOf(arenaCenter);
+        DustParticleOptions red = new DustParticleOptions(0xFF2222, 1.7F);
+        // A lethal, rapidly flashing ring surrounds Storm at the center of the vortex.
+        for (int i = 0; i < 16; i++) {
+            double angle = Math.PI * 2.0D * i / 16.0D + (server.getTickCount() * 0.12D);
+            double x = center.x + Math.cos(angle) * 4.5D;
+            double z = center.z + Math.sin(angle) * 4.5D;
+            level.sendParticles(red, x, arenaCenter.getY() + 1.1D, z,
+                    2, 0.05D, 0.08D, 0.05D, 0.0D);
+            if ((server.getTickCount() & 1) == 0) {
+                LightningBolt bolt = EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.TRIGGERED);
+                if (bolt != null) {
+                    bolt.setVisualOnly(true);
+                    bolt.setPos(x, arenaCenter.getY() + 1.0D, z);
+                    level.addFreshEntity(bolt);
+                }
+            }
+        }
+
+        // The vortex strongly drags players inward, but does not teleport or root them.
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level() != level || !player.isAlive() || player.isSpectator()) continue;
+            Vec3 towardCenter = center.subtract(player.position());
+            double distance = Math.sqrt(towardCenter.x * towardCenter.x + towardCenter.z * towardCenter.z);
+            if (distance > 0.1D) {
+                Vec3 pull = new Vec3(towardCenter.x / distance * 0.22D, 0.0D,
+                        towardCenter.z / distance * 0.22D);
+                Vec3 velocity = player.getDeltaMovement().scale(0.55D).add(pull);
+                player.setDeltaMovement(velocity.x, player.getDeltaMovement().y,
+                        velocity.z);
+                player.hurtMarked = true;
+            }
+            if (distance <= 4.5D) {
+                player.setHealth(0.0F);
+                player.die(level.damageSources().lightningBolt());
+            }
+        }
+
+        // A separate marked strike targets a random fighter; being hit stacks the
+        // quarter-maximum-Health penalty until death or Necron's defeat.
+        if (eyeStrike == null && --eyeLightningTimer <= 0) {
+            List<ServerPlayer> candidates = new ArrayList<>();
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                if (player.level() == level && player.isAlive() && !player.isSpectator()) candidates.add(player);
+            }
+            if (!candidates.isEmpty()) {
+                ServerPlayer chosen = candidates.get(level.getRandom().nextInt(candidates.size()));
+                eyeStrike = new EyeStrike(chosen.getX(), chosen.getZ(), 12);
+                eyeLightningTimer = 10;
+            }
+        }
+        if (eyeStrike != null) {
+            DustParticleOptions marker = new DustParticleOptions(0xFF3333, 2.0F);
+            for (int i = 0; i < 16; i++) {
+                double angle = Math.PI * 2.0D * i / 16.0D;
+                level.sendParticles(marker, eyeStrike.x + Math.cos(angle) * 1.5D,
+                        arenaCenter.getY() + 1.08D, eyeStrike.z + Math.sin(angle) * 1.5D,
+                        1, 0.0D, 0.0D, 0.0D, 0.0D);
+            }
+            if (--eyeStrike.ticks <= 0) {
+                strike(new Strike(eyeStrike.x, eyeStrike.z));
+                for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                    if (player.level() == level && player.isAlive()
+                            && player.distanceToSqr(eyeStrike.x, player.getY(), eyeStrike.z) <= 2.25D) {
+                        SkyblockPlayerState.get(player).applyStormLightningPenalty();
+                        player.sendSystemMessage(Component.literal(
+                                "Storm's lightning quartered your current maximum Health again!")
+                                .withStyle(s -> s.withColor(0x5555FF)));
+                    }
+                }
+                eyeStrike = null;
+            }
+        }
+        eyeActiveTicks--;
+        if (eyeActiveTicks <= 0) {
+            eyeStrike = null;
+            eyeTimer = 100;
+            level.getServer().getPlayerList().broadcastSystemMessage(
+                    Component.literal("The Eye of the Storm has closed.")
+                            .withStyle(s -> s.withColor(0x55FFFF)), false);
+        }
+    }
+
+    private static void renderEyeMarker() {
+        DustParticleOptions blue = new DustParticleOptions(0x5555FF, 2.0F);
+        for (int i = 0; i < 24; i++) {
+            double angle = Math.PI * 2.0D * i / 24.0D;
+            level.sendParticles(blue,
+                    arenaCenter.getX() + 0.5D + Math.cos(angle) * 5.0D,
+                    arenaCenter.getY() + 1.08D,
+                    arenaCenter.getZ() + 0.5D + Math.sin(angle) * 5.0D,
+                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    private static final class EyeStrike {
+        final double x, z;
+        int ticks;
+        EyeStrike(double x, double z, int ticks) { this.x = x; this.z = z; this.ticks = ticks; }
     }
 
     private static void beginLightningWave() {
@@ -379,10 +507,11 @@ public final class StormEncounter {
 
             // The entire arena is struck at once, but each player can only take one hit per wave.
             SkyblockPlayerState state = SkyblockPlayerState.get(player);
-            float damage = (float) (state.maximumHealth() * 0.10D);
+            state.applyStormLightningPenalty();
+            float damage = (float) (state.maximumHealth() * 0.50D);
             boolean defeated = state.applyTrueDamage(damage);
             DamageNumberHandler.show(level, player, damage, false);
-            player.sendSystemMessage(Component.literal("Storm Evaporated you")
+            player.sendSystemMessage(Component.literal("Storm Evaporated you — your maximum Health was quartered until death or Necron's defeat.")
                     .withStyle(style -> style.withColor(0x5555FF)));
             if (defeated) {
                 player.setHealth(0.0F);
@@ -493,6 +622,7 @@ public final class StormEncounter {
         breakTimer = 0;
         warningTimer = -1;
         waveTimer = WAVE_INTERVAL_TICKS;
+        eyeTimer = 100; eyeWarningTicks = 0; eyeActiveTicks = 0; eyeLightningTimer = 0; eyeStrike = null;
         pendingAbortMessage = null;
         pendingSuccessfulFinish = false;
         PARTICIPANTS.clear();
