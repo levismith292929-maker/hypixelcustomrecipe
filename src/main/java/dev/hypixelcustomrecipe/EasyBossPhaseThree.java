@@ -145,7 +145,7 @@ public final class EasyBossPhaseThree {
         shockwaveTicks = 36;
         shockwaveRadius = 1;
         announce("WORLDBREAKER! Jump over the expanding shockwave!");
-        level.playSound(null, boss.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 4, 0.45F);
+        level.playSound(null, boss.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 4, 0.45F);
     }
 
     private static void lightningStorm(ServerPlayer target) {
