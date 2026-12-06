@@ -108,6 +108,7 @@ public final class SkyblockPlayerState {
     private double healthRegenerationProgress;
     private int necronGuardCooldownTicks;
     private int skyblockLevel;
+    private long coins;
     private int levelExperience;
     private int combatLevel;
     private int combatExperience;
@@ -302,6 +303,11 @@ public final class SkyblockPlayerState {
         player.die(player.damageSources().magic());
     }
 
+    public long coins() { return coins; }
+    public void addCoins(ServerPlayer player, long amount) {
+        if (amount <= 0) return;
+        coins = coins > Long.MAX_VALUE - amount ? Long.MAX_VALUE : coins + amount;
+    }
     public int level() { return skyblockLevel; }
     public int levelExperience() { return levelExperience; }
     public int levelExperienceRequired() { return 50; }
@@ -521,6 +527,7 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_max_health", maximumHealth);
         output.putInt("hypixel_pet", activePet.ordinal());
         output.putInt("hypixel_necron_guard_cooldown", necronGuardCooldownTicks);
+        output.putLong("hypixel_coins", coins);
         output.putInt("hypixel_skyblock_level", skyblockLevel);
         output.putInt("hypixel_skyblock_level_xp", levelExperience);
         output.putInt("hypixel_combat_level", combatLevel);
@@ -563,6 +570,7 @@ public final class SkyblockPlayerState {
         PersonalDeletorHandler.load(player, input);
         SackHandler.load(player, input);
         necronGuardCooldownTicks = Math.max(0, input.getIntOr("hypixel_necron_guard_cooldown", 0));
+        coins = Math.max(0L, input.getLongOr("hypixel_coins", 0L));
         skyblockLevel = Math.max(0, input.getIntOr("hypixel_skyblock_level", 0));
         levelExperience = Math.max(0, input.getIntOr("hypixel_skyblock_level_xp", 0));
         levelExperience = Math.min(levelExperience, 49);
@@ -952,6 +960,7 @@ public final class SkyblockPlayerState {
                     .append(Component.literal(String.format(java.util.Locale.ROOT,
                             " | Level: %d (%d/%d XP)", skyblockLevel, levelExperience,
                             levelExperienceRequired())).withStyle(ChatFormatting.WHITE))
+                    .append(Component.literal(" | Coins: " + String.format(java.util.Locale.ROOT, "%,d", coins)).withStyle(ChatFormatting.GOLD))
                     .append(Component.literal(abilityCooldownHud(player)).withStyle(ChatFormatting.WHITE));
             if (!recentExperienceActionBar.isEmpty()) {
                 hud = hud.append(Component.literal(" | " + recentExperienceActionBar)
