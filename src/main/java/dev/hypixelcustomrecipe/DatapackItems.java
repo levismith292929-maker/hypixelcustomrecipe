@@ -105,7 +105,8 @@ public final class DatapackItems {
             "Mining Ability: Midas Touch", "Mines blocks with Netherite-tier pickaxe effectiveness.",
             "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.",
             "Crafted with 4 Golden Gems in the corners and 4 Compact Gold Ingots on the edges.",
-            "While held, reveals the nearest gold ore vein within 32 blocks using a glowing Sulfur Cube marker.",
+            "While held, outlines every block in the nearest gold ore vein within 32 blocks.",
+            "Uses invisible, block-sized glowing Sulfur Cubes to mark the vein.",
             "Supports Efficiency, Fortune, Silk Touch, Unbreaking, Mending, Greed, Spread, and Auto-Smelt.");
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
             "A compact, deadly hunting blade.", "Supports Auto-Smelt.");
