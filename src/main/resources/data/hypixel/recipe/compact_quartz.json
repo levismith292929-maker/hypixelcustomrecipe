@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "misc",
+  "pattern": [
+    "iii",
+    "iBi",
+    "iii"
+  ],
+  "key": {
+    "i": [
+      "minecraft:quartz"
+    ],
+    "B": [
+      "minecraft:quartz_block"
+    ]
+  },
+  "result": {
+    "id": "hypixel:compact_quartz",
+    "count": 1
+  }
+}
