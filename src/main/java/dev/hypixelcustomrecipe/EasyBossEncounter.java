@@ -53,6 +53,7 @@ public final class EasyBossEncounter {
 
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(EasyBossEncounter::tick);
+        EasyBossPhaseThree.initialize();
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (boss == null || entity != boss) return;
             if (phase == 1) beginTruePhase();
