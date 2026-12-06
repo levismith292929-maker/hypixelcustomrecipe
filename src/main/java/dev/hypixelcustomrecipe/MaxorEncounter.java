@@ -501,7 +501,7 @@ public final class MaxorEncounter {
     private static void tickCrossfire(MinecraftServer server) {
         if (crossfireWarningTicks > 0) {
             if (--crossfireWarningTicks == 0) {
-                if (crossfireHorizontal != null) crossfireHorizontal.setBlockState(Blocks.RED_CONCRETE.defaultBlockState());
+                if (crossfireHorizontal != null) crossfireHorizontal.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_concrete")).defaultBlockState());
                 if (crossfireVertical != null) crossfireVertical.setBlockState(Blocks.RED_CONCRETE.defaultBlockState());
                 crossfireActiveTicks = 8;
                 applyCrossfireDamage(server);
@@ -520,7 +520,7 @@ public final class MaxorEncounter {
             crossfireHorizontal = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
             crossfireVertical = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
             if (crossfireHorizontal != null) {
-                crossfireHorizontal.setBlockState(Blocks.YELLOW_CONCRETE.defaultBlockState());
+                crossfireHorizontal.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("yellow_concrete")).defaultBlockState());
                 crossfireHorizontal.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                         new Vector3f(100.0F, 0.08F, 1.5F), new Quaternionf()));
                 crossfireHorizontal.setNoGravity(true);
