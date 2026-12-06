@@ -6,12 +6,12 @@
   "weight": 1,
   "max_level": 4,
   "min_cost": {
-    "base": 30,
-    "per_level_above_first": 0
+    "base": 29,
+    "per_level_above_first": 1
   },
   "max_cost": {
-    "base": 30,
-    "per_level_above_first": 0
+    "base": 29,
+    "per_level_above_first": 1
   },
   "anvil_cost": 4,
   "slots": [
