@@ -54,10 +54,10 @@ public final class OreTrackerSearch {
                 ACTIVE_BEAMS.remove(player.getUUID());
                 return;
             }
-            if (++beams.tickCounter % 10 == 0) {
-                for (Map.Entry<String, BlockPos> entry : beams.locations.entrySet()) {
-                    spawnOreBeam(beams.level, player, entry.getValue(), entry.getKey());
-                }
+            // Refresh every tick so the particle trail reads as one continuous,
+            // non-blinking line while following the player's current position.
+            for (Map.Entry<String, BlockPos> entry : beams.locations.entrySet()) {
+                spawnOreBeam(beams.level, player, entry.getValue(), entry.getKey());
             }
             return;
         }
@@ -114,7 +114,7 @@ public final class OreTrackerSearch {
     }
 
 
-    /** Draws a short, ore-colored particle beam from the player toward a tracked vein. */
+    /** Draws a continuous, ore-colored particle beam from the player's chest toward a tracked vein. */
     private static void spawnOreBeam(ServerLevel level, ServerPlayer player, BlockPos target, String oreName) {
         int color = switch (oreName) {
             case "Coal" -> 0x474747;
@@ -127,7 +127,7 @@ public final class OreTrackerSearch {
             default -> 0xFFFFFF;
         };
         DustParticleOptions particle = new DustParticleOptions(color, 1.15F);
-        double startX = player.getX(), startY = player.getEyeY(), startZ = player.getZ();
+        double startX = player.getX(), startY = player.getY() + player.getBbHeight() * 0.55D, startZ = player.getZ();
         double endX = target.getX() + 0.5D, endY = target.getY() + 0.5D, endZ = target.getZ() + 0.5D;
         double dx = endX - startX, dy = endY - startY, dz = endZ - startZ;
         int steps = Math.max(1, (int) (Math.sqrt(dx * dx + dy * dy + dz * dz) * 1.5D));
