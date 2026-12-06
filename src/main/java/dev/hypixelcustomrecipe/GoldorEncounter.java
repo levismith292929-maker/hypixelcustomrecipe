@@ -489,7 +489,7 @@ public final class GoldorEncounter {
             crystal.setInvulnerable(true);
             Display.BlockDisplay shield = EntityTypes.BLOCK_DISPLAY.create(encounterLevel, EntitySpawnReason.COMMAND);
             if (shield == null) continue;
-            shield.setBlockState(Blocks.BLUE_STAINED_GLASS.defaultBlockState());
+            shield.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("blue_stained_glass")).defaultBlockState());
             shield.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
                     new Vector3f(0.18F, 5.0F, 2.5F), new Quaternionf().rotationY((float) (i * Math.PI / 2.0D))));
             shield.setNoGravity(true);
