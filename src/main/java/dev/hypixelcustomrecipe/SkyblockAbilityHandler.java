@@ -619,10 +619,9 @@ public final class SkyblockAbilityHandler {
                             soulBladeDamage = Math.min(soulBladeDamage, maximumHealth * 0.01D);
                         }
                         if (NecronEncounter.isNecron(target)) {
-                            // Preserve the existing 250,000 logical base hit, then add the pet's
-                            // percentage-point bonus against this Trial boss.
+                            // Necron follows the same 1% per-hit Trial boss cap as the other floors.
                             soulBladeDamage = NecronEncounter.toEntityDamage(
-                                    250_000.0D + maximumHealth * petSoulBladeBonus);
+                                    Math.min(maximumHealth * 0.01D, 250_000.0D + maximumHealth * petSoulBladeBonus));
                         } else if (StormEncounter.isStorm(target)) {
                             soulBladeDamage = StormEncounter.toEntityDamage(soulBladeDamage);
                         } else if (MaxorEncounter.isMaxor(target)) {
