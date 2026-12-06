@@ -18,6 +18,7 @@
     "TextDisplayAccessor",
     "VoidriddenEndermanTeleportMixin",
     "VoidriddenCreeperMixin",
+    "VoidriddenDragonBreathBottleMixin",
     "NecronGuardTargetMixin",
     "BlockItemPlacementMixin",
     "PistonMovingBlockEntityMixin",
