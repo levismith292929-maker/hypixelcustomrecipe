@@ -71,6 +71,7 @@ public final class DatapackItems {
             "Ability: Soul Slash  RIGHT CLICK",
             "Slash forward, dealing 3.5% of each target's Max Health, divided by its number of digits.",
             "Minimum damage: 0.25% of Max Health. Damage is true damage.",
+            "The only weapon that can damage the Easy Boss.",
             "Mana Cost: 100",
             "Cooldown: 1 tick", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
