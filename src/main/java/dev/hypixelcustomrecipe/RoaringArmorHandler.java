@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Rotations;
+import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -65,9 +66,10 @@ public final class RoaringArmorHandler {
                 UUID ownerId = ECHO_OWNERS.get(echo.getUUID());
                 if (ownerId == null) continue;
                 ServerPlayer owner = echoLevel.getServer().getPlayerList().getPlayer(ownerId);
+                // Keep the server-side stand visible to other players. Its owner
+                // receives a remove packet immediately after it spawns (see below).
                 if (owner != null) {
-                    // Suppress the stand model when it is practically overlapping its owner.
-                    echo.setInvisible(owner.distanceTo(echo) < 0.2D);
+                    echo.setInvisible(false);
                 }
                 for (LivingEntity victim : echoLevel.getEntitiesOfClass(
                         LivingEntity.class, echo.getBoundingBox().inflate(0.08D),
@@ -191,6 +193,9 @@ public final class RoaringArmorHandler {
         }
 
         level.addFreshEntity(echo);
+        // Hide this afterimage only from its owner. It remains visible to everyone
+        // else and stays alive server-side for its mob-damage hitbox.
+        player.connection.send(new ClientboundRemoveEntitiesPacket(echo.getId()));
         ECHOES.add(echo);
         ECHO_OWNERS.put(echo.getUUID(), player.getUUID());
     }
