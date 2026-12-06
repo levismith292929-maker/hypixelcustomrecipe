@@ -683,21 +683,18 @@ public final class SkyblockAbilityHandler {
     }
 
     private static double scytheMaximumHealth(LivingEntity target) {
+        if (target instanceof ServerPlayer targetPlayer) {
+            return SkyblockPlayerState.get(targetPlayer).maximumHealth();
+        }
+        if (StormEncounter.isStorm(target)) return StormEncounter.logicalMaximumHealth();
+        if (MaxorEncounter.isMaxor(target)) return MaxorEncounter.logicalMaximumHealth();
+        if (GoldorEncounter.isGoldor(target)) return GoldorEncounter.logicalMaximumHealth();
+        if (NecronEncounter.isNecron(target)) return NecronEncounter.logicalMaximumHealth();
         if (target instanceof Mob mob) {
             double scaledMaximum = EnemyGearProgression.getExtendedMobMaxHealth(mob);
             if (scaledMaximum > 0.0D) return scaledMaximum;
         }
-        return target instanceof ServerPlayer targetPlayer
-                ? SkyblockPlayerState.get(targetPlayer).maximumHealth()
-                : StormEncounter.isStorm(target)
-                    ? StormEncounter.logicalMaximumHealth()
-                    : MaxorEncounter.isMaxor(target)
-                        ? MaxorEncounter.logicalMaximumHealth()
-                        : GoldorEncounter.isGoldor(target)
-                            ? GoldorEncounter.logicalMaximumHealth()
-                            : NecronEncounter.isNecron(target)
-                                ? NecronEncounter.logicalMaximumHealth()
-                                : target.getMaxHealth();
+        return target.getMaxHealth();
     }
 
     /** Counts successful hits on each individual enemy and triggers its rainbow execution slash. */
