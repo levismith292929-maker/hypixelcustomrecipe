@@ -141,6 +141,7 @@ public final class SkyblockMenuHandler {
                 case 5 -> { SkyblockPlayerState.get(player).toggleKeepInventory(); openMain(player); }
                 case 6 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
                 case 7 -> { SkyblockPlayerState.get(player).toggleTutorial(); openMain(player); }
+                case 8 -> openSell(player);
             }
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
