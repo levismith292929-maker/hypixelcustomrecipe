@@ -537,7 +537,7 @@ public final class SkyblockAbilityHandler {
             }
             soulMana.setCurrentMana(soulMana.currentMana() - 100);
             soulMana.setRegenerationDelay(40);
-            soulMana.startCooldown(abilityId, 1);
+            soulMana.startCooldown(abilityId, 2);
         } else if (!freeNecronScythe) {
             // Necron's Scythe has no cooldown; it still spends its normal mana cost.
             SkyblockManaState scytheMana = mana(player);
@@ -605,6 +605,19 @@ public final class SkyblockAbilityHandler {
                         };
                         percentage += petSoulBladeBonus;
                         double soulBladeDamage = maximumHealth * percentage;
+                        boolean witherTrialBoss = StormEncounter.isStorm(target)
+                                || MaxorEncounter.isMaxor(target)
+                                || GoldorEncounter.isGoldor(target)
+                                || NecronEncounter.isNecron(target);
+                        if (!witherTrialBoss) {
+                            SkyblockStats soulStats = SkyblockPlayerState.get(player).stats();
+                            int critChance = Math.max(0, Math.min(100, soulStats.critChance()));
+                            if (critChance > 0 && player.getRandom().nextInt(100) < critChance) {
+                                soulBladeDamage *= soulStats.criticalMultiplier();
+                            }
+                        } else {
+                            soulBladeDamage = Math.min(soulBladeDamage, maximumHealth * 0.01D);
+                        }
                         if (NecronEncounter.isNecron(target)) {
                             // Preserve the existing 250,000 logical base hit, then add the pet's
                             // percentage-point bonus against this Trial boss.
@@ -615,9 +628,7 @@ public final class SkyblockAbilityHandler {
                         } else if (MaxorEncounter.isMaxor(target)) {
                             soulBladeDamage = MaxorEncounter.toEntityDamage(soulBladeDamage);
                         } else if (GoldorEncounter.isGoldor(target)) {
-                            // Goldor is balanced around a maximum of 400,000 logical Soul Blade damage per hit.
-                            soulBladeDamage = GoldorEncounter.toEntityDamage(
-                                    Math.min(400_000.0D, soulBladeDamage));
+                            soulBladeDamage = GoldorEncounter.toEntityDamage(soulBladeDamage);
                         }
                         applyScytheTrueDamage(level, target, source, (float) soulBladeDamage);
                     }
@@ -756,7 +767,8 @@ public final class SkyblockAbilityHandler {
         // Soul Blade is explicitly true damage: do not reject targets because
         // their normal damage immunity blocks the synthetic damage source.
         if (damage <= 0.0F) return;
-        if (MaxorEncounter.isMaxor(target) && !MaxorEncounter.canDamageMaxor()) return;
+        // Maxor is immune to every ordinary damage path. Soul Blade calls this
+        // direct true-damage method, so it remains the sole permitted weapon.
         if (target instanceof ServerPlayer defender) {
             SkyblockPlayerState state = SkyblockPlayerState.get(defender);
             state.markCombat();
