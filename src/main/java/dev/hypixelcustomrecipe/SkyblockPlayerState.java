@@ -19,7 +19,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemDisplayContext;
+import com.mojang.math.Transformation;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ResolvableProfile;
 import com.google.common.collect.ImmutableMultimap;
@@ -114,7 +120,7 @@ public final class SkyblockPlayerState {
     private String recentExperienceActionBar = "";
     private int recentExperienceActionBarTicks;
 
-    private ArmorStand petDisplay;
+    private Display.ItemDisplay petDisplay;
 
     private SkyblockPlayerState() {}
 
@@ -604,18 +610,30 @@ public final class SkyblockPlayerState {
         }
 
         ServerLevel level = (ServerLevel) player.level();
-        petDisplay = new ArmorStand(level, player.getX(), player.getY() + 1.0D, player.getZ());
-        petDisplay.setInvisible(true);
-        petDisplay.setNoGravity(true);
 
-        petDisplay.getEntityData().set(ArmorStand.DATA_CLIENT_FLAGS,
-                (byte) (ArmorStand.CLIENT_FLAG_SMALL
-                        | ArmorStand.CLIENT_FLAG_NO_BASEPLATE
-                        | ArmorStand.CLIENT_FLAG_MARKER));
-        petDisplay.setInvulnerable(true);
-        petDisplay.addTag("hypixel_pet_display");
-        petDisplay.setItemSlot(EquipmentSlot.HEAD, head);
-        level.addFreshEntity(petDisplay);
+        // Remove any legacy armor-stand pet followers left behind by older
+        // versions. Armor stands can be destroyed/recreated around lava deaths,
+        // which previously allowed a new stand to be spawned every tick.
+        for (ArmorStand oldDisplay : level.getEntitiesOfClass(ArmorStand.class,
+                player.getBoundingBox().inflate(256.0D),
+                entity -> entity.getTags().contains("hypixel_pet_display"))) {
+            oldDisplay.discard();
+        }
+
+        Display.ItemDisplay display = EntityTypes.ITEM_DISPLAY.create(level, EntitySpawnReason.TRIGGERED);
+        if (display == null) return;
+        display.setItemStack(head);
+        display.setItemTransform(ItemDisplayContext.HEAD);
+        display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
+                new Vector3f(0.65F, 0.65F, 0.65F), new Quaternionf()));
+        display.setPos(player.getX(), player.getY() + 1.5D, player.getZ());
+        display.setNoGravity(true);
+        display.setInvulnerable(true);
+        display.addTag("hypixel_pet_display");
+        display.addTag("hypixel_pet_display_" + player.getUUID());
+        if (level.addFreshEntity(display)) {
+            petDisplay = display;
+        }
     }
 
     private static void setHeadTexture(ItemStack head, String texture) {
@@ -644,7 +662,7 @@ public final class SkyblockPlayerState {
         // Keep the pet diagonally behind and to the player's right.
         double offsetX = Math.sin(yaw) + Math.cos(yaw);
         double offsetZ = -Math.cos(yaw) + Math.sin(yaw);
-        petDisplay.setPos(player.getX() + offsetX, player.getY() + 1.0D + bob,
+        petDisplay.setPos(player.getX() + offsetX, player.getY() + 1.5D + bob,
                 player.getZ() + offsetZ);
         petDisplay.setYRot(player.getYRot());
     }
