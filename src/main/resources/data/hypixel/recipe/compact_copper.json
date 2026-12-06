@@ -9,10 +9,10 @@
   ],
   "key": {
     "i": [
-      "minecraft:copper_ingot"
+      "minecraft:raw_copper"
     ],
     "B": [
-      "minecraft:copper_block"
+      "minecraft:raw_copper_block"
     ]
   },
   "result": {
