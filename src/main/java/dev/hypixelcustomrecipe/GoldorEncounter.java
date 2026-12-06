@@ -229,7 +229,8 @@ public final class GoldorEncounter {
         goldor = boss;
         encounterLevel = level;
         trialCenter = BossArena.ensure(level, spawn.below());
-        attackTimer = 60;
+        spawnGoldorShields();
+        attackTimer = ATTACK_INTERVAL;
         rainTimer = 300; rainLinesRemaining = 0; rainLineDelay = 0;
         lastHealth = (float) ENTITY_HEALTH;
         clearSwords();
