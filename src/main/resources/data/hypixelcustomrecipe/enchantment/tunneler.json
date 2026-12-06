@@ -2,7 +2,7 @@
   "description": {
     "translate": "enchantment.hypixelcustomrecipe.tunneler"
   },
-  "supported_items": "#hypixelcustomrecipe:enchantable/pickaxes",
+  "supported_items": "#hypixelcustomrecipe:enchantable/ore_trackers",
   "weight": 1,
   "max_level": 4,
   "min_cost": {

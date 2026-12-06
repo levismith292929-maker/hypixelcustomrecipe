@@ -168,23 +168,23 @@ public final class DatapackItems {
     public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker I", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Reveals the nearest Coal, Copper, and Iron veins",
-            "Range: 20 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Range: 20 blocks", "Veins are marked with colored beams.", "Can be enchanted with Tunneler.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_2 = register("ore_tracker_2", "Ore Tracker II", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Reveals the nearest Coal, Copper, Iron, and Gold veins",
-            "Range: 30 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Range: 30 blocks", "Veins are marked with colored beams.", "Can be enchanted with Tunneler.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_3 = register("ore_tracker_3", "Ore Tracker III", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Reveals the nearest Coal, Copper, Iron, Gold, and Diamond veins",
-            "Range: 40 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Range: 40 blocks", "Veins are marked with colored beams.", "Can be enchanted with Tunneler.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_4 = register("ore_tracker_4", "Ore Tracker IV", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Reveals the nearest Coal, Copper, Iron, Gold, Diamond, and Emerald veins",
-            "Range: 50 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Range: 50 blocks", "Veins are marked with colored beams.", "Can be enchanted with Tunneler.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_5 = register("ore_tracker_5", "Ore Tracker V", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
             "Reveals the nearest Coal, Copper, Iron, Gold, Diamond, Emerald, and Netherite veins",
-            "Range: 60 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Range: 60 blocks", "Veins are marked with colored beams.", "Can be enchanted with Tunneler.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR, "RIGHT CLICK to open the Menu.",
             " ");
     public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,

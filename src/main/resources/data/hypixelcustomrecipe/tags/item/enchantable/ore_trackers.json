@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "hypixel:ore_tracker",
+    "hypixel:ore_tracker_2",
+    "hypixel:ore_tracker_3",
+    "hypixel:ore_tracker_4",
+    "hypixel:ore_tracker_5"
+  ]
+}
