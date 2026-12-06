@@ -49,7 +49,7 @@ public final class EnemyGearProgression {
     private static final Map<UUID, Mob> PENDING_EQUIPMENT = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> NEXT_ABILITY = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> TARANTULA_HITS = new ConcurrentHashMap<>();
-    private static final Map<UUID, Integer> SCYTHE_USES = new ConcurrentHashMap<>();
+    private static final Map<UUID, Map<UUID, Integer>> SCYTHE_USES = new ConcurrentHashMap<>();
     private static final Map<UUID, List<Long>> REAPER_KILLS = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> LAST_HEALTHBAR_UPDATE = new ConcurrentHashMap<>();
     // Extended maxima are stored separately because Minecraft's MAX_HEALTH
@@ -931,13 +931,16 @@ public final class EnemyGearProgression {
                         && !HolyWarHandler.isHolyEnemy(target)) {
                     float damage = SkyblockAbilityHandler.necronScytheDamage(target);
                     if (damage > 0.0F) {
+                        Map<UUID, Integer> targetHits = SCYTHE_USES.computeIfAbsent(
+                                mob.getUUID(), ignored -> new ConcurrentHashMap<>());
+                        int uses = targetHits.merge(target.getUUID(), 1, Integer::sum);
+                        if (uses >= 250) {
+                            targetHits.remove(target.getUUID());
+                            SkyblockAbilityHandler.fireNecronScytheSpecial(mob, target, level,
+                                    level.damageSources().mobAttack(mob));
+                        }
                         SkyblockAbilityHandler.applyScytheTrueDamage(level, target,
                                 level.damageSources().mobAttack(mob), damage);
-                        int uses = SCYTHE_USES.merge(mob.getUUID(), 1, Integer::sum);
-                        if (uses >= 50) {
-                            SCYTHE_USES.put(mob.getUUID(), 0);
-                            SkyblockAbilityHandler.fireNecronScytheSpecial(mob, level);
-                        }
                         NEXT_ABILITY.put(mob.getUUID(), now + 5L);
                     }
                 }
