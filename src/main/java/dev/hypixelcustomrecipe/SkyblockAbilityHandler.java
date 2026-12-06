@@ -709,19 +709,28 @@ public final class SkyblockAbilityHandler {
         if (hits < 250) return;
 
         targetHits.remove(target.getUUID());
+        fireNecronScytheSpecial(player, target, level, source);
+    }
+
+    /** Applies the rainbow special slash to the target using its scaled maximum Health. */
+    public static void fireNecronScytheSpecial(LivingEntity owner, LivingEntity target,
+                                                ServerLevel level, DamageSource source) {
+        if (!target.isAlive()) return;
         double scaledMaximumHealth = scytheMaximumHealth(target);
         double logicalDamage = scaledMaximumHealth * 0.50D;
         float damage = (float) scytheToEntityDamage(target, logicalDamage);
-        renderRainbowScytheSlash(level, player, target);
+        renderRainbowScytheSlash(level, owner, target);
         applyScytheTrueDamage(level, target, source, damage);
-        playSound(player, net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 1.8F);
+        level.playSound(null, owner.blockPosition(),
+                net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_SWEEP,
+                net.minecraft.sounds.SoundSource.PLAYERS, 1.2F, 1.8F);
     }
 
     /** Renders a multicolour curved slash from the wielder to the enemy. */
-    private static void renderRainbowScytheSlash(ServerLevel level, ServerPlayer player,
+    private static void renderRainbowScytheSlash(ServerLevel level, LivingEntity owner,
                                                   LivingEntity target) {
         int[] rainbow = {0xFF3030, 0xFF9A24, 0xFFF12D, 0x35E85A, 0x35B8FF, 0x625BFF, 0xD94CFF};
-        Vec3 start = player.getEyePosition();
+        Vec3 start = owner.getEyePosition();
         Vec3 end = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
         Vec3 delta = end.subtract(start);
         for (int step = 0; step <= 42; step++) {
