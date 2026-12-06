@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -107,6 +108,19 @@ public final class RoaringChargeHandler {
                 Math.min(start.x, end.x), Math.min(start.y, end.y), Math.min(start.z, end.z),
                 Math.max(start.x, end.x), Math.max(start.y, end.y), Math.max(start.z, end.z)
         ).inflate(BEAM_RADIUS + 1.0D);
+
+        Vec3 beamSegment = end.subtract(start);
+        double beamLengthSquared = beamSegment.lengthSqr();
+        for (EndCrystal crystal : level.getEntitiesOfClass(EndCrystal.class, search,
+                GoldorEncounter::isShieldCrystal)) {
+            Vec3 crystalCenter = crystal.getBoundingBox().getCenter();
+            double projection = beamLengthSquared <= 1.0E-8 ? 0.0D
+                    : Math.max(0.0D, Math.min(1.0D, crystalCenter.subtract(start).dot(beamSegment) / beamLengthSquared));
+            Vec3 closest = start.add(beamSegment.scale(projection));
+            if (crystalCenter.distanceToSqr(closest) <= (BEAM_RADIUS + 0.5D) * (BEAM_RADIUS + 0.5D)) {
+                GoldorEncounter.damageShieldCrystal(crystal, 50_000.0D, player);
+            }
+        }
 
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, search,
                 entity -> entity != player && entity.isAlive()
