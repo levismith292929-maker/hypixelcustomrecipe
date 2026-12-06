@@ -21,6 +21,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         GemstoneCoreItems.initialize();
         GemstoneAccessoryItems.initialize();
         GemstoneOreBlocks.initialize();
+        EasyBossAltarBlock.initialize();
         GemstoneWorldGeneration.initialize();
         MithrilItems.initialize();
         GemstoneOreMiningHandler.initialize();
@@ -55,6 +56,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         StormEncounter.initialize();
         GoldorEncounter.initialize();
         NecronEncounter.initialize();
+        EasyBossEncounter.initialize();
         LividEncounter.initialize();
         BossTestCommand.initialize();
         LevelCommand.initialize();
