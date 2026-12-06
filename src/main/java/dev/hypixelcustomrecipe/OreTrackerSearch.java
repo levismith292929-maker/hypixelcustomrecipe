@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -40,7 +41,8 @@ public final class OreTrackerSearch {
         ACTIVE_BEAMS.remove(player.getUUID());
         ACTIVE.put(player.getUUID(), new Search((ServerLevel) player.level(),
                 player.blockPosition().immutable(), safeTier, radius,
-                player.getX(), player.getY() + player.getBbHeight() * 0.55D, player.getZ()));
+                player.getX(), player.getY() + player.getBbHeight() * 0.55D, player.getZ(),
+                Math.min(4, EnchantmentSupport.level(player, player.getMainHandItem(), "tunneler"))));
         player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
                 "Ore Tracker " + roman(safeTier) + ": scanning for ore veins (one location per vein) within "
                         + radius + " blocks..."));
@@ -106,6 +108,11 @@ public final class OreTrackerSearch {
                 "Ore Tracker " + roman(search.tier) + " found " + nearestByOre.size()
                         + " nearest ore vein(s) within " + search.radius + " blocks (one per ore type):"));
 
+        if (search.tunneler > 0) {
+            for (BlockPos target : nearestByOre.values()) {
+                clearTunnel(search.level, search.startX, search.startY, search.startZ, target, search.tunneler);
+            }
+        }
         ACTIVE_BEAMS.put(player.getUUID(), new BeamState(search.level, Map.copyOf(nearestByOre),
                 search.startX, search.startY, search.startZ));
         for (Map.Entry<String, BlockPos> entry : nearestByOre.entrySet()) {
@@ -116,6 +123,56 @@ public final class OreTrackerSearch {
         }
     }
 
+
+    /**
+     * Clears a straight tunnel from the activation point toward a target vein.
+     * The destination ore and any other ore encountered along the way are protected.
+     */
+    private static void clearTunnel(ServerLevel level, double startX, double startY, double startZ,
+                                    BlockPos target, int tunneler) {
+        Vec3 start = new Vec3(startX, startY, startZ);
+        Vec3 end = new Vec3(target.getX() + 0.5D, target.getY() + 0.5D, target.getZ() + 0.5D);
+        Vec3 delta = end.subtract(start);
+        double distance = delta.length();
+        if (distance < 1.0D) return;
+        Vec3 forward = delta.scale(1.0D / distance);
+        Vec3 referenceUp = Math.abs(forward.y) > 0.95D
+                ? new Vec3(1.0D, 0.0D, 0.0D) : new Vec3(0.0D, 1.0D, 0.0D);
+        Vec3 right = forward.cross(referenceUp).normalize();
+        Vec3 up = right.cross(forward).normalize();
+        int width = switch (tunneler) { case 1, 2 -> 1; case 3 -> 2; default -> 3; };
+        int height = switch (tunneler) { case 1 -> 1; case 2 -> 2; default -> width; };
+        double halfWidth = (width - 1) / 2.0D;
+        double halfHeight = (height - 1) / 2.0D;
+        int steps = Math.max(1, (int) Math.ceil(distance * 2.0D));
+        for (int step = 0; step < steps; step++) {
+            Vec3 center = start.add(delta.scale(step / (double) steps));
+            for (int x = 0; x < width; x++) {
+                for (int y = 0; y < height; y++) {
+                    Vec3 point = center.add(right.scale(x - halfWidth)).add(up.scale(y - halfHeight));
+                    BlockPos pos = BlockPos.containing(point);
+                    if (pos.equals(target) || !level.hasChunkAt(pos)) continue;
+                    var state = level.getBlockState(pos);
+                    if (state.isAir() || isOreBlock(level, pos, state.getBlock())) continue;
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                }
+            }
+        }
+    }
+
+    private static boolean isOreBlock(ServerLevel level, BlockPos pos, Block block) {
+        var state = block.defaultBlockState();
+        if (block == Blocks.ANCIENT_DEBRIS
+                || state.is(net.minecraft.tags.BlockTags.COAL_ORES)
+                || state.is(net.minecraft.tags.BlockTags.COPPER_ORES)
+                || state.is(net.minecraft.tags.BlockTags.IRON_ORES)
+                || state.is(net.minecraft.tags.BlockTags.GOLD_ORES)
+                || state.is(net.minecraft.tags.BlockTags.REDSTONE_ORES)
+                || state.is(net.minecraft.tags.BlockTags.LAPIS_ORES)
+                || state.is(net.minecraft.tags.BlockTags.DIAMOND_ORES)
+                || state.is(net.minecraft.tags.BlockTags.EMERALD_ORES)) return true;
+        return GemstoneOreMiningHandler.isGemstoneOre(level.getBlockState(pos));
+    }
 
     /** Draws a continuous, ore-colored particle beam from the tracker activation point toward a tracked vein. */
     private static void spawnOreBeam(ServerLevel level, ServerPlayer player,
@@ -227,10 +284,12 @@ public final class OreTrackerSearch {
         private final Map<String, Set<BlockPos>> locations = new LinkedHashMap<>();
         private int cursor;
         private final double startX, startY, startZ;
+        private final int tunneler;
         private Search(ServerLevel level, BlockPos origin, int tier, int radius,
-                       double startX, double startY, double startZ) {
+                       double startX, double startY, double startZ, int tunneler) {
             this.level = level; this.origin = origin; this.tier = tier; this.radius = radius;
             this.startX = startX; this.startY = startY; this.startZ = startZ;
+            this.tunneler = tunneler;
         }
     }
 }
