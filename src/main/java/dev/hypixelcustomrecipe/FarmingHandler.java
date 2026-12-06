@@ -102,8 +102,7 @@ public final class FarmingHandler {
             if (isCrop(state)) {
                 applyFarmingFortune(level, sp, pos, state, before == null ? Set.of() : before);
                 int droppedItems = countFreshFarmingDrops(level, pos, state, before == null ? Set.of() : before);
-                if (droppedItems > 0 && !(state.is(Blocks.SUGAR_CANE)
-                        && !world.getBlockState(pos.below()).is(Blocks.SUGAR_CANE))) {
+                if (droppedItems > 0 && shouldAwardFarmingExperience(level, pos, state)) {
                     SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
                 }
                 autoPlant(level, sp, pos, state);
@@ -167,6 +166,11 @@ public final class FarmingHandler {
                 || state.is(Blocks.SUGAR_CANE) || state.is(Blocks.CACTUS);
     }
 
+    /** Sugar cane only grants Farming XP when harvesting an upper segment. */
+    private static boolean shouldAwardFarmingExperience(ServerLevel level, BlockPos pos, BlockState state) {
+        return !state.is(Blocks.SUGAR_CANE) || level.getBlockState(pos.below()).is(Blocks.SUGAR_CANE);
+    }
+
     private static boolean fullyGrown(BlockState state) {
         if (state.getBlock() instanceof CropBlock crop) return crop.isMaxAge(state);
         if (state.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_3)) {
@@ -201,7 +205,9 @@ public final class FarmingHandler {
                             AutoPickupHandler.collectFreshDrops(level, player, dropArea(p, candidate), before);
                             applyFarmingFortune(level, player, p, candidate, before);
                             int droppedItems = countFreshFarmingDrops(level, p, candidate, before);
-                            if (droppedItems > 0) SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
+                            if (droppedItems > 0 && shouldAwardFarmingExperience(level, p, candidate)) {
+                                SkyblockPlayerState.get(player).addFarmingExperience(player, droppedItems);
+                            }
                             autoPlant(level, player, p, candidate);
                             harvested++;
                         }
