@@ -21,6 +21,9 @@ import java.util.UUID;
 public final class BazaarMarket extends SavedData {
     public enum Side { BUY, SELL }
     public record Order(UUID id, UUID owner, Side side, String itemId, long price, int amount) {}
+    public record TradeQuote(int requested, int filled, long total, double averagePrice) {
+        public int unfilled() { return Math.max(0, requested - filled); }
+    }
 
     private static final Codec<BazaarMarket> CODEC = Codec.STRING.listOf().xmap(
             BazaarMarket::new, market -> market.orders.stream().map(BazaarMarket::encode).toList());
@@ -62,6 +65,60 @@ public final class BazaarMarket extends SavedData {
         String id = itemId(item);
         return orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id))
                 .mapToLong(Order::price).max().orElse(0L);
+    }
+
+    /** Estimates an instant buy against currently available online sell offers. */
+    public TradeQuote estimateBuy(ServerPlayer buyer, Item item, int requested) {
+        int target = Math.max(1, requested), remaining = target, filled = 0;
+        long total = 0L;
+        String id = itemId(item);
+        List<Order> book = orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id)
+                        && !o.owner().equals(buyer.getUUID())
+                        && buyer.getServer().getPlayerList().getPlayer(o.owner()) != null)
+                .sorted(Comparator.comparingLong(Order::price)).toList();
+        for (Order order : book) {
+            if (remaining <= 0) break;
+            int count = Math.min(remaining, order.amount());
+            total = addSaturated(total, multiply(order.price(), count));
+            filled += count;
+            remaining -= count;
+        }
+        return new TradeQuote(target, filled, total, filled == 0 ? 0.0 : (double) total / filled);
+    }
+
+    /** Estimates an instant sell against currently available online buy orders. */
+    public TradeQuote estimateSell(ServerPlayer seller, Item item, int requested) {
+        int target = Math.min(Math.max(1, requested), countInInventory(seller, item));
+        int remaining = target, filled = 0;
+        long total = 0L;
+        String id = itemId(item);
+        List<Order> book = orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id)
+                        && !o.owner().equals(seller.getUUID())
+                        && seller.getServer().getPlayerList().getPlayer(o.owner()) != null)
+                .sorted(Comparator.comparingLong(Order::price).reversed()).toList();
+        for (Order order : book) {
+            if (remaining <= 0) break;
+            int count = Math.min(remaining, order.amount());
+            total = addSaturated(total, multiply(order.price(), count));
+            filled += count;
+            remaining -= count;
+        }
+        return new TradeQuote(target, filled, total, filled == 0 ? 0.0 : (double) total / filled);
+    }
+
+    /** Best actionable order-book entries, excluding the viewer's own orders and offline owners. */
+    public List<Order> visibleOrders(ServerPlayer viewer, Item item, Side side, int limit) {
+        String id = itemId(item);
+        Comparator<Order> comparator = Comparator.comparingLong(Order::price);
+        if (side == Side.BUY) comparator = comparator.reversed();
+        return orders.stream().filter(o -> o.side() == side && o.itemId().equals(id)
+                        && !o.owner().equals(viewer.getUUID())
+                        && viewer.getServer().getPlayerList().getPlayer(o.owner()) != null)
+                .sorted(comparator).limit(Math.max(1, limit)).toList();
+    }
+
+    private static long addSaturated(long a, long b) {
+        return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;
     }
 
     public int buyNow(ServerPlayer buyer, Item item, int requested) {
