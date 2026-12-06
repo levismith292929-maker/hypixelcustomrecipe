@@ -10,10 +10,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -70,7 +72,17 @@ public final class MidasPickaxeHandler {
     private static void tickGoldFinder(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             UUID id = player.getUUID();
-            if (!player.getMainHandItem().is(DatapackItems.MIDAS_PICKAXE)) {
+            ItemStack heldStack = player.getMainHandItem();
+            if (heldStack.is(DatapackItems.MIDAS_PICKAXE)
+                    && heldStack.get(DataComponents.TOOL) == null) {
+                // Resolve the vanilla component only after the server has finished
+                // registry initialization, then attach it to this held stack.
+                var netheriteTool = Items.NETHERITE_PICKAXE.components().get(DataComponents.TOOL);
+                if (netheriteTool != null) {
+                    heldStack.set(DataComponents.TOOL, netheriteTool);
+                }
+            }
+            if (!heldStack.is(DatapackItems.MIDAS_PICKAXE)) {
                 NEAREST_GOLD.remove(id);
                 SCAN_COOLDOWNS.remove(id);
                 removeGoldMarker(id);
