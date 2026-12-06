@@ -62,6 +62,11 @@ public final class GreedHandler {
             boolean goldOre = snapshot.state().is(Blocks.GOLD_ORE)
                     || snapshot.state().is(Blocks.DEEPSLATE_GOLD_ORE)
                     || snapshot.state().is(Blocks.NETHER_GOLD_ORE);
+            if (goldOre && greed >= 4
+                    && SkyblockPlayerState.get(serverPlayer).recordGoldOreMinedForGoldenGem(serverPlayer)) {
+                ItemStack goldenGem = new ItemStack(DatapackItems.GOLDEN_GEM);
+                if (!serverPlayer.getInventory().add(goldenGem)) serverPlayer.drop(goldenGem, false);
+            }
             // Greed replaces Fortune for ore drops. Its fixed bonus is applied
             // to the base ore drop; Ancient Debris gets the same normal-ore bonus.
             // At Greed IV, one Ancient Debris therefore becomes 16 drops before
