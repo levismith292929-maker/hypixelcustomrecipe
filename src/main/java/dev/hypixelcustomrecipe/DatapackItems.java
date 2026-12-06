@@ -74,14 +74,15 @@ public final class DatapackItems {
             "Mana Cost: 100",
             "Cooldown: 1 tick", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
-            "Ability: Wither Impact  RIGHT CLICK",
+            "Ability: Rainbow Requiem  RIGHT CLICK",
             "Each activation strikes every tick for 10 ticks.",
             "Hold right-click to repeat 10-tick sweeping attacks.",
             "Hits enemies and bosses up to 3 blocks ahead.",
             "Removes (9 - max Health digit count)% of current Health per tick.",
             "Minimum damage: 0.5% of current Health (at least 1 HP) per tick.",
-            "Works on Maxor, Storm, Goldor, Necron, and vanilla bosses.",
-            "Every 50 strikes, fires a Wither Skull at the nearest enemy within 64 blocks.",
+            "Every 250 successful hits on the same enemy triggers a rainbow slash.",
+            "The rainbow slash deals 50% of that enemy's scaled maximum Health as true damage.",
+            "Works on scaled enemies and custom encounter bosses.",
             "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
             "No cooldown", "Supports Auto-Smelt.");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
