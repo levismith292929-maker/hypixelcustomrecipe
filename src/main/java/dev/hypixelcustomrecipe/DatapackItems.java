@@ -39,54 +39,50 @@ public final class DatapackItems {
     public static final Item AOTV = register("aotv", "Aspect of the Void", Items.DIAMOND_SWORD,
             "Damage: 120", "Strength: 100",
             "Ability: Instant Transmission  RIGHT CLICK",
-            "Hold it in your main hand to see where you are aiming.",
-            "Right-click to teleport onto that block (up to 64 blocks away).",
+            "Sneak to preview your destination.",
+            "Teleport to the targeted block.",
             "Mana Cost: 50",
-            "Cooldown: 3 ticks", "Auto-Smelt cooks raw food drops before sack storage.");
+            "Cooldown: 3 ticks");
     public static final Item AOTD = register("aotd", "Aspect of the Dragon", Items.NETHERITE_SWORD,
             "Damage: 225", "Strength: 100",
             "Ability: Dragon Rage  RIGHT CLICK",
             "Breathe fire up to 15 blocks in a wide cone in the direction you look.",
-            "Each target is hit once for 100 base ability damage, increased by Strength and Intelligence.",
+            "Deals 100 base ability damage. Scales with Strength and Intelligence.",
             "Mana Cost: 80",
             "Cooldown: 12 ticks", "Supports Auto-Smelt.");
     public static final Item ASTRAEA = registerColored("astraea", "Astraea", Items.NETHERITE_SWORD, 0xFF55FF,
             "Damage: 270", "Strength: 150", "Defense: 250", "Intelligence: 50",
             "Ability: Wither Shield  RIGHT CLICK",
-            "Gain Resistance II and Absorption IV for 10 seconds,",
-            "with wither orbs spinning around you.",
+            "Gain Resistance II and Absorption IV for 10 seconds.",
             "Mana Cost: 40",
             "Cooldown: 10 seconds", "Supports Auto-Smelt.");
     public static final Item HYPERION = registerColored("hyperion", "Hyperion", Items.NETHERITE_SWORD, 0xFFAA00,
             "Damage: 260", "Strength: 150", "Intelligence: 350",
             "Ability: Implosion  RIGHT CLICK",
-            "Deal 200 base ability damage to every target within 5 blocks.",
-            "Damage scales with Strength and Intelligence.",
+            "Deals 200 base ability damage to enemies within 5 blocks.",
+            "Scales with Strength and Intelligence.",
             "Mana Cost: 150",
             "Cooldown: 5 seconds", "Supports Auto-Smelt.");
     public static final Item VOIDSPLIT_KATANA = register("voidsplit_katana", "Voidsplit Katana", Items.NETHERITE_SWORD,
-            "A blade forged using the power of the Void.",
-            "Crafted with 8 Void Fragments and an Aspect of the Void.", "Supports Auto-Smelt.");
+            "A katana infused with the Void.", "Supports Auto-Smelt.");
     public static final Item SOUL_BLADE = register("soul_blade", "Soul Blade", Items.NETHERITE_HOE,
             "Ability: Soul Slash  RIGHT CLICK",
-            "Slash forward, dealing true damage based on each target's Max Health and digit count.",
-            "Wither Trial bosses: maximum 1% of their Max Health per hit.",
-            "Can critically hit non-Trial enemies; Trial boss damage cannot crit.",
-            "The only weapon that can damage Maxor and the Easy Boss.",
-            "Can damage Goldor's four shield crystals; each hit deals up to 50,000 crystal damage.",
-            "Mana Cost: exactly 100 (never scales with your maximum Mana or stats)",
+            "Unleash a slash that deals true damage based on the target's maximum Health.",
+            "Wither Trial damage is capped at 1% of maximum Health per hit.",
+            "Cannot critically strike Wither Trial bosses.",
+            "Deals up to 50,000 damage to Goldor's shield crystals.",
+            "Mana Cost: 100",
             "Cooldown: 1 tick", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Rainbow Requiem  RIGHT CLICK",
-            "Each activation strikes every tick for 10 ticks.",
-            "Hold right-click to repeat 10-tick sweeping attacks.",
-            "Hits targets up to 3 blocks ahead.",
-            "Removes (9 - max Health digit count)% of current Health per tick.",
-            "Minimum damage: 0.5% of current Health (at least 1 HP) per tick.",
-            "Passive: Every 50 successful hits on the same target triggers a rainbow slash.",
-            "The rainbow slash deals 50% of the target's scaled maximum Health as true damage.",
-            "Damage scales with the target's maximum Health.",
-            "Mana Cost: 1 per attack (not charged again while refreshing the active sweep)",
+            "Strikes every tick for 10 ticks.",
+            "Hold RIGHT CLICK to repeat the attack.",
+            "Range: 3 blocks",
+            "Deals a percentage of current Health each tick, based on the target's maximum Health.",
+            "Minimum damage: 0.5% (at least 1 Health) per tick.",
+            "Passive: Every 50 hits, unleash a Rainbow Slash.",
+            "Deals 50% of the target's scaled maximum Health as true damage.",
+            "Mana Cost: 1",
             "No cooldown", "Supports Auto-Smelt.");
     public static final Item ATOMSPLIT_KATANA = register("atomsplit_katana", "Atomsplit Katana", Items.NETHERITE_SWORD,
             "Damage: 305", "Strength: 100", "Crit Damage: 50%", "Intelligence: 300", "Supports Auto-Smelt.");
@@ -102,25 +98,22 @@ public final class DatapackItems {
     public static final Item COMPACT_GOLD_BLOCK = registerStackableGlint("compact_gold_block", "Compact Gold Block", Items.GOLD_BLOCK);
     public static final Item GOLDEN_GEM = registerProfileHead("golden_gem", "Golden Gem", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvY2U4MDI4NjFjOWM2Yzg5NGQxOGExZmUyZTIzOGQ2OTA4NTQ2OGNjODc1N2UxMzU3NTY0YmJhOTdlMDY3ZmVkMCJ9fX0=",
-            "A rare drop from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore.",
-            "Requires Greed IV or higher.",
-            "1% drop chance; guaranteed within 1,000 eligible gold ore blocks.");
+            "Rare drop from Gold Ore.",
+            "Requires Greed IV.",
+            "Drop chance: 1% (guaranteed within 1,000 eligible blocks).");
     public static final Item MIDAS_PICKAXE = register("midas_pickaxe", "Midas Pickaxe", Items.GOLDEN_PICKAXE,
-            "Mining Ability: Midas Touch", "Mines blocks with Netherite-tier pickaxe effectiveness.",
-            "Multiplies all drops from Gold Ore, Deepslate Gold Ore, and Nether Gold Ore by 25.",
-            "Crafted with 4 Golden Gems in the corners and 4 Compact Gold Ingots on the edges.",
-            "While held, outlines every block in the nearest gold ore vein within 32 blocks.",
-            "Uses invisible, block-sized glowing Sulfur Cubes to mark the vein.",
-            "Supports Efficiency, Fortune, Silk Touch, Unbreaking, Mending, Greed, Spread, and Auto-Smelt.");
+            "Mining Ability: Midas Touch  RIGHT CLICK", "Netherite-tier mining speed.",
+            "Gold Ore drops: +2,400%",
+            "Shows the nearest Gold Ore vein within 32 blocks.");
     public static final Item HUNTER_KNIFE = register("hunter_knife", "Hunter Knife", Items.IRON_SWORD,
-            "A compact, deadly hunting blade.", "Supports Auto-Smelt.");
+            "A blade made for the hunt.", "Supports Auto-Smelt.");
     public static final Item RAIDER_AXE = register("raider_axe", "Raider Axe", Items.IRON_AXE,
-            "A sturdy axe favored by raiders.");
+            "A well-balanced axe favored by raiders.");
     public static final Item VENGENCE = register("vengence", "Vengence", Items.NETHERITE_AXE,
             "Damage: 50", "Strength: 25", "Crit Chance: -100%",
             "Ability: Bloodlust",
-            "Each kill multiplies Damage and Strength by 1.05x for 3 seconds.",
-            "Kills refresh the duration. No stack limit.");
+            "Gain +5% Damage and Strength per kill for 3 seconds.",
+            "Kills refresh the duration. No cap.");
     public static final Item BLADE_HANDLE = register("blade_handle", "Blade Handle", Items.STICK);
     public static final Item IRON_ALLOY = registerStackableGlint("iron_alloy", "Iron Alloy", Items.IRON_BLOCK);
     public static final Item DRILL_BIT = registerStackableGlint("drill_bit", "Drill Bit", Items.PRISMARINE_SHARD);
@@ -133,9 +126,9 @@ public final class DatapackItems {
     public static final Item OPAL_DRILL = registerMiningTool("opal_drill", "Opal Drill", "Ruby–Jasper");
     public static final Item JASPER_DRILL = registerMiningTool("jasper_drill", "Jasper Drill", "All Gemstones");
     public static final Item ADMIN_DRILL = register("admin_drill", "Admin Drill", Items.PRISMARINE_SHARD,
-            "Admin Item", "Instantly mines any block.", "Spread mines layered 3x3 patterns in the direction you look (up to Spread XV).",
-                "Extra Spread blocks do not consume extra tool durability.", "Auto-Smelt smelts raw ores, Ancient Debris, and raw food drops before sack storage.",
-                "Greed replaces Fortune with guaranteed extra ore drops; Greed IV gives +15 Ancient Debris, smelted into Netherite Scrap with Auto-Smelt.");
+            "Admin Item", "Instantly mines blocks.", "Spread: Mines in a directional 3x3 pattern.",
+                "Spread blocks do not use extra durability.", "Auto-Smelt: Smelts ores, Ancient Debris, and raw food.",
+                "Greed: Grants bonus ore drops. Greed IV: +15 Ancient Debris (requires Auto-Smelt).");
     public static final Item GEMSTONE_GAUNTLET = registerMiningTool("gemstone_gauntlet", "Gemstone Gauntlet", "All Gemstones");
     public static final Item ENCHANTED_DIAMOND = registerStackableGlint("enchanted_diamond", "Enchanted Diamond", Items.DIAMOND, "Needs 160 diamonds to craft");
     public static final Item ENCHANTED_DIAMOND_BLOCK = registerStackableGlint("enchanted_diamond_block", "Enchanted Diamond Block", Items.DIAMOND_BLOCK, "Needs 80 enchanted diamonds to craft");
@@ -145,52 +138,50 @@ public final class DatapackItems {
             "Mana Cost: 50", "Cooldown: 1 second", "Supports Auto-Smelt.");
     public static final Item ORNATE_ZOMBIE_SWORD = registerHealingSword("ornate_zombie_sword", "Ornate Zombie Sword",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 15% of your maximum Health.",
-            "Heals other players for 2% of their maximum Health.",
-            "Base healing radius: 2 blocks (+0.1 blocks per Intelligence digit).",
+            "Nearby players: Heal 2% of their maximum Health.",
+            "Radius: 2 blocks (+0.1 per Intelligence digit).",
             "Mana Cost: 100", "Cooldown: 20 ticks", "Supports Auto-Smelt.");
     public static final Item EMBELLISHED_ZOMBIE_SWORD = registerHealingSword("embellished_zombie_sword", "Embellished Zombie Sword",
             "Ability: Instant Healing  RIGHT CLICK", "Heals 25% of your maximum Health.",
-            "Heals other players for 6% of their maximum Health.",
-            "Base healing radius: 2.5 blocks (+0.2 blocks per Intelligence digit).",
+            "Nearby players: Heal 6% of their maximum Health.",
+            "Radius: 2.5 blocks (+0.2 per Intelligence digit).",
             "Mana Cost: 300", "Cooldown: 10 seconds", "Supports Auto-Smelt.");
     public static final Item ORE_TRACKER = register("ore_tracker", "Ore Tracker I", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
-            "Finds the nearest coal, copper, or iron ore vein",
-            "within 20 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Reveals the nearest Coal, Copper, and Iron veins",
+            "Range: 20 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_2 = register("ore_tracker_2", "Ore Tracker II", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
-            "Finds the nearest coal, copper, iron, or gold ore vein",
-            "within 30 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Reveals the nearest Coal, Copper, Iron, and Gold veins",
+            "Range: 30 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_3 = register("ore_tracker_3", "Ore Tracker III", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
-            "Finds the nearest coal, copper, iron, gold, or diamond ore vein",
-            "within 40 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Reveals the nearest Coal, Copper, Iron, Gold, and Diamond veins",
+            "Range: 40 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_4 = register("ore_tracker_4", "Ore Tracker IV", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
-            "Finds the nearest coal, copper, iron, gold, diamond, or emerald ore vein",
-            "within 50 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
+            "Reveals the nearest Coal, Copper, Iron, Gold, Diamond, and Emerald veins",
+            "Range: 50 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item ORE_TRACKER_5 = register("ore_tracker_5", "Ore Tracker V", Items.COMPASS,
             "Ability: Ore Search  RIGHT CLICK",
-            "Finds the nearest coal, copper, iron, gold, diamond, emerald, or netherite vein",
-            "within 60 blocks in your current dimension.", "Keeps colored particle beams pointing toward each nearest vein until right-clicked again.", "Mana Cost: 100", "Cooldown: 30 seconds");
-    public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR, "Right-click to open the Menu.",
-            "View Stats, Accessory Bag, and Levels.",
-            "Toggle Level Up Messages, Keep Inventory, and Auto Pickup.",
-            "Keep Inventory applies a 5% stat penalty while enabled.");
+            "Reveals the nearest Coal, Copper, Iron, Gold, Diamond, Emerald, and Netherite veins",
+            "Range: 60 blocks", "Veins are marked with colored beams.", "Mana Cost: 100", "Cooldown: 30 seconds");
+    public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR, "RIGHT CLICK to open the Menu.",
+            " ");
     public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,
-            "Accessory", "Take 10% less damage from Undead creatures.");
+            "Accessory", "-10% damage taken from Undead.");
     public static final Item DEVOUR_RING = register("devour_ring", "Devour Ring", Items.GOLDEN_APPLE,
-            "Accessory", "Heal 5 Health when you defeat a creature.");
+            "Accessory", "Heal 5 Health on kill.");
     public static final Item ZOMBIE_ARTIFACT = register("zombie_artifact", "Zombie Artifact", Items.ZOMBIE_HEAD,
-            "Accessory", "Take 15% less damage from Undead creatures.");
+            "Accessory", "-15% damage taken from Undead.");
     public static final Item REAPER_ORB = register("reaper_orb", "Reaper Orb", Items.WITHER_SKELETON_SKULL,
-            "Accessory", "Gain +2 Strength for each creature defeated in the last 5 seconds.");
+            "Accessory", "+2 Strength per kill in the last 5 seconds.");
     public static final Item SPIDER_RING = register("spider_ring", "Spider Ring", Items.SPIDER_EYE,
-            "Accessory", "Take 10% less damage from Arthropods.");
+            "Accessory", "-10% damage taken from Arthropods.");
     public static final Item TARANTULA_TALISMAN = register("tarantula_talisman", "Tarantula Talisman", Items.FERMENTED_SPIDER_EYE,
-            "Accessory", "Every 10th melee hit against the same target deals 10% extra damage.");
+            "Accessory", "Every 10th hit deals +10% damage.");
     public static final Item SPIDER_ARTIFACT = register("spider_artifact", "Spider Artifact", Items.COBWEB,
-            "Accessory", "Take 15% less damage from Arthropods.");
+            "Accessory", "-15% damage taken from Arthropods.");
     public static final Item RED_CLAW_TALISMAN = register("red_claw_talisman", "Red Claw Talisman", Items.REDSTONE,
             "Accessory", "+1% Crit Damage.");
     public static final Item RED_CLAW_RING = register("red_claw_ring", "Red Claw Ring", Items.REDSTONE,
@@ -198,18 +189,18 @@ public final class DatapackItems {
     public static final Item RED_CLAW_ARTIFACT = register("red_claw_artifact", "Red Claw Artifact", Items.REDSTONE_BLOCK,
             "Accessory", "+5% Crit Damage.");
     public static final Item HUNTER_TALISMAN = register("hunter_talisman", "Hunter Talisman", Items.BONE,
-            "Accessory", "+2 Combat XP when defeating a creature.");
+            "Accessory", "+2 Combat XP per kill.");
     public static final Item HUNTER_RING = register("hunter_ring", "Hunter Ring", Items.BONE_BLOCK,
-            "Accessory", "+5 Combat XP when defeating a creature.");
+            "Accessory", "+5 Combat XP per kill.");
     public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
-            "Ability Mana Costs: x8, divided by the original cost digit count for costs of 100 or more. Soul Blade always costs 100 Mana.");
+            "Ability Mana Cost: x8 (reduced by cost digit count for costs of 100+).");
     public static final Item SPEED_TALISMAN = register("speed_talisman", "Speed Talisman", Items.RABBIT_FOOT,
             "Accessory", "Ability: Dash  RIGHT CLICK with an empty hand",
-            "Without Dash Armor: Dash 10 blocks in the direction you are looking.",
-            "Mana Cost without Dash Armor: 5% of your maximum Mana.",
-            "With Dash Armor: Adds 5 blocks to the armor dash and 4 percentage points to its Mana cost.",
-            "Cooldown: 4 ticks (0.2 seconds)");
+            "Dash: 10 blocks without Dash Armor.",
+            "Mana Cost: 5% of maximum Mana.",
+            "With Dash Armor: +5 blocks and +4% Mana Cost.",
+            "Cooldown: 0.2s");
     public static final Item ADMIN_RING = registerProfileHead("admin_ring", "Admin Ring", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNzQwZTdjMDE2YTgzYzdjNTgwNmI4ZWZmMGZhMTJmMjczYzAzNmExOGU1MDY2YmRlZDI4MGZhNmJlZGU3Y2M5ZCJ9fX0=", "Accessory", "+100% Damage", "All Stats: x5");
 
@@ -233,17 +224,17 @@ public final class DatapackItems {
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTliYWVjNWZiNGNkOWRjNTk2ZDYxMGI2YzZiZDM4YWI5OTAxYjY4Yzk1OTQ5ZTJkNzFiOTI1MzE3MjcwZDAxMSJ9fX0=",
             "Pet Ability: Soul Surge",
             "+5 True Defense",
-            "Soul Blade: +0.5 percentage points against Wither Trial targets",
-            "Soul Blade: +6.5 percentage points against other targets",
-            "Soul Blade is returned to you when you die.");
+            "Soul Blade: +0.5% damage vs. Wither Trial bosses",
+            "Soul Blade: +6.5% damage vs. other enemies",
+            "Soul Blade is returned on death.");
     public static final Item GOLDOR_PET = registerProfileHead("goldor_pet", "Goldor Pet", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTZlZDM3YTI5ZDRjNTI5ODA5MmY1OGEzMDMyYmFhODQ4Mjk2ZThhZDYxOWNlYzVhM2FmODQ3ZDIzMDllNzAxNCJ9fX0=",
             "Pet Ability: Swordfall",
             "+100% Strength",
             "-10% Intelligence",
             "+5 True Defense",
-            "Every 3rd Dark Claymore hit summons a sword above the target",
-            "that deals 15% of the target's maximum Health.");
+            "Every 3rd Dark Claymore hit summons a sword",
+            "dealing 15% of the target's maximum Health.");
     public static final Item NECRON_PET = registerProfileHead("necron_pet", "Necron Pet", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNDA4MmQ1MTg4OTEyZWE2MjNjZDkyMzAyZDQ4OTYwMWY2MmJmMzg1MjEyN2QxOGRlZjg4YzRjODE0MWUxMjczYyJ9fX0=",
             "Pet Ability: Withering Aura",
@@ -252,23 +243,23 @@ public final class DatapackItems {
             "+100% to every stat",
             "Soul Blade: +6.5 percentage points against Wither Trial targets",
             "Soul Blade: +21.5 percentage points against other targets",
-            "Drains 1% of nearby targets' maximum Health per second within 2 blocks",
-            "Necron's Scythe has no mana cost or cooldown.");
+            "Drains 1% of nearby enemies' maximum Health per second (2 block radius)",
+            "Necron's Scythe: No Mana Cost or Cooldown.");
     public static final Item PET_REMOVER = registerProfileHead("pet_remover", "Pet Remover", "MHF_TNT2", null,
-            "Ability: Dismiss Pet", "Removes your active pet and restores your normal mana stats.");
+            "Ability: Dismiss Pet", "Dismisses your active pet.");
 
-    public static final Item FARMING_ESSENCE = registerStackableGlint("farming_essence", "Farming Essence", Items.WHEAT, "A rare drop from actions that grant Farming XP.");
-    public static final Item MINING_ESSENCE = registerStackableGlint("mining_essence", "Mining Essence", Items.STONE, "A rare drop from actions that grant Mining XP.");
-    public static final Item COMBAT_ESSENCE = registerStackableGlint("combat_essence", "Combat Essence", Items.ROTTEN_FLESH, "A rare drop from actions that grant Combat XP.");
-    public static final Item PERSONAL_DELETOR_1 = registerStackableGlint("personal_deletor_1", "Personal Deletor I", Items.DROPPER, "Right-click to configure 4 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
-    public static final Item PERSONAL_DELETOR_2 = registerStackableGlint("personal_deletor_2", "Personal Deletor II", Items.DROPPER, "Right-click to configure 6 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
-    public static final Item PERSONAL_DELETOR_3 = registerStackableGlint("personal_deletor_3", "Personal Deletor III", Items.DROPPER, "Right-click to configure 8 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
-    public static final Item PERSONAL_DELETOR_4 = registerStackableGlint("personal_deletor_4", "Personal Deletor IV", Items.DROPPER, "Right-click to configure 10 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
-    public static final Item PERSONAL_DELETOR_5 = registerStackableGlint("personal_deletor_5", "Personal Deletor V", Items.DROPPER, "Right-click to configure 12 item types.", "Matching items are removed from your inventory like /clear.", "Existing matching stacks are cleared too.");
+    public static final Item FARMING_ESSENCE = registerStackableGlint("farming_essence", "Farming Essence", Items.WHEAT, "Rare drop from Farming.");
+    public static final Item MINING_ESSENCE = registerStackableGlint("mining_essence", "Mining Essence", Items.STONE, "Rare drop from Mining.");
+    public static final Item COMBAT_ESSENCE = registerStackableGlint("combat_essence", "Combat Essence", Items.ROTTEN_FLESH, "Rare drop from Combat.");
+    public static final Item PERSONAL_DELETOR_1 = registerStackableGlint("personal_deletor_1", "Personal Deletor I", Items.DROPPER, "RIGHT CLICK to configure 4 item types.", "Automatically deletes selected items from your inventory.");
+    public static final Item PERSONAL_DELETOR_2 = registerStackableGlint("personal_deletor_2", "Personal Deletor II", Items.DROPPER, "RIGHT CLICK to configure 6 item types.", "Automatically deletes selected items from your inventory.");
+    public static final Item PERSONAL_DELETOR_3 = registerStackableGlint("personal_deletor_3", "Personal Deletor III", Items.DROPPER, "RIGHT CLICK to configure 8 item types.", "Automatically deletes selected items from your inventory.");
+    public static final Item PERSONAL_DELETOR_4 = registerStackableGlint("personal_deletor_4", "Personal Deletor IV", Items.DROPPER, "RIGHT CLICK to configure 10 item types.", "Automatically deletes selected items from your inventory.");
+    public static final Item PERSONAL_DELETOR_5 = registerStackableGlint("personal_deletor_5", "Personal Deletor V", Items.DROPPER, "RIGHT CLICK to configure 12 item types.", "Automatically deletes selected items from your inventory.");
     public static final Item MATHEMATICAL_HOE_BLUEPRINT = registerStackableGlint("mathematical_hoe_blueprint", "Mathematical Hoe Blueprint", Items.PAPER, "Used to craft the Gardener's Hoe.");
-    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby fully grown crops.", "Delicate protects immature crops; Auto-Plant replants from inventory or Farming Sack.", "Cultivation: +20 Farming Fortune per level.");
-    public static final Item FARMERS_HOE = register("farmers_hoe", "Farmer's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +100", "Only breaks fully grown crops.", "Harvests 5 nearby fully grown crops.", "Tills a 2x2 area.", "Supports Delicate, Auto-Plant, and Cultivation.");
-    public static final Item RANCHERS_HOE = register("ranchers_hoe", "Rancher's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +200", "Only breaks fully grown crops.", "Harvests 9 nearby fully grown crops.", "Tills a 5x5 area with water in the center.", "Supports Delicate, Auto-Plant, and Cultivation.");
+    public static final Item GARDENERS_HOE = register("gardeners_hoe", "Gardener's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +50", "Harvests 2 nearby crops.", "Delicate and Auto-Plant compatible.", "Cultivation: +20 Farming Fortune per level.");
+    public static final Item FARMERS_HOE = register("farmers_hoe", "Farmer's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +100", "Harvests fully grown crops only.", "Harvests 5 nearby crops.", "Tills a 2x2 area.", "Delicate and Auto-Plant compatible.");
+    public static final Item RANCHERS_HOE = register("ranchers_hoe", "Rancher's Hoe", Items.DIAMOND_HOE, "Farming Fortune: +200", "Harvests fully grown crops only.", "Harvests 9 nearby crops.", "Tills a 5x5 area (water in the center).", "Delicate and Auto-Plant compatible.");
     public static final Item TREECAPITATOR = register("treecapitator", "Treecapitator", Items.DIAMOND_AXE, "Chops connected tree logs with one swing.");
 
     private DatapackItems() {}
@@ -328,7 +319,7 @@ public final class DatapackItems {
                 "Can mine ordinary blocks as well as gemstones.",
                 "Spread mines in a directional plus pattern.",
                 "Auto-Smelt smelts raw ores before sack storage.",
-                "Greed replaces Fortune with guaranteed extra ore drops; Greed IV gives +15 Ancient Debris, smelted into Netherite Scrap with Auto-Smelt.");
+                "Greed: Grants bonus ore drops. Greed IV: +15 Ancient Debris (requires Auto-Smelt).");
     }
 
     private static Item register(String path, String name, Item fallback, String... loreLines) {
