@@ -476,7 +476,7 @@ public final class ModArmorItems {
                 lore.add(ItemFormatting.lore("Full Set Bonus: +15% Crit Chance (not increased by stars, VOID, or DARK)."));
                 if (darkUpgraded) {
                     lore.add(ItemFormatting.lore("Ability: CHARGE"));
-                    lore.add(ItemFormatting.lore("Hold Shift + Alt + Right Click to drain all Mana."));
+                    lore.add(ItemFormatting.lore("Hold Shift + Ctrl + Right Click to drain all Mana."));
                     lore.add(ItemFormatting.lore("Drains 400 Mana per second (20 per tick)."));
                     lore.add(ItemFormatting.lore("Release Right Click at 0 Mana to fire the instant-kill beam."));
                 }
