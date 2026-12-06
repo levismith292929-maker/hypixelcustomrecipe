@@ -35,6 +35,7 @@ public final class SkyblockMenuHandler {
         c.setItem(4, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
         c.setItem(5, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled(), "Keeps your inventory when you die.", "All stats are reduced by 5% while enabled."));
         c.setItem(6, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
+        c.setItem(7, toggle(Items.BOOK, "Join Tutorial", state.tutorialEnabled(), "Shows the SkyBlock guide when you join."));
         open(player, c, MenuType.GENERIC_9x1, 1, "Menu");
     }
 
@@ -95,6 +96,7 @@ public final class SkyblockMenuHandler {
                 case 4 -> { SkyblockPlayerState.get(player).toggleLevelMessages(); openMain(player); }
                 case 5 -> { SkyblockPlayerState.get(player).toggleKeepInventory(); openMain(player); }
                 case 6 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
+                case 7 -> { SkyblockPlayerState.get(player).toggleTutorial(); openMain(player); }
             }
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
