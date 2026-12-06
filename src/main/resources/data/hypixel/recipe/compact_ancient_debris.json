@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "misc",
+  "ingredients": [
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris",
+    "minecraft:ancient_debris"
+  ],
+  "result": {
+    "id": "hypixel:compact_ancient_debris",
+    "count": 1
+  }
+}
