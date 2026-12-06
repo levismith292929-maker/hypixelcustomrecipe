@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Player;
@@ -537,7 +538,7 @@ public final class SkyblockAbilityHandler {
             }
             soulMana.setCurrentMana(soulMana.currentMana() - 100);
             soulMana.setRegenerationDelay(40);
-            soulMana.startCooldown(abilityId, 2);
+            soulMana.startCooldown(abilityId, 1);
         } else if (!freeNecronScythe) {
             // Necron's Scythe has no cooldown; it still spends its normal mana cost.
             SkyblockManaState scytheMana = mana(player);
@@ -565,6 +566,12 @@ public final class SkyblockAbilityHandler {
                         point.x, point.y, point.z, 1, 0.025D, 0.025D, 0.025D, 0.0D);
 
                 AABB area = new AABB(point, point).inflate(0.55D);
+                for (EndCrystal crystal : level.getEntitiesOfClass(EndCrystal.class, area,
+                        GoldorEncounter::isShieldCrystal)) {
+                    if (hitTargets.add(crystal.getUUID())) {
+                        GoldorEncounter.damageShieldCrystal(crystal, 50_000.0D, player);
+                    }
+                }
                 for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
                         entity -> isValidScytheTarget(entity, player)
                                 && entity.getBoundingBox().inflate(0.1D).contains(point))) {
