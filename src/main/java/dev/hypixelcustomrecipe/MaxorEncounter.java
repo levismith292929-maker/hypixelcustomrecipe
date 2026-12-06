@@ -56,9 +56,10 @@ public final class MaxorEncounter {
     private static final double ENTITY_HEALTH = 1_024.0D;
     private static final double BOSS_HP_PER_ENTITY_HP = MAXOR_HEALTH / ENTITY_HEALTH;
     private static final double REWARD_THRESHOLD = MAXOR_HEALTH * 0.20D;
-    private static final int MINION_INTERVAL_TICKS = 16;
-    private static final int MINION_BATCH_SIZE = 8;
-    private static final int MAX_LIVING_MINIONS = 48;
+    // Minions are occasional pressure, not a constant swarm.
+    private static final int MINION_INTERVAL_TICKS = 100;
+    private static final int MINION_BATCH_SIZE = 2;
+    private static final int MAX_LIVING_MINIONS = 8;
 
     private static WitherBoss maxor;
     private static final Set<UUID> LASER_AFFECTED = new HashSet<>();
@@ -500,6 +501,13 @@ public final class MaxorEncounter {
 
     private static void tickCrossfire(MinecraftServer server) {
         if (crossfireWarningTicks > 0) {
+            renderCrossfireWarning();
+            if (crossfireWarningTicks % 20 == 0) {
+                int seconds = crossfireWarningTicks / 20;
+                encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
+                        Component.literal("MAXOR CROSSFIRE IN " + seconds + "...")
+                                .withStyle(s -> s.withColor(0xFFFF55).withBold(true)), false);
+            }
             if (--crossfireWarningTicks == 0) {
                 if (crossfireHorizontal != null) crossfireHorizontal.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_concrete")).defaultBlockState());
                 if (crossfireVertical != null) crossfireVertical.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("red_concrete")).defaultBlockState());
@@ -522,7 +530,7 @@ public final class MaxorEncounter {
             if (crossfireHorizontal != null) {
                 crossfireHorizontal.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("yellow_concrete")).defaultBlockState());
                 crossfireHorizontal.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
-                        new Vector3f(100.0F, 0.08F, 1.5F), new Quaternionf()));
+                        new Vector3f(100.0F, 0.22F, 1.8F), new Quaternionf()));
                 crossfireHorizontal.setNoGravity(true);
                 crossfireHorizontal.setPos(center.getX() - 50.0D, center.getY() + 1.04D, center.getZ() - 0.75D);
                 encounterLevel.addFreshEntity(crossfireHorizontal);
@@ -530,17 +538,34 @@ public final class MaxorEncounter {
             if (crossfireVertical != null) {
                 crossfireVertical.setBlockState(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("yellow_concrete")).defaultBlockState());
                 crossfireVertical.setTransformation(new Transformation(new Vector3f(), new Quaternionf(),
-                        new Vector3f(1.5F, 0.08F, 100.0F), new Quaternionf()));
+                        new Vector3f(1.8F, 0.22F, 100.0F), new Quaternionf()));
                 crossfireVertical.setNoGravity(true);
                 crossfireVertical.setPos(center.getX() - 0.75D, center.getY() + 1.04D, center.getZ() - 50.0D);
                 encounterLevel.addFreshEntity(crossfireVertical);
             }
             CROSSFIRE_HITS.clear();
-            crossfireWarningTicks = 30;
+            crossfireWarningTicks = 60;
             crossfireTimer = 100;
+            encounterLevel.playSound(null, center, SoundEvents.BEACON_ACTIVATE,
+                    SoundSource.HOSTILE, 2.0F, 1.15F);
             encounterLevel.getServer().getPlayerList().broadcastSystemMessage(
-                    Component.literal("MAXOR: CROSSFIRE! Leave both marked laser lines!")
+                    Component.literal("MAXOR: CROSSFIRE CHARGING! Both yellow lines will become lethal in 3 seconds — MOVE OUT OF THEIR PATH!")
                             .withStyle(s -> s.withColor(0xFFFF55).withBold(true)), false);
+        }
+    }
+
+    private static void renderCrossfireWarning() {
+        if (crossfireHorizontal == null || crossfireVertical == null || encounterLevel == null) return;
+        BlockPos center = BossArena.getCenter(encounterLevel, maxor.blockPosition());
+        DustParticleOptions warning = new DustParticleOptions(0xFFFF00, 1.8F);
+        // Bright, animated markers trace both future laser lanes.
+        for (int i = -48; i <= 48; i += 2) {
+            encounterLevel.sendParticles(warning, center.getX() + 0.5D + i,
+                    center.getY() + 1.35D, center.getZ() + 0.5D,
+                    2, 0.08D, 0.03D, 0.08D, 0.0D);
+            encounterLevel.sendParticles(warning, center.getX() + 0.5D,
+                    center.getY() + 1.35D, center.getZ() + 0.5D + i,
+                    2, 0.08D, 0.03D, 0.08D, 0.0D);
         }
     }
 
