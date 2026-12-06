@@ -102,6 +102,7 @@ public final class SkyblockPlayerState {
     private int maxorLaserStacks;
     private int necronCorruptDamage;
     private int necronFlameWallStacks;
+    private double witherTrialMaxHealthMultiplier = 1.0D;
     private boolean healthInitialized;
     private int combatTicksRemaining;
     private double healthRegenerationProgress;
@@ -195,6 +196,7 @@ public final class SkyblockPlayerState {
 
     private void resetAfterRespawn(ServerPlayer player) {
         maxorLaserStacks = 0;
+        witherTrialMaxHealthMultiplier = 1.0D;
         necronCorruptDamage = 0;
         necronFlameWallStacks = 0;
         if (maximumHealth <= 0) {
@@ -235,6 +237,11 @@ public final class SkyblockPlayerState {
     public void clearNecronEncounterEffects() {
         necronCorruptDamage = 0;
         necronFlameWallStacks = 0;
+        witherTrialMaxHealthMultiplier = 1.0D;
+    }
+    /** Each Storm lightning hit quarters the already-reduced Trial maximum Health. */
+    public void applyStormLightningPenalty() {
+        witherTrialMaxHealthMultiplier *= 0.25D;
     }
     public static void clearNecronEncounterEffectsForAllPlayers() {
         for (SkyblockPlayerState state : PLAYERS.values()) state.clearNecronEncounterEffects();
@@ -829,7 +836,7 @@ public final class SkyblockPlayerState {
 
         int recalculatedMaximum = Math.max(1, (int) Math.floor(stats.health()
                 * Math.pow(0.98D, maxorLaserStacks) * Math.pow(0.90D, necronFlameWallStacks)
-               ));
+                * witherTrialMaxHealthMultiplier));
         if (!healthInitialized) {
             maximumHealth = recalculatedMaximum;
             currentHealth = maximumHealth;
