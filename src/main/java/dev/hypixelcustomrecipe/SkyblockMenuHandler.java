@@ -21,6 +21,7 @@ import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 import java.nio.charset.StandardCharsets;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -31,12 +32,17 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class SkyblockMenuHandler {
     private static final Map<UUID, OpenMenu> OPEN_MENUS = new ConcurrentHashMap<>();
     private record OpenMenu(int containerId, String title, int size) {}
+    private static final Map<UUID, Item> BAZAAR_SELECTED = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> BAZAAR_CATEGORY = new ConcurrentHashMap<>();
+    private static final Map<UUID, Long> BAZAAR_PRICE = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> BAZAAR_AMOUNT = new ConcurrentHashMap<>();
+    private static final Map<UUID, List<UUID>> BAZAAR_ORDER_SLOTS = new ConcurrentHashMap<>();
     private SkyblockMenuHandler() {}
 
     public static void openMain(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
         SimpleContainer c = container(9);
-        c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
+        c.setItem(0, icon(Items.EMERALD, "Bazaar", "Trade with other players on this server."));\n        c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
         c.setItem(2, icon(Items.BUNDLE, "Accessory Bag", "Open your accessory storage."));
         c.setItem(3, icon(Items.EXPERIENCE_BOTTLE, "Levels", "View your Player, Combat, Mining, and Farming levels."));
         c.setItem(4, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
@@ -60,7 +66,110 @@ public final class SkyblockMenuHandler {
         open(player, c, MenuType.GENERIC_9x6, 6, "SELL");
     }
 
-    public static void openStats(ServerPlayer player) {
+
+    public static void openBazaar(ServerPlayer player) {
+        SimpleContainer c = filled(27);
+        c.setItem(10, icon(Items.IRON_PICKAXE, "Mining", "Ores, minerals, compact materials, and stone."));
+        c.setItem(12, icon(Items.WHEAT, "Farming", "Crops, seeds, and wood."));
+        c.setItem(14, icon(Items.IRON_SWORD, "Combat", "Mob drops and combat loot."));
+        c.setItem(16, icon(Items.AMETHYST_SHARD, "Gemstones", "All gemstone types and qualities."));
+        c.setItem(22, icon(Items.BARRIER, "Back", "Return to the Menu."));
+        open(player, c, MenuType.GENERIC_9x3, 3, "Bazaar");
+    }
+
+    private static boolean isGemstone(Item item) {
+        String id = BuiltInRegistries.ITEM.getKey(item).toString();
+        return id.contains("_gemstone") || id.endsWith(":rainbow_gem");
+    }
+    private static boolean isFarmingItem(Item item) {
+        String p = BuiltInRegistries.ITEM.getKey(item).getPath();
+        return p.contains("seed") || p.endsWith("_log") || p.endsWith("_wood")
+                || p.startsWith("stripped_") || switch (p) {
+            case "wheat", "carrot", "potato", "beetroot", "sugar_cane", "cactus", "cocoa_beans",
+                    "sweet_berries", "glow_berries", "melon_slice", "melon", "pumpkin", "hay_block",
+                    "kelp", "dried_kelp", "bamboo", "chorus_fruit", "apple", "brown_mushroom",
+                    "red_mushroom", "nether_wart" -> true;
+            default -> false;
+        };
+    }
+    private static boolean isMiningItem(Item item) {
+        if (isGemstone(item)) return false;
+        String p = BuiltInRegistries.ITEM.getKey(item).getPath();
+        return p.endsWith("_ore") || p.startsWith("compact_") || switch (p) {
+            case "stone", "cobblestone", "deepslate", "cobbled_deepslate", "netherrack",
+                    "blackstone", "gravel", "sand", "red_sand", "flint", "obsidian",
+                    "clay_ball", "clay", "coal", "raw_copper", "copper_ingot", "raw_iron",
+                    "iron_ingot", "raw_gold", "gold_ingot", "redstone", "lapis_lazuli",
+                    "quartz", "diamond", "emerald", "ancient_debris", "netherite_scrap",
+                    "netherite_ingot" -> true;
+            default -> false;
+        };
+    }
+    private static List<Item> bazaarItems(String category) {
+        return CoinEconomy.sellableItems().stream().filter(item -> switch (category) {
+            case "Mining" -> isMiningItem(item);
+            case "Farming" -> isFarmingItem(item);
+            case "Gemstones" -> isGemstone(item);
+            default -> !isMiningItem(item) && !isFarmingItem(item) && !isGemstone(item);
+        }).toList();
+    }
+    private static void openBazaarItems(ServerPlayer player, String category) {
+        BAZAAR_CATEGORY.put(player.getUUID(), category);
+        List<Item> items = bazaarItems(category);
+        SimpleContainer c = filled(54);
+        for (int i = 0; i < Math.min(45, items.size()); i++) {
+            Item item = items.get(i);
+            long reference = CoinEconomy.sellPrice(new ItemStack(item));
+            c.setItem(i, icon(item, item.getName().getString(),
+                    "Bazaar reference: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
+                    "Click to view buy and sell options."));
+        }
+        c.setItem(49, icon(Items.BARRIER, "Back", "Return to Bazaar categories."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
+    }
+    private static void openBazaarItem(ServerPlayer player, Item item) {
+        BAZAAR_SELECTED.put(player.getUUID(), item);
+        BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
+        long reference = Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)));
+        long sell = market.lowestSellPrice(item);
+        long buy = market.highestBuyPrice(item);
+        long initial = sell > 0L ? sell : (buy > 0L ? buy : reference);
+        BAZAAR_PRICE.put(player.getUUID(), initial);
+        BAZAAR_AMOUNT.put(player.getUUID(), 1);
+        SimpleContainer c = filled(54);
+        c.setItem(4, icon(item, item.getName().getString(),
+                "Best sell offer: " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : "None"),
+                "Best buy order: " + (buy > 0 ? String.format(java.util.Locale.ROOT, "%,d", buy) : "None"),
+                "Reference value: " + String.format(java.util.Locale.ROOT, "%,d", reference)));
+        c.setItem(10, styledIcon(Items.GOLD_INGOT, "Instant Buy", ChatFormatting.GREEN, "Buy at the lowest active sell offer."));
+        c.setItem(12, styledIcon(Items.GOLD_INGOT, "Instant Sell", ChatFormatting.RED, "Sell into the highest active buy order."));
+        c.setItem(14, styledIcon(Items.EMERALD, "Create Buy Order", ChatFormatting.GREEN, "Reserve coins and wait for a seller."));
+        c.setItem(16, styledIcon(Items.PAPER, "Create Sell Offer", ChatFormatting.YELLOW, "List items from your inventory."));
+        c.setItem(28, icon(Items.REDSTONE, "Lower Price", "Decrease your order price."));
+        c.setItem(30, icon(Items.GLOWSTONE_DUST, "Raise Price", "Increase your order price."));
+        c.setItem(32, icon(Items.HOPPER, "Order Amount: 1", "Click to cycle 1 / 16 / 64."));
+        c.setItem(40, icon(Items.BOOK, "Manage Orders", "View and cancel your active orders."));
+        c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Item");
+    }
+    private static void openBazaarOrders(ServerPlayer player) {
+        List<BazaarMarket.Order> orders = BazaarMarket.get((ServerLevel) player.level()).ordersFor(player.getUUID());
+        SimpleContainer c = filled(54);
+        List<UUID> slots = new ArrayList<>();
+        for (int i = 0; i < Math.min(45, orders.size()); i++) {
+            BazaarMarket.Order order = orders.get(i);
+            Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(order.itemId()));
+            if (item == Items.AIR) continue;
+            slots.add(order.id());
+            c.setItem(i, icon(item, order.side() == BazaarMarket.Side.BUY ? "Buy Order" : "Sell Offer",
+                    item.getName().getString(), "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()),
+                    "Remaining: " + order.amount(), "Click to cancel."));
+        }
+        BAZAAR_ORDER_SLOTS.put(player.getUUID(), slots);
+        c.setItem(49, icon(Items.BARRIER, "Back", "Return to item."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Orders");
+    }
+\n    public static void openStats(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
         SkyblockStats stats = state.applyPetStatBonuses(AccessoryBag.applyAdminRing(player, state.applyCategoryBonuses(
                 SkyblockLevelBonuses.apply(VanillaWeaponStats.applyHeldWeapon(
@@ -110,6 +219,79 @@ public final class SkyblockMenuHandler {
         if (title.equals("SELL") && slot == 22 && clickType == ContainerInput.PICKUP) return false;
         if (clickType != ContainerInput.PICKUP) return true;
         if (button != 0 && button != 1) return true;
+
+        if (title.equals("Bazaar")) {
+            if (slot == 10) openBazaarItems(player, "Mining");
+            else if (slot == 12) openBazaarItems(player, "Farming");
+            else if (slot == 14) openBazaarItems(player, "Combat");
+            else if (slot == 16) openBazaarItems(player, "Gemstones");
+            else if (slot == 22) openMain(player);
+            return true;
+        }
+        if (title.startsWith("Bazaar: ")) {
+            if (slot == 49) { openBazaar(player); return true; }
+            String category = title.substring("Bazaar: ".length());
+            List<Item> items = bazaarItems(category);
+            if (slot >= 0 && slot < Math.min(45, items.size())) openBazaarItem(player, items.get(slot));
+            return true;
+        }
+        if (title.equals("Bazaar Item")) {
+            Item item = BAZAAR_SELECTED.get(player.getUUID());
+            if (item == null) { openBazaar(player); return true; }
+            BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
+            int amount = BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1);
+            long price = BAZAAR_PRICE.getOrDefault(player.getUUID(), Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item))));
+            if (slot == 10) {
+                int count = market.buyNow(player, item, amount);
+                player.sendSystemMessage(Component.literal(count > 0 ? "Bought " + count + " " + item.getName().getString() + "." : "No matching sell offers or insufficient coins.")
+                        .withStyle(count > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+                openBazaarItem(player, item);
+            } else if (slot == 12) {
+                int count = market.sellNow(player, item, amount);
+                player.sendSystemMessage(Component.literal(count > 0 ? "Sold " + count + " " + item.getName().getString() + "." : "No matching buy orders or you do not have the item.")
+                        .withStyle(count > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
+                openBazaarItem(player, item);
+            } else if (slot == 14) {
+                boolean ok = market.createBuyOrder(player, item, amount, price);
+                player.sendSystemMessage(Component.literal(ok ? "Buy order created. Coins have been reserved." : "Not enough coins for that buy order.")
+                        .withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
+                openBazaarItem(player, item);
+            } else if (slot == 16) {
+                boolean ok = market.createSellOffer(player, item, amount, price);
+                player.sendSystemMessage(Component.literal(ok ? "Sell offer created. Items have been reserved." : "You do not have enough of that item.")
+                        .withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
+                openBazaarItem(player, item);
+            } else if (slot == 28 || slot == 30) {
+                long step = Math.max(1L, price / 10L);
+                BAZAAR_PRICE.put(player.getUUID(), slot == 28 ? Math.max(1L, price - step)
+                        : (price > Long.MAX_VALUE - step ? Long.MAX_VALUE : price + step));
+                openBazaarItem(player, item);
+            } else if (slot == 32) {
+                int next = amount == 1 ? 16 : amount == 16 ? 64 : 1;
+                BAZAAR_AMOUNT.put(player.getUUID(), next);
+                openBazaarItem(player, item);
+            } else if (slot == 40) {
+                openBazaarOrders(player);
+            } else if (slot == 49) {
+                openBazaarItems(player, BAZAAR_CATEGORY.getOrDefault(player.getUUID(), "Mining"));
+            }
+            return true;
+        }
+        if (title.equals("Bazaar Orders")) {
+            if (slot == 49) {
+                Item item = BAZAAR_SELECTED.get(player.getUUID());
+                if (item != null) openBazaarItem(player, item); else openBazaar(player);
+            } else {
+                List<UUID> ids = BAZAAR_ORDER_SLOTS.getOrDefault(player.getUUID(), List.of());
+                if (slot >= 0 && slot < ids.size()) {
+                    boolean cancelled = BazaarMarket.get((ServerLevel) player.level()).cancel(player, ids.get(slot));
+                    player.sendSystemMessage(Component.literal(cancelled ? "Order cancelled and escrow returned." : "Could not cancel that order.")
+                            .withStyle(cancelled ? ChatFormatting.GREEN : ChatFormatting.RED));
+                    openBazaarOrders(player);
+                }
+            }
+            return true;
+        }
         if (title.equals("SELL")) {
             if (slot == 31) {
                 ItemStack input = player.containerMenu.getSlot(22).getItem();
@@ -134,7 +316,7 @@ public final class SkyblockMenuHandler {
         }
         if (title.equals("Menu")) {
             switch (slot) {
-                case 1 -> openStats(player);
+                case 0 -> openBazaar(player);\n                case 1 -> openStats(player);
                 case 2 -> AccessoryBag.open(player);
                 case 3 -> openLevels(player);
                 case 4 -> { SkyblockPlayerState.get(player).toggleLevelMessages(); openMain(player); }
