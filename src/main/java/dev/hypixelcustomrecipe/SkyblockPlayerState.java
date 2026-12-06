@@ -117,6 +117,7 @@ public final class SkyblockPlayerState {
     private int farmingExperience;
     private int goldBlocksSinceGoldenGem;
     private boolean levelMessagesEnabled = true;
+    private boolean tutorialEnabled = true;
     private boolean autoPickupEnabled = true;
     private boolean keepInventoryEnabled = false;
     private String recentExperienceActionBar = "";
@@ -129,6 +130,11 @@ public final class SkyblockPlayerState {
     public static void initialize() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (ServerPlayer player : server.getPlayerList().getPlayers()) get(player).tick(player);
+        });
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
+            ServerPlayer player = handler.player;
+            SkyblockPlayerState state = get(player);
+            if (state.tutorialEnabled()) sendJoinTutorial(player);
         });
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
             // A respawn must start with a clean effect list and a restored custom
@@ -192,6 +198,30 @@ public final class SkyblockPlayerState {
             });
             PLAYERS.clear();
         });
+    }
+
+    private static void sendJoinTutorial(ServerPlayer player) {
+        player.sendSystemMessage(Component.literal("━━━━━━━━━━ SkyBlock Guide ━━━━━━━━━━")
+                .withStyle(style -> style.withColor(0x55FFFF).withBold(true)));
+        player.sendSystemMessage(Component.literal("Welcome! Build your character, collect gear, and grow stronger.")
+                .withStyle(style -> style.withColor(0xFFFFFF)));
+        player.sendSystemMessage(Component.literal("LEVELS: ").withStyle(style -> style.withColor(0xFFFF55).withBold(true))
+                .append(Component.literal("Earn Combat, Mining, and Farming XP to level up and improve your stats.")
+                        .withStyle(style -> style.withColor(0xFFFFFF))));
+        player.sendSystemMessage(Component.literal("MINING & FARMING: ").withStyle(style -> style.withColor(0x55FF55).withBold(true))
+                .append(Component.literal("Gather resources, find ores, craft upgrades, and use tools and enchants.")
+                        .withStyle(style -> style.withColor(0xFFFFFF))));
+        player.sendSystemMessage(Component.literal("COMBAT: ").withStyle(style -> style.withColor(0xFF5555).withBold(true))
+                .append(Component.literal("Fight enemies, upgrade your weapons and armor, and use item abilities with Mana.")
+                        .withStyle(style -> style.withColor(0xFFFFFF))));
+        player.sendSystemMessage(Component.literal("YOUR MENU: ").withStyle(style -> style.withColor(0x55FFFF).withBold(true))
+                .append(Component.literal("Use the Nether Star in hotbar slot 9 to view stats, levels, accessories, and settings.")
+                        .withStyle(style -> style.withColor(0xFFFFFF))));
+        player.sendSystemMessage(Component.literal("MAIN GOAL: ").withStyle(style -> style.withColor(0xFFAA00).withBold(true))
+                .append(Component.literal("Become powerful enough to conquer the Wither Trial and defeat Necron.")
+                        .withStyle(style -> style.withColor(0xFFFFFF))));
+        player.sendSystemMessage(Component.literal("Toggle this off in the Menu")
+                .withStyle(style -> style.withColor(0xAAAAAA).withItalic(true)));
     }
 
     private void resetAfterRespawn(ServerPlayer player) {
@@ -295,6 +325,8 @@ public final class SkyblockPlayerState {
     }
     public double categoryExperienceMultiplier() { return 1.0D + 0.10D * skyblockLevel; }
     public boolean levelMessagesEnabled() { return levelMessagesEnabled; }
+    public boolean tutorialEnabled() { return tutorialEnabled; }
+    public void toggleTutorial() { tutorialEnabled = !tutorialEnabled; }
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
     public void toggleAutoPickup() { autoPickupEnabled = !autoPickupEnabled; }
     public boolean keepInventoryEnabled() { return keepInventoryEnabled; }
@@ -499,6 +531,7 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_farming_xp", farmingExperience);
         output.putInt("hypixel_gold_blocks_since_golden_gem", goldBlocksSinceGoldenGem);
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
+        output.putBoolean("hypixel_tutorial_enabled", tutorialEnabled);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
         mana.savePersistentData(output);
@@ -544,6 +577,7 @@ public final class SkyblockPlayerState {
         farmingExperience = Math.min(farmingExperience, farmingExperienceRequired() - 1);
         goldBlocksSinceGoldenGem = Math.max(0, Math.min(999, input.getIntOr("hypixel_gold_blocks_since_golden_gem", 0)));
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
+        tutorialEnabled = input.getBooleanOr("hypixel_tutorial_enabled", true);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
         int petIndex = input.getIntOr("hypixel_pet", 0);
