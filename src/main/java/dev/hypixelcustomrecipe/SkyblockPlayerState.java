@@ -617,7 +617,7 @@ public final class SkyblockPlayerState {
         // which previously allowed a new stand to be spawned every tick.
         for (ArmorStand oldDisplay : level.getEntitiesOfClass(ArmorStand.class,
                 player.getBoundingBox().inflate(256.0D),
-                entity -> entity.getTags().contains("hypixel_pet_display"))) {
+                entity -> entity.isMarker() && entity.isInvisible() && entity.isInvulnerable())) {
             oldDisplay.discard();
         }
 
