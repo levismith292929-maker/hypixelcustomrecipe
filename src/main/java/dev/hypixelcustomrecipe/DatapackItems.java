@@ -69,11 +69,12 @@ public final class DatapackItems {
             "Crafted with 8 Void Fragments and an Aspect of the Void.", "Supports Auto-Smelt.");
     public static final Item SOUL_BLADE = register("soul_blade", "Soul Blade", Items.NETHERITE_HOE,
             "Ability: Soul Slash  RIGHT CLICK",
-            "Slash forward, dealing 3.5% of each target's Max Health, divided by its number of digits.",
-            "Minimum damage: 0.25% of Max Health. Damage is true damage.",
-            "The only weapon that can damage the Easy Boss.",
+            "Slash forward, dealing true damage based on each target's Max Health and digit count.",
+            "Wither Trial bosses: maximum 1% of their Max Health per hit.",
+            "Can critically hit non-Trial enemies; Trial boss damage cannot crit.",
+            "The only weapon that can damage Maxor and the Easy Boss.",
             "Mana Cost: exactly 100 (never scales with your maximum Mana or stats)",
-            "Cooldown: 1 tick", "Supports Auto-Smelt.");
+            "Cooldown: 2 ticks", "Supports Auto-Smelt.");
     public static final Item NECRONS_SCYTHE = register("necrons_scythe", "Necron's Scythe", Items.DIAMOND_HOE,
             "Ability: Rainbow Requiem  RIGHT CLICK",
             "Each activation strikes every tick for 10 ticks.",
