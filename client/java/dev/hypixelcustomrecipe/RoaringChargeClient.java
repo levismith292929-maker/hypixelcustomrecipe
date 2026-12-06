@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
-/** Detects the Shift + Alt + held right-click chord and reports its edges. */
+/** Detects the Shift + Ctrl + held right-click chord and reports its edges. */
 public final class RoaringChargeClient {
     private static boolean wasCharging;
 
@@ -23,9 +23,9 @@ public final class RoaringChargeClient {
 
             long window = client.getWindow().handle();
             boolean shift = down(window, GLFW.GLFW_KEY_LEFT_SHIFT) || down(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
-            boolean alt = down(window, GLFW.GLFW_KEY_LEFT_ALT) || down(window, GLFW.GLFW_KEY_RIGHT_ALT);
+            boolean ctrl = down(window, GLFW.GLFW_KEY_LEFT_CONTROL) || down(window, GLFW.GLFW_KEY_RIGHT_CONTROL);
             boolean rightClick = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
-            boolean charging = shift && alt && rightClick;
+            boolean charging = shift && ctrl && rightClick;
 
             if (charging != wasCharging && ClientPlayNetworking.canSend(RoaringChargePayload.TYPE)) {
                 ClientPlayNetworking.send(new RoaringChargePayload(charging));
