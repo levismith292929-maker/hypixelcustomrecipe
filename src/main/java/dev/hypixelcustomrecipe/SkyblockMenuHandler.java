@@ -71,7 +71,25 @@ public final class SkyblockMenuHandler {
     }
 
 
+    private static boolean isBazaarTitle(String title) {
+        return title != null && (title.equals("Bazaar") || title.startsWith("Bazaar: ")
+                || title.equals("Bazaar Item") || title.equals("Bazaar Order Book")
+                || title.equals("Bazaar Orders") || title.startsWith("Bazaar "));
+    }
+
+    private static boolean isCurrentBazaarSession(ServerPlayer player) {
+        OpenMenu open = OPEN_MENUS.get(player.getUUID());
+        return open != null && open.containerId() == player.containerMenu.containerId
+                && isBazaarTitle(open.title());
+    }
+
+    private static void clearBazaarSearch(ServerPlayer player) {
+        BAZAAR_SEARCH.remove(player.getUUID());
+        BAZAAR_PAGE.put(player.getUUID(), 0);
+    }
+
     public static void openBazaar(ServerPlayer player) {
+        if (!isCurrentBazaarSession(player)) clearBazaarSearch(player);
         SimpleContainer c = filledBazaarCategory(54, Items.PINK_STAINED_GLASS_PANE);
         c.setItem(4, styledIcon(Items.EMERALD, "Bazaar", ChatFormatting.GOLD,
                 "Select a category to browse products.",
@@ -353,6 +371,7 @@ public final class SkyblockMenuHandler {
     }
 
     public static void setBazaarSearch(ServerPlayer player, String query) {
+        if (!isCurrentBazaarSession(player)) clearBazaarSearch(player);
         String normalized = query == null ? "" : query.trim();
         if (normalized.equalsIgnoreCase("clear")) BAZAAR_SEARCH.remove(player.getUUID());
         else if (!normalized.isBlank()) BAZAAR_SEARCH.put(player.getUUID(), normalized);
@@ -393,7 +412,7 @@ public final class SkyblockMenuHandler {
             else if (slot == 45) player.sendSystemMessage(Component.literal(
                     "Search the Bazaar with /bazaar search <item name>. To remove the filter, use /bazaar search clear.")
                     .withStyle(ChatFormatting.YELLOW));
-            else if (slot == 48) { OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); }
+            else if (slot == 48) { clearBazaarSearch(player); OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); }
             else if (slot == 49) openBazaarOrders(player);
             else if (slot == 50) player.sendSystemMessage(Component.literal("No Bazaar history yet.")
                     .withStyle(ChatFormatting.YELLOW));
@@ -410,7 +429,7 @@ public final class SkyblockMenuHandler {
                         .withStyle(ChatFormatting.YELLOW));
                 return true;
             }
-            if (slot == 48) { OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); return true; }
+            if (slot == 48) { clearBazaarSearch(player); OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); return true; }
             if (slot == 46 || slot == 47 || slot == 51) {
                 player.sendSystemMessage(Component.literal(slot == 51
                         ? "Bazaar settings are not available yet."
