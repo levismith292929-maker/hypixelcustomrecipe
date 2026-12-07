@@ -131,27 +131,33 @@ public final class SkyblockMenuHandler {
         page = Math.max(0, Math.min(page, pages - 1));
         BAZAAR_PAGE.put(player.getUUID(), page);
         SimpleContainer c = filled(54);
+        Item categoryIcon = category.equals("Mining") ? Items.IRON_PICKAXE
+                : category.equals("Farming") ? Items.WHEAT
+                : category.equals("Combat") ? Items.IRON_SWORD : Items.AMETHYST_SHARD;
+        c.setItem(4, styledIcon(categoryIcon, category + " Bazaar", ChatFormatting.GOLD,
+                "Page " + (page + 1) + " of " + pages,
+                items.size() + " products in this category."));
+        c.setItem(1, glintIcon(Items.IRON_PICKAXE, "Mining", category.equals("Mining"), "Browse mining materials."));
+        c.setItem(3, glintIcon(Items.WHEAT, "Farming", category.equals("Farming"), "Browse farming materials."));
+        c.setItem(5, glintIcon(Items.IRON_SWORD, "Combat", category.equals("Combat"), "Browse combat drops."));
+        c.setItem(7, glintIcon(Items.AMETHYST_SHARD, "Gemstones", category.equals("Gemstones"), "Browse gemstones."));
         int start = page * 36;
+        BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
         for (int i = 0; i < 36 && start + i < items.size(); i++) {
             Item item = items.get(start + i);
-            BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
             long reference = CoinEconomy.sellPrice(new ItemStack(item));
             long bestSell = market.lowestSellPrice(item);
             long bestBuy = market.highestBuyPrice(item);
-            c.setItem(i, icon(item, new ItemStack(item).getHoverName().getString(),
+            c.setItem(9 + i, icon(item, new ItemStack(item).getHoverName().getString(),
                     "----------------",
-                    "Sell Offer: " + (bestSell > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestSell) : "§cNone"),
-                    "Buy Order: " + (bestBuy > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestBuy) : "§cNone"),
+                    "Lowest Sell Price: " + String.format(java.util.Locale.ROOT, "%,d", bestSell),
+                    "Highest Buy Order: " + (bestBuy > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestBuy) : "None"),
                     "NPC Value: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                     " ",
                     "Click to view product details."));
         }
         c.setItem(45, icon(Items.ARROW, "Previous Page", "Browse the previous page."));
-        c.setItem(46, icon(Items.IRON_PICKAXE, "Mining", "Mining materials."));
-        c.setItem(47, icon(Items.WHEAT, "Farming", "Farming materials."));
-        c.setItem(48, icon(Items.IRON_SWORD, "Combat", "Combat drops."));
         c.setItem(49, icon(Items.BARRIER, "Back", "Return to Bazaar categories."));
-        c.setItem(50, icon(Items.AMETHYST_SHARD, "Gemstones", "Gemstone items."));
         c.setItem(53, icon(Items.ARROW, "Next Page", "Browse the next page."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
     }
@@ -203,9 +209,8 @@ public final class SkyblockMenuHandler {
         c.setItem(34, icon(Items.CHEST, "Inventory Amount", "Set the amount to all matching items in your inventory."));
         c.setItem(40, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders.",
                 "Unfilled escrow is returned when you cancel."));
-        c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
         c.setItem(46, icon(Items.ARROW, "Back to Listings", "Return to this category."));
-        c.setItem(49, icon(Items.BARRIER, "Close / Back", "Return to item listings."));
+        c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Item");
     }
     private static void openBazaarOrderBook(ServerPlayer player, Item item) {
@@ -329,9 +334,9 @@ public final class SkyblockMenuHandler {
         }
         if (title.startsWith("Bazaar: ")) {
             if (slot == 49) { openBazaar(player); return true; }
-            if (slot == 46 || slot == 47 || slot == 48 || slot == 50) {
-                openBazaarItems(player, slot == 46 ? "Mining" : slot == 47 ? "Farming"
-                        : slot == 48 ? "Combat" : "Gemstones");
+            if (slot == 1 || slot == 3 || slot == 5 || slot == 7) {
+                openBazaarItems(player, slot == 1 ? "Mining" : slot == 3 ? "Farming"
+                        : slot == 5 ? "Combat" : "Gemstones");
                 return true;
             }
             String category = title.substring("Bazaar: ".length());
@@ -342,8 +347,10 @@ public final class SkyblockMenuHandler {
                 return true;
             }
             List<Item> items = bazaarItems(category);
-            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 36 + slot;
-            if (slot >= 0 && slot < 36 && index < items.size()) openBazaarItem(player, items.get(index));
+            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 36 + slot - 9;
+            if (slot >= 9 && slot < 45 && index >= 0 && index < items.size()) {
+                openBazaarItem(player, items.get(index));
+            }
             return true;
         }
         if (title.equals("Bazaar Item")) {
