@@ -2,7 +2,7 @@ name: Build Fabric Mod
 
 on:
   push:
-    branches: [ "main", "merge-datapack-into-mod", "gemstone-test", "enemy-gear-progression", "player-npc-ai" ]
+    branches: [ "main", "merge-datapack-into-mod", "gemstone-test", "enemy-gear-progression", "player-npc-ai", "wardrobe-voidridden-health" ]
   pull_request:
     branches: [ "main" ]
   workflow_dispatch:

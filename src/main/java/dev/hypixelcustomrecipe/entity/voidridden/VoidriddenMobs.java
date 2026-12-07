@@ -31,6 +31,23 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 
 public final class VoidriddenMobs {
+    public static final double ZOMBIE_HEALTH = 13_000.0D;
+    public static final double SKELETON_HEALTH = 17_000.0D;
+    public static final double ENDERMAN_HEALTH = 200_000.0D;
+    public static final double SPIDER_HEALTH = 8_000.0D;
+    public static final double CREEPER_HEALTH = 6_000.0D;
+    public static final double RAVAGER_HEALTH = 1_000_000.0D;
+
+    /** Returns the intended fixed maximum for a Voidridden mob, or -1 for other entities. */
+    public static double configuredMaxHealth(LivingEntity entity) {
+        if (entity instanceof VoidriddenZombie) return ZOMBIE_HEALTH;
+        if (entity instanceof VoidriddenSkeleton) return SKELETON_HEALTH;
+        if (entity instanceof VoidriddenEnderman) return ENDERMAN_HEALTH;
+        if (entity instanceof VoidriddenSpider) return SPIDER_HEALTH;
+        if (entity instanceof VoidriddenCreeper) return CREEPER_HEALTH;
+        if (entity instanceof VoidriddenRavager) return RAVAGER_HEALTH;
+        return -1.0D;
+    }
     public static final EntityType<VoidriddenZombie> VOIDRIDDEN_ZOMBIE = register(
             "voidridden_zombie",
             EntityType.Builder.of(VoidriddenZombie::new, MobCategory.MONSTER).sized(0.6F, 1.95F)
@@ -76,22 +93,22 @@ public final class VoidriddenMobs {
         // Vanilla base health: zombie 20, skeleton 20, enderman 40, spider 16, creeper 20.
         // Keep Enderman at 5,000x while applying the requested per-mob multipliers.
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_ZOMBIE, Zombie.createAttributes().add(Attributes.MAX_HEALTH, 13000.0)
+                VOIDRIDDEN_ZOMBIE, Zombie.createAttributes().add(Attributes.MAX_HEALTH, ZOMBIE_HEALTH)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_SKELETON, Skeleton.createAttributes().add(Attributes.MAX_HEALTH, 17000.0)
+                VOIDRIDDEN_SKELETON, Skeleton.createAttributes().add(Attributes.MAX_HEALTH, SKELETON_HEALTH)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_ENDERMAN, EnderMan.createAttributes().add(Attributes.MAX_HEALTH, 200000.0)
+                VOIDRIDDEN_ENDERMAN, EnderMan.createAttributes().add(Attributes.MAX_HEALTH, ENDERMAN_HEALTH)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_SPIDER, Spider.createAttributes().add(Attributes.MAX_HEALTH, 8000.0)
+                VOIDRIDDEN_SPIDER, Spider.createAttributes().add(Attributes.MAX_HEALTH, SPIDER_HEALTH)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_CREEPER, Creeper.createAttributes().add(Attributes.MAX_HEALTH, 6000.0)
+                VOIDRIDDEN_CREEPER, Creeper.createAttributes().add(Attributes.MAX_HEALTH, CREEPER_HEALTH)
         );
         FabricDefaultAttributeRegistry.register(
-                VOIDRIDDEN_RAVAGER, Ravager.createAttributes().add(Attributes.MAX_HEALTH, 1000000.0)
+                VOIDRIDDEN_RAVAGER, Ravager.createAttributes().add(Attributes.MAX_HEALTH, RAVAGER_HEALTH)
         );
 
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
