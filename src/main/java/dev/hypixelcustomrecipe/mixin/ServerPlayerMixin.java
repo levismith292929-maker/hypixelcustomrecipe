@@ -1,5 +1,7 @@
 package dev.hypixelcustomrecipe.mixin;
 
+import dev.hypixelcustomrecipe.WardrobeHandler;
+
 import dev.hypixelcustomrecipe.SkyblockPlayerState;
 import dev.hypixelcustomrecipe.EnemyGearProgression;
 import dev.hypixelcustomrecipe.DeepPocketHandler;

@@ -6,6 +6,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
@@ -187,7 +189,7 @@ public final class WardrobeHandler {
     }
 
     private static void refresh(ServerPlayer player, SimpleContainer inventory) {
-        ItemStack pane = named(Items.BLACK_STAINED_GLASS_PANE, " ");
+        ItemStack pane = named(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ");
         for (int i = 0; i < MENU_SIZE; i++) inventory.setItem(i, pane.copy());
         for (int i = 0; i < SET_COUNT; i++) {
             ItemStack display = displayStack(player, i);
