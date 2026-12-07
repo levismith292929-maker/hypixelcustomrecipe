@@ -33,12 +33,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class WardrobeHandler {
     private static final int SET_COUNT = 9;
     private static final int MENU_SIZE = 54;
-    private static final int[] DISPLAY_SLOTS = {
-            0, 1, 2, 3, 4, 5, 6, 7, 8,
-            9, 10, 11, 12, 13, 14, 15, 16, 17,
-            18, 19, 20, 21, 22, 23, 24, 25, 26,
-            27, 28, 29, 30, 31, 32, 33, 34, 35
-    };
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -58,8 +52,8 @@ public final class WardrobeHandler {
         SimpleContainer inventory = new SimpleContainer(MENU_SIZE) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) {
                 if (slot < 0 || slot >= 36 || stack.isEmpty()) return false;
-                int outfit = slot % SET_COUNT;
-                int piece = slot / SET_COUNT;
+                int outfit = outfitIndex(slot);
+                int piece = armorPieceIndex(slot);
                 return outfit < unlockedSlotCount(player) && stack.get(DataComponents.EQUIPPABLE) != null
                         && stack.get(DataComponents.EQUIPPABLE).slot() == ARMOR_SLOTS[piece];
             }
@@ -72,7 +66,7 @@ public final class WardrobeHandler {
                             ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
                     boolean occupied = false;
                     for (int piece = 0; piece < 4; piece++) {
-                        ItemStack stack = getItem(piece * SET_COUNT + outfit);
+                        ItemStack stack = getItem(menuIndex(outfit, piece));
                         if (!stack.isEmpty()) { armor.set(piece, stack.copy()); occupied = true; }
                     }
                     if (occupied) playerSets.put(outfit, armor);
@@ -131,13 +125,16 @@ public final class WardrobeHandler {
         return true;
     }
 
-    /** The four GUI rows    /** The four GUI rows are helmet, chestplate, leggings, and boots; each column is one outfit. */
-    private static int displayIndex(int slot) {
-        if (slot < 0 || slot >= 36) return -1;
+    /** GUI layout: each column is one outfit; rows are helmet, chestplate, leggings, boots. */
+    private static int menuIndex(int outfit, int piece) {
+        return piece * SET_COUNT + outfit;
+    }
+
+    private static int outfitIndex(int slot) {
         return slot % SET_COUNT;
     }
 
-    private static int armorIndex(int slot) {
+    private static int armorPieceIndex(int slot) {
         return slot / SET_COUNT;
     }
 
@@ -227,7 +224,7 @@ public final class WardrobeHandler {
         for (int outfit = 0; outfit < SET_COUNT; outfit++) {
             List<ItemStack> set = sets(player).get(outfit);
             for (int piece = 0; piece < 4; piece++) {
-                int slot = piece * SET_COUNT + outfit;
+                int slot = menuIndex(outfit, piece);
                 if (outfit >= unlockedSlotCount(player)) {
                     inventory.setItem(slot, named(Items.BARRIER, "Locked",
                             "Wardrobe Slot " + (outfit + 1),
