@@ -47,10 +47,10 @@ public final class SkyblockMenuHandler {
         c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
         c.setItem(2, icon(Items.BUNDLE, "Accessory Bag", "Open your accessory storage."));
         c.setItem(3, icon(Items.EXPERIENCE_BOTTLE, "Levels", "View your Player, Combat, Mining, and Farming levels."));
-        c.setItem(4, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
-        c.setItem(5, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled(), "Keeps your inventory when you die.", "All stats are reduced by 5% while enabled."));
-        c.setItem(6, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
-        c.setItem(7, toggle(Items.BOOK, "Join Tutorial", state.tutorialEnabled(), "Shows the SkyBlock guide when you join."));
+        c.setItem(4, icon(Items.ARMOR_STAND, "Wardrobe", "Save up to 18 armor sets.", "Left-click a saved set to equip it.", "Right-click a slot to save your current armor."));
+        c.setItem(5, toggle(Items.REPEATER, "Level Up Messages", state.levelMessagesEnabled()));
+        c.setItem(6, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled(), "Keeps your inventory when you die.", "All stats are reduced by 5% while enabled."));
+        c.setItem(7, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
         c.setItem(8, moneyBagIcon());
         open(player, c, MenuType.GENERIC_9x1, 1, "Menu");
     }
@@ -257,6 +257,7 @@ public final class SkyblockMenuHandler {
                 "Level: " + state.combatLevel(), "XP: " + state.combatExperience() + "/" + state.combatExperienceRequired()));
         c.setItem(16, icon(Items.WHEAT, "Farming Level",
                 "Level: " + state.farmingLevel(), "XP: " + state.farmingExperience() + "/" + state.farmingExperienceRequired()));
+        c.setItem(20, toggle(Items.BOOK, "Join Tutorial", state.tutorialEnabled(), "Shows the SkyBlock guide when you join."));
         c.setItem(22, icon(Items.BARRIER, "Go Back", "Return to the Menu."));
         open(player, c, MenuType.GENERIC_9x3, 3, "Levels");
     }
@@ -275,6 +276,7 @@ public final class SkyblockMenuHandler {
 
     /** Prevents GUI icons from being picked up and routes button clicks. */
     public static boolean handleMenuClick(ServerPlayer player, int slot, int button, ContainerInput clickType) {
+        if (WardrobeHandler.handleMenuClick(player, slot, button, clickType)) return true;
         OpenMenu open = OPEN_MENUS.get(player.getUUID());
         if (open == null || player.containerMenu.containerId != open.containerId()) return false;
         String title = open.title();
@@ -411,14 +413,17 @@ public final class SkyblockMenuHandler {
                 case 1 -> openStats(player);
                 case 2 -> AccessoryBag.open(player);
                 case 3 -> openLevels(player);
-                case 4 -> { SkyblockPlayerState.get(player).toggleLevelMessages(); openMain(player); }
-                case 5 -> { SkyblockPlayerState.get(player).toggleKeepInventory(); openMain(player); }
-                case 6 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
-                case 7 -> { SkyblockPlayerState.get(player).toggleTutorial(); openMain(player); }
+                case 4 -> WardrobeHandler.open(player);
+                case 5 -> { SkyblockPlayerState.get(player).toggleLevelMessages(); openMain(player); }
+                case 6 -> { SkyblockPlayerState.get(player).toggleKeepInventory(); openMain(player); }
+                case 7 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
                 case 8 -> openSell(player);
             }
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
+        } else if (title.equals("Levels") && slot == 20) {
+            SkyblockPlayerState.get(player).toggleTutorial();
+            openLevels(player);
         } else if (title.equals("Stats") && slot == 10) {
             openLevels(player);
         }
