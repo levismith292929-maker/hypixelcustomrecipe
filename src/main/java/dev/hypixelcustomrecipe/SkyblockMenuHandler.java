@@ -92,7 +92,7 @@ public final class SkyblockMenuHandler {
 
     public static void openBazaar(ServerPlayer player) {
         if (!isCurrentBazaarSession(player)) clearBazaarSearch(player);
-        openBazaarItems(player, "All");
+        openBazaarMiningGroups(player);
     }
 
     private static SimpleContainer filledBazaarCategory(int size, Item paneItem) {
@@ -108,8 +108,7 @@ public final class SkyblockMenuHandler {
     }
     private static boolean isFarmingItem(Item item) {
         String p = BuiltInRegistries.ITEM.getKey(item).getPath();
-        return p.contains("seed") || p.endsWith("_log") || p.endsWith("_wood")
-                || p.startsWith("stripped_") || switch (p) {
+        return p.contains("seed") || switch (p) {
             case "wheat", "carrot", "potato", "beetroot", "sugar_cane", "cactus", "cocoa_beans",
                     "sweet_berries", "glow_berries", "melon_slice", "melon", "pumpkin", "hay_block",
                     "kelp", "dried_kelp", "bamboo", "chorus_fruit", "apple", "brown_mushroom",
@@ -117,8 +116,20 @@ public final class SkyblockMenuHandler {
             default -> false;
         };
     }
+    private static boolean isForgingItem(Item item) {
+        String p = BuiltInRegistries.ITEM.getKey(item).getPath();
+        return p.endsWith("_log") || p.endsWith("_wood") || p.startsWith("stripped_")
+                || p.endsWith("_leaves") || p.endsWith("_flower") || p.endsWith("_tulip")
+                || p.endsWith("_orchid") || p.endsWith("_daisy") || p.endsWith("_allium")
+                || p.endsWith("_cornflower") || p.endsWith("_lily_of_the_valley")
+                || p.endsWith("_rose_bush") || p.endsWith("_peony") || p.endsWith("_lilac")
+                || p.endsWith("_sunflower") || p.endsWith("_torchflower")
+                || p.endsWith("_pitcher_plant") || p.endsWith("_fish")
+                || p.equals("cod") || p.equals("salmon") || p.equals("tropical_fish")
+                || p.equals("pufferfish") || p.equals("nautilus_shell");
+    }
     private static boolean isMiningItem(Item item) {
-        if (isGemstone(item)) return false;
+        if (isGemstone(item)) return true;
         String p = BuiltInRegistries.ITEM.getKey(item).getPath();
         return p.endsWith("_ore") || p.startsWith("compact_") || switch (p) {
             case "stone", "cobblestone", "deepslate", "cobbled_deepslate", "netherrack",
@@ -135,9 +146,9 @@ public final class SkyblockMenuHandler {
             case "All" -> true;
             case "Mining" -> isMiningItem(item);
             case "Farming" -> isFarmingItem(item);
-            case "Gemstones" -> isGemstone(item);
-            case "Other" -> !isMiningItem(item) && !isFarmingItem(item) && !isGemstone(item);
-            default -> !isMiningItem(item) && !isFarmingItem(item) && !isGemstone(item);
+            case "Forging" -> isForgingItem(item);
+            case "Other" -> !isMiningItem(item) && !isFarmingItem(item) && !isForgingItem(item);
+            default -> !isMiningItem(item) && !isFarmingItem(item) && !isForgingItem(item);
         }).toList();
     }
     private static void openBazaarItems(ServerPlayer player, String category) {
@@ -168,7 +179,7 @@ public final class SkyblockMenuHandler {
         BAZAAR_PAGE.put(player.getUUID(), page);
         Item pane = category.equals("Farming") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:lime_stained_glass_pane"))
                 : category.equals("Combat") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:red_stained_glass_pane"))
-                : category.equals("Gemstones") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane"))
+                : category.equals("Forging") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:brown_stained_glass_pane"))
                 : BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:gray_stained_glass_pane"));
         SimpleContainer c = filledBazaarCategory(54, pane);
         addBazaarSidebar(c, category);
@@ -213,7 +224,7 @@ public final class SkyblockMenuHandler {
             case 0 -> openBazaarMiningGroups(player);
             case 9 -> openBazaarItems(player, "Farming");
             case 18 -> openBazaarItems(player, "Combat");
-            case 27 -> openBazaarGemstoneTypes(player);
+            case 27 -> openBazaarItems(player, "Forging");
             case 36 -> openBazaarItems(player, "Other");
             case 45 -> openBazaarItems(player, "All");
             default -> { return false; }
@@ -228,10 +239,8 @@ public final class SkyblockMenuHandler {
                 selectedCategory.equals("Farming") ? "Selected category" : "Switch to Farming."));
         c.setItem(18, styledIcon(Items.IRON_SWORD, "Combat", ChatFormatting.RED,
                 selectedCategory.equals("Combat") ? "Selected category" : "Switch to Combat."));
-        Item ruby = findBazaarItem("hypixel", "rough_ruby_gemstone");
-        c.setItem(27, styledIcon(ruby == Items.AIR ? Items.AMETHYST_SHARD : ruby, "Gemstones",
-                ChatFormatting.LIGHT_PURPLE,
-                selectedCategory.equals("Gemstones") ? "Selected category" : "Switch to Gemstones."));
+        c.setItem(27, styledIcon(Items.ANVIL, "Forging", ChatFormatting.GOLD,
+                selectedCategory.equals("Forging") ? "Selected category" : "Switch to Forging: logs, flowers, and fish."));
         c.setItem(36, styledIcon(Items.BOOK, "Other", ChatFormatting.GRAY,
                 selectedCategory.equals("Other") ? "Selected category" : "Switch to Other products."));
         c.setItem(45, styledIcon(Items.NETHER_STAR, "All Items", ChatFormatting.GOLD,
@@ -269,13 +278,14 @@ public final class SkyblockMenuHandler {
         c.setItem(28, icon(Items.IRON_INGOT, "Ingots", "Browse refined ingots."));
         c.setItem(30, icon(Items.DIAMOND_BLOCK, "Blocks", "Browse material blocks."));
         c.setItem(32, icon(Items.COBBLESTONE, "Stone & Misc", "Browse stone and other mining materials."));
+        c.setItem(34, icon(Items.AMETHYST_SHARD, "Gemstones", "Browse all gemstone types and qualities."));
         c.setItem(49, icon(Items.ARROW, "Back", "Return to Bazaar categories."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Mining Groups");
     }
 
     private static void openBazaarGemstoneTypes(ServerPlayer player) {
         SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
-        addBazaarSidebar(c, "Gemstones");
+        addBazaarSidebar(c, "Mining");
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, "Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone type."));
         String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
         for (int i = 0; i < types.length; i++) {
@@ -292,7 +302,7 @@ public final class SkyblockMenuHandler {
     private static void openBazaarGemstoneQualities(ServerPlayer player, String type) {
         BAZAAR_GEM_TYPE.put(player.getUUID(), type);
         SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
-        addBazaarSidebar(c, "Gemstones");
+        addBazaarSidebar(c, "Mining");
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, type + " Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone quality."));
         String lower = type.toLowerCase(java.util.Locale.ROOT);
         String[] qualities = {"Rough", "Flawed", "Fine", "Flawless", "Perfect"};
@@ -499,6 +509,7 @@ public final class SkyblockMenuHandler {
             else if (slot == 28) openBazaarItems(player, "Mining", "Ingots");
             else if (slot == 30) openBazaarItems(player, "Mining", "Blocks");
             else if (slot == 32) openBazaarItems(player, "Mining", "Stone & Misc");
+            else if (slot == 34) openBazaarGemstoneTypes(player);
             else if (slot == 49) openBazaar(player);
             return true;
         }
