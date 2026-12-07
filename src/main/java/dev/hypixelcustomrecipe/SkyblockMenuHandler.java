@@ -511,6 +511,7 @@ public final class SkyblockMenuHandler {
             } else if (slot == 50) {
                 openBazaar(player);
             } else if (slot == 49) {
+                clearBazaarSearch(player);
                 OPEN_MENUS.remove(player.getUUID());
                 player.closeContainer();
             }
