@@ -90,7 +90,7 @@ public final class SkyblockMenuHandler {
 
     public static void openBazaar(ServerPlayer player) {
         if (!isCurrentBazaarSession(player)) clearBazaarSearch(player);
-        SimpleContainer c = filledBazaarCategory(54, Items.PINK_STAINED_GLASS_PANE);
+        SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:pink_stained_glass_pane")));
         c.setItem(4, styledIcon(Items.EMERALD, "Bazaar", ChatFormatting.GOLD,
                 "Select a category to browse products.",
                 "Use /bazaar search <item name> to find a product.",
@@ -179,10 +179,10 @@ public final class SkyblockMenuHandler {
         int pages = Math.max(1, (items.size() + pageSize - 1) / pageSize);
         page = Math.max(0, Math.min(page, pages - 1));
         BAZAAR_PAGE.put(player.getUUID(), page);
-        Item pane = category.equals("Farming") ? Items.LIME_STAINED_GLASS_PANE
-                : category.equals("Combat") ? Items.RED_STAINED_GLASS_PANE
-                : category.equals("Gemstones") ? Items.PURPLE_STAINED_GLASS_PANE
-                : Items.GRAY_STAINED_GLASS_PANE;
+        Item pane = category.equals("Farming") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:lime_stained_glass_pane"))
+                : category.equals("Combat") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:red_stained_glass_pane"))
+                : category.equals("Gemstones") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane"))
+                : BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:gray_stained_glass_pane"));
         SimpleContainer c = filledBazaarCategory(54, pane);
         c.setItem(4, styledIcon(category.equals("Mining") ? Items.IRON_PICKAXE
                         : category.equals("Farming") ? Items.WHEAT
@@ -231,7 +231,7 @@ public final class SkyblockMenuHandler {
             BAZAAR_PRICE.put(player.getUUID(), initial);
             BAZAAR_AMOUNT.put(player.getUUID(), 1);
         }
-        SimpleContainer c = filledBazaarCategory(54, Items.PINK_STAINED_GLASS_PANE);
+        SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:pink_stained_glass_pane")));
         c.setItem(4, styledIcon(item, new ItemStack(item).getHoverName().getString(), ChatFormatting.YELLOW,
                 "BAZAAR PRODUCT",
                 "----------------",
