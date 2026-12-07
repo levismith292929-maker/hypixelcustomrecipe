@@ -41,6 +41,8 @@ public final class WardrobeHandler {
     private static final Map<UUID, Map<Integer, List<ItemStack>>> SETS = new ConcurrentHashMap<>();
     private static final Map<UUID, OpenWardrobe> OPEN = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> CLEAR_MODE = new ConcurrentHashMap<>();
+    // The preset currently being worn, so switching presets saves worn armor back to its own column.
+    private static final Map<UUID, Integer> ACTIVE_OUTFIT = new ConcurrentHashMap<>();
     private static final java.util.Set<UUID> REFRESHING = ConcurrentHashMap.newKeySet();
 
     private record OpenWardrobe(int containerId, SimpleContainer inventory) {}
@@ -191,20 +193,31 @@ public final class WardrobeHandler {
     private static void equipSet(ServerPlayer player, int index) {
         List<ItemStack> saved = sets(player).get(index);
         if (saved == null || saved.size() != ARMOR_SLOTS.length) return;
-        List<ItemStack> previous = new ArrayList<>(ARMOR_SLOTS.length);
+
+        List<ItemStack> worn = new ArrayList<>(ARMOR_SLOTS.length);
+        boolean wearingAnything = false;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
-            ItemStack old = player.getItemBySlot(slot);
-            previous.add(old.isEmpty() ? ItemStack.EMPTY : old.copy());
+            ItemStack current = player.getItemBySlot(slot);
+            worn.add(current.isEmpty() ? ItemStack.EMPTY : current.copy());
+            wearingAnything |= !current.isEmpty();
         }
+
+        int previousOutfit = ACTIVE_OUTFIT.getOrDefault(player.getUUID(), -1);
+        // Return the currently worn armor to the preset it came from, never to the
+        // preset being selected. This keeps every outfit's column independent.
+        if (previousOutfit >= 0 && previousOutfit < SET_COUNT && wearingAnything) {
+            sets(player).put(previousOutfit, worn);
+        } else if (wearingAnything) {
+            // Armor worn before the first Wardrobe selection has no preset column.
+            // Put it safely in the player's inventory rather than overwrite an outfit.
+            returnArmorToPlayer(player, worn);
+        }
+
         for (int i = 0; i < ARMOR_SLOTS.length; i++) {
             ItemStack next = saved.get(i);
             player.setItemSlot(ARMOR_SLOTS[i], next.isEmpty() ? ItemStack.EMPTY : next.copy());
         }
-        if (previous.stream().anyMatch(stack -> !stack.isEmpty())) {
-            sets(player).put(index, previous);
-        } else {
-            sets(player).remove(index);
-        }
+        ACTIVE_OUTFIT.put(player.getUUID(), index);
     }
 
     private static void returnArmorToPlayer(ServerPlayer player, List<ItemStack> armor) {
@@ -236,7 +249,8 @@ public final class WardrobeHandler {
                 }
             }
             inventory.setItem(36 + outfit, named(Items.ARMOR_STAND, "Equip Outfit " + (outfit + 1),
-                    "Click to equip this complete armor set.",
+                    "Click to equip this complete armor set without swapping outfit columns.",
+                    "Your previously worn Wardrobe set stays saved in its original column.",
                     "Store individual armor pieces in the four slots above."));
         }
         inventory.setItem(45, named(Items.BARRIER, "Back", "Return to the Menu."));
@@ -251,6 +265,7 @@ public final class WardrobeHandler {
                 "Rows: Helmet, Chestplate, Leggings, Boots.",
                 "Place or remove each armor piece individually.",
                 "Use the Equip Outfit buttons in the fifth row.",
+                "Switching outfits keeps each set in its own column.",
                 "3 outfits unlocked at Level 0; more at Levels 1, 2, 4, 7, and 10."));
         } finally {
             REFRESHING.remove(player.getUUID());
@@ -301,6 +316,10 @@ public final class WardrobeHandler {
                     player.registryAccess().createSerializationContext(JsonOps.INSTANCE), occupied)
                     .getOrThrow().toString();
             output.putString("hypixel_wardrobe", json);
+            Integer activeOutfit = ACTIVE_OUTFIT.get(player.getUUID());
+            if (activeOutfit != null && activeOutfit >= 0 && activeOutfit < SET_COUNT) {
+                output.putString("hypixel_wardrobe_active", Integer.toString(activeOutfit));
+            }
         } catch (Exception exception) {
             HypixelCustomRecipe.LOGGER.error("Could not save Wardrobe for {}", player.getGameProfile().name(), exception);
         }
@@ -337,5 +356,13 @@ public final class WardrobeHandler {
             }
         }
         SETS.put(player.getUUID(), loaded);
+        String active = input.getStringOr("hypixel_wardrobe_active", "");
+        try {
+            int activeIndex = Integer.parseInt(active);
+            if (activeIndex >= 0 && activeIndex < SET_COUNT) ACTIVE_OUTFIT.put(player.getUUID(), activeIndex);
+            else ACTIVE_OUTFIT.remove(player.getUUID());
+        } catch (NumberFormatException ignored) {
+            ACTIVE_OUTFIT.remove(player.getUUID());
+        }
     }
 }
