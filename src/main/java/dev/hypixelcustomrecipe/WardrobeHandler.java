@@ -1,12 +1,10 @@
 package dev.hypixelcustomrecipe;
 
-import com.google.common.collect.ImmutableMap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.JsonOps;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -98,7 +96,8 @@ public final class WardrobeHandler {
         if (setIndex < 0) return true;
         if (CLEAR_MODE.getOrDefault(player.getUUID(), false)) {
             if (hasSet(player, setIndex)) {
-                sets(player).remove(setIndex);
+                List<ItemStack> removed = sets(player).remove(setIndex);
+                returnArmorToPlayer(player, removed);
                 player.sendSystemMessage(Component.literal("Cleared Wardrobe Slot " + (setIndex + 1) + ".")
                         .withStyle(ChatFormatting.YELLOW));
             }
@@ -153,7 +152,9 @@ public final class WardrobeHandler {
             hasArmor |= !stack.isEmpty();
         }
         if (!hasArmor) return false;
-        sets(player).put(index, current);
+        List<ItemStack> replaced = sets(player).put(index, current);
+        returnArmorToPlayer(player, replaced);
+        for (EquipmentSlot slot : ARMOR_SLOTS) player.setItemSlot(slot, ItemStack.EMPTY);
         return true;
     }
 
@@ -166,12 +167,22 @@ public final class WardrobeHandler {
             previous.add(old.isEmpty() ? ItemStack.EMPTY : old.copy());
         }
         for (int i = 0; i < ARMOR_SLOTS.length; i++) {
-            ItemStack old = previous.get(i);
-            if (!old.isEmpty() && !player.getInventory().add(old.copy())) player.drop(old.copy(), false);
-        }
-        for (int i = 0; i < ARMOR_SLOTS.length; i++) {
             ItemStack next = saved.get(i);
             player.setItemSlot(ARMOR_SLOTS[i], next.isEmpty() ? ItemStack.EMPTY : next.copy());
+        }
+        if (previous.stream().anyMatch(stack -> !stack.isEmpty())) {
+            sets(player).put(index, previous);
+        } else {
+            sets(player).remove(index);
+        }
+    }
+
+    private static void returnArmorToPlayer(ServerPlayer player, List<ItemStack> armor) {
+        if (armor == null) return;
+        for (ItemStack stack : armor) {
+            if (stack.isEmpty()) continue;
+            ItemStack returned = stack.copy();
+            if (!player.getInventory().add(returned)) player.drop(returned, false);
         }
     }
 
@@ -239,7 +250,7 @@ public final class WardrobeHandler {
             case CHEST -> "Chestplate";
             case LEGS -> "Leggings";
             case FEET -> "Boots";
-            default -> slot.getName();
+            default -> "Armor";
         };
     }
 
