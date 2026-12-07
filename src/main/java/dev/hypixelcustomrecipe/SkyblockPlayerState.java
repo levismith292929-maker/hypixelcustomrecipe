@@ -18,6 +18,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.server.network.Filterable;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -118,7 +120,7 @@ public final class SkyblockPlayerState {
     private int farmingExperience;
     private int goldBlocksSinceGoldenGem;
     private boolean levelMessagesEnabled = true;
-    private boolean tutorialEnabled = true;
+    private boolean guideBookReceived = false;
     private boolean autoPickupEnabled = true;
     private boolean keepInventoryEnabled = false;
     private String recentExperienceActionBar = "";
@@ -135,7 +137,10 @@ public final class SkyblockPlayerState {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             SkyblockPlayerState state = get(player);
-            if (state.tutorialEnabled()) sendJoinTutorial(player);
+            if (!state.guideBookReceived) {
+                state.giveGuideBook(player);
+                state.guideBookReceived = true;
+            }
         });
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
             // A respawn must start with a clean effect list and a restored custom
@@ -148,13 +153,23 @@ public final class SkyblockPlayerState {
             newPlayer.setHealth(1000000000.0F);
             SkyblockPlayerState state = PLAYERS.get(oldPlayer.getUUID());
             if (state != null) {
-                if (!alive && state.keepInventoryEnabled()) {
-                    for (int slot = 0; slot < oldPlayer.getInventory().getContainerSize(); slot++) {
-                        newPlayer.getInventory().setItem(slot, oldPlayer.getInventory().getItem(slot).copy());
+                if (!alive) {
+                    if (state.keepInventoryEnabled()) {
+                        for (int slot = 0; slot < oldPlayer.getInventory().getContainerSize(); slot++) {
+                            newPlayer.getInventory().setItem(slot, oldPlayer.getInventory().getItem(slot).copy());
+                        }
+                        newPlayer.experienceLevel = oldPlayer.experienceLevel;
+                        newPlayer.totalExperience = oldPlayer.totalExperience;
+                        newPlayer.experienceProgress = oldPlayer.experienceProgress;
+                    } else {
+                        for (int slot = 0; slot < oldPlayer.getInventory().getContainerSize(); slot++) {
+                            ItemStack stack = oldPlayer.getInventory().getItem(slot);
+                            if (isGuideBook(stack)) {
+                                newPlayer.getInventory().add(stack.copy());
+                                break;
+                            }
+                        }
                     }
-                    newPlayer.experienceLevel = oldPlayer.experienceLevel;
-                    newPlayer.totalExperience = oldPlayer.totalExperience;
-                    newPlayer.experienceProgress = oldPlayer.experienceProgress;
                 }
                 state.resetAfterRespawn(newPlayer);
                 state.removePetDisplay();
@@ -199,33 +214,6 @@ public final class SkyblockPlayerState {
             });
             PLAYERS.clear();
         });
-    }
-
-    private static void sendJoinTutorial(ServerPlayer player) {
-        player.sendSystemMessage(Component.literal("━━━━━━━━━━ SkyBlock Guide ━━━━━━━━━━")
-                .withStyle(style -> style.withColor(0x55FFFF).withBold(true)));
-        player.sendSystemMessage(Component.literal("Welcome! Build your character, collect gear, and grow stronger.")
-                .withStyle(style -> style.withColor(0xFFFFFF)));
-        player.sendSystemMessage(Component.literal("LEVELS: ").withStyle(style -> style.withColor(0xFFFF55).withBold(true))
-                .append(Component.literal("Earn Combat, Mining, and Farming XP to level up and improve your stats.")
-                        .withStyle(style -> style.withColor(0xFFFFFF))));
-        player.sendSystemMessage(Component.literal("MINING & FARMING: ").withStyle(style -> style.withColor(0x55FF55).withBold(true))
-                .append(Component.literal("Gather resources, find ores, craft upgrades, and use tools and enchants.")
-                        .withStyle(style -> style.withColor(0xFFFFFF))));
-        player.sendSystemMessage(Component.literal("COMBAT: ").withStyle(style -> style.withColor(0xFF5555).withBold(true))
-                .append(Component.literal("Fight enemies, upgrade your weapons and armor, and use item abilities with Mana.")
-                        .withStyle(style -> style.withColor(0xFFFFFF))));
-        player.sendSystemMessage(Component.literal("YOUR MENU: ").withStyle(style -> style.withColor(0x55FFFF).withBold(true))
-                .append(Component.literal("Use the Nether Star in hotbar slot 9 to view stats, levels, accessories, settings, and SELL items for coins.")
-                        .withStyle(style -> style.withColor(0xFFFFFF))));
-        player.sendSystemMessage(Component.literal("COMMANDS: ").withStyle(style -> style.withColor(0x55FFFF).withBold(true))
-                .append(Component.literal("/wardrobe (/wr) - armor sets | /bazaar (/bz) - player market | /sell - sell items | /accessorybag (/ab) - accessories.")
-                        .withStyle(style -> style.withColor(0xFFFFFF))));
-        player.sendSystemMessage(Component.literal("MAIN GOAL: ").withStyle(style -> style.withColor(0xFFAA00).withBold(true))
-                .append(Component.literal("Become powerful enough to conquer the Wither Trial and defeat Necron.")
-                        .withStyle(style -> style.withColor(0xFFFFFF))));
-        player.sendSystemMessage(Component.literal("Toggle this off in the Menu")
-                .withStyle(style -> style.withColor(0xAAAAAA).withItalic(true)));
     }
 
     private void resetAfterRespawn(ServerPlayer player) {
@@ -339,8 +327,48 @@ public final class SkyblockPlayerState {
     }
     public double categoryExperienceMultiplier() { return 1.0D + 0.10D * skyblockLevel; }
     public boolean levelMessagesEnabled() { return levelMessagesEnabled; }
-    public boolean tutorialEnabled() { return tutorialEnabled; }
-    public void toggleTutorial() { tutorialEnabled = !tutorialEnabled; }
+    public void giveGuideBook(ServerPlayer player) {
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            if (isGuideBook(player.getInventory().getItem(slot))) {
+                player.sendSystemMessage(Component.literal("You already have the SkyBlock Guide.")
+                        .withStyle(ChatFormatting.YELLOW));
+                return;
+            }
+        }
+        ItemStack book = createGuideBook();
+        if (!player.getInventory().add(book)) {
+            player.sendSystemMessage(Component.literal("Your inventory is full. Make room and click the guide button again.")
+                    .withStyle(ChatFormatting.RED));
+            return;
+        }
+        player.sendSystemMessage(Component.literal("You received the SkyBlock Guide!")
+                .withStyle(ChatFormatting.GREEN));
+    }
+
+    private static boolean isGuideBook(ItemStack stack) {
+        return stack.is(Items.WRITTEN_BOOK)
+                && stack.has(DataComponents.CUSTOM_NAME)
+                && stack.getHoverName().getString().equals("SkyBlock Guide");
+    }
+
+    private static ItemStack createGuideBook() {
+        List<Filterable<Component>> pages = List.of(
+                Filterable.passThrough(Component.literal("SKYBLOCK GUIDE\n\nWelcome! This book explains the main systems and how to get started. Keep it with you; it is returned after death.\n\nYour Nether Star in hotbar slot 9 opens the main Menu.")),
+                Filterable.passThrough(Component.literal("LEVELS & STATS\n\nEarn Combat XP by fighting, Mining XP by mining, and Farming XP by harvesting crops. Category levels improve your stats. Player levels also increase your category XP gain.\n\nOpen Menu > Levels to check progress. Menu > Stats shows your current stats and mana.")),
+                Filterable.passThrough(Component.literal("MINING & ORE TRACKER\n\nMine ores and resources to gain Mining XP. Upgrade your pickaxe and use mining enchants. The Ore Tracker searches for nearby ore veins; its range depends on its tier. Tunneler clears a path in the direction you face but does not mine the ore for you.\n\nUse the Mining Sack to collect supported mining drops automatically.")),
+                Filterable.passThrough(Component.literal("FARMING & COMBAT\n\nHarvest crops for Farming XP and Farming Fortune. Auto-Pickup collects eligible drops from your own mining, farming, and kills when enabled.\n\nFight mobs for Combat XP and coins. Upgrade weapons and armor, use accessories, and spend Mana on item abilities. Watch the ability and mana information in your HUD.")),
+                Filterable.passThrough(Component.literal("ITEM STORAGE & GEAR\n\nRight-click Mining, Combat, or Farming Sacks to open storage. Use the chest button to deposit matching items; click stored stacks to withdraw. Deep Pocket storage is shared between your Deep Pockets.\n\nUse /wardrobe or /wr to manage armor sets. Each outfit keeps its own armor pieces. Use /accessorybag or /ab for accessories.")),
+                Filterable.passThrough(Component.literal("COINS, BAZAAR & SELL\n\nUse /sell to sell supported items for coins. Open Bazaar from the Menu or use /bz to trade with other players. Instant Buy takes the lowest available sell offers; Instant Sell fills the highest available buy orders. Buy Orders reserve coins and Sell Offers reserve items until filled or cancelled.\n\nYour coins and progression save with your player in this world.")),
+                Filterable.passThrough(Component.literal("SETTINGS & COMMANDS\n\nMenu settings include Level Up Messages, Keep Inventory, and Auto Pickup. Keep Inventory preserves your inventory on death but applies a 5% stat penalty.\n\nUseful commands: /bazaar (or /bz), /sell, /wardrobe (or /wr), /accessorybag (or /ab), and /level (admin progression command).\n\nGood luck, and take on the Wither Trial when you are ready!"))
+        );
+        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
+        book.set(DataComponents.CUSTOM_NAME, Component.literal("SkyBlock Guide")
+                .withStyle(style -> style.withColor(ChatFormatting.AQUA).withBold(true)));
+        book.set(DataComponents.WRITTEN_BOOK_CONTENT,
+                new WrittenBookContent(Filterable.passThrough("SkyBlock Guide"), "SkyBlock", 0, pages, true));
+        book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
+        return book;
+    }
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
     public void toggleAutoPickup() { autoPickupEnabled = !autoPickupEnabled; }
     public boolean keepInventoryEnabled() { return keepInventoryEnabled; }
@@ -546,7 +574,7 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_farming_xp", farmingExperience);
         output.putInt("hypixel_gold_blocks_since_golden_gem", goldBlocksSinceGoldenGem);
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
-        output.putBoolean("hypixel_tutorial_enabled", tutorialEnabled);
+        output.putBoolean("hypixel_guide_book_received", guideBookReceived);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
         mana.savePersistentData(output);
@@ -593,7 +621,7 @@ public final class SkyblockPlayerState {
         farmingExperience = Math.min(farmingExperience, farmingExperienceRequired() - 1);
         goldBlocksSinceGoldenGem = Math.max(0, Math.min(999, input.getIntOr("hypixel_gold_blocks_since_golden_gem", 0)));
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
-        tutorialEnabled = input.getBooleanOr("hypixel_tutorial_enabled", true);
+        guideBookReceived = input.getBooleanOr("hypixel_guide_book_received", false);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
         int petIndex = input.getIntOr("hypixel_pet", 0);
