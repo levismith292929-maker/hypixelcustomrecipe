@@ -60,6 +60,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         BossTestCommand.initialize();
         LevelCommand.initialize();
         BazaarCommand.initialize();
+        UtilityCommands.initialize();
         LOGGER.info("Registered the migrated SkyBlock item, recipe, stat, and ability systems. Holy Dragon content is excluded.");
     }
 }

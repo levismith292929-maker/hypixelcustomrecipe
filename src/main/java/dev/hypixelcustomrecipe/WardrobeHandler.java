@@ -53,10 +53,33 @@ public final class WardrobeHandler {
     private WardrobeHandler() {}
 
     public static void open(ServerPlayer player) {
+        boolean[] loading = {true};
         SimpleContainer inventory = new SimpleContainer(MENU_SIZE) {
-            @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+                if (slot < 0 || slot >= 36 || stack.isEmpty()) return false;
+                int outfit = slot % SET_COUNT;
+                int piece = slot / SET_COUNT;
+                return outfit < unlockedSlotCount(player) && stack.canEquip(ARMOR_SLOTS[piece], player);
+            }
+            @Override public void setChanged() {
+                super.setChanged();
+                if (loading[0]) return;
+                Map<Integer, List<ItemStack>> playerSets = sets(player);
+                for (int outfit = 0; outfit < SET_COUNT; outfit++) {
+                    List<ItemStack> armor = new ArrayList<>(List.of(
+                            ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY));
+                    boolean occupied = false;
+                    for (int piece = 0; piece < 4; piece++) {
+                        ItemStack stack = getItem(piece * SET_COUNT + outfit);
+                        if (!stack.isEmpty()) { armor.set(piece, stack.copy()); occupied = true; }
+                    }
+                    if (occupied) playerSets.put(outfit, armor);
+                    else playerSets.remove(outfit);
+                }
+            }
         };
         refresh(player, inventory);
+        loading[0] = false;
         int id = player.openMenu(new SimpleMenuProvider(
                 (containerId, playerInventory, owner) ->
                         new ChestMenu(MenuType.GENERIC_9x6, containerId, playerInventory, inventory, 6),
@@ -69,70 +92,44 @@ public final class WardrobeHandler {
         OpenWardrobe open = OPEN.get(player.getUUID());
         if (open == null || player.containerMenu.containerId != open.containerId()) return false;
         if (slot < 0 || slot >= MENU_SIZE) return false;
-        if (clickType != ContainerInput.PICKUP) return true;
-        if (button != 0 && button != 1) return true;
-
+        // Slots 0-35 are real inventory slots: let vanilla handle pickup, place,
+        // shift-click and drag operations so armor can be moved individually.
+        if (slot < 36) return false;
+        if (clickType != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
         if (slot == 45) {
             OPEN.remove(player.getUUID());
             SkyblockMenuHandler.openMain(player);
             return true;
         }
-        if (slot == 47) {
+        if (slot == 46) {
             CLEAR_MODE.put(player.getUUID(), !CLEAR_MODE.getOrDefault(player.getUUID(), false));
             refresh(player, open.inventory());
             return true;
         }
-        if (slot == 49) {
-            int empty = firstEmpty(player);
-            if (empty < 0) {
-                player.sendSystemMessage(Component.literal("Your Wardrobe is full.").withStyle(ChatFormatting.RED));
+        if (slot >= 36 && slot <= 44) {
+            int outfit = slot - 36;
+            if (outfit >= unlockedSlotCount(player)) {
+                player.sendSystemMessage(Component.literal("Reach SkyBlock Level " + requiredLevel(outfit)
+                        + " to unlock this Wardrobe slot.").withStyle(ChatFormatting.RED));
+                return true;
+            }
+            if (CLEAR_MODE.getOrDefault(player.getUUID(), false)) {
+                List<ItemStack> removed = sets(player).remove(outfit);
+                returnArmorToPlayer(player, removed);
+                player.sendSystemMessage(Component.literal("Cleared Wardrobe Slot " + (outfit + 1) + ".")
+                        .withStyle(ChatFormatting.YELLOW));
             } else {
-                saveSet(player, empty);
-                player.sendSystemMessage(Component.literal("Saved your armor to Wardrobe Slot " + (empty + 1) + ".")
+                equipSet(player, outfit);
+                player.sendSystemMessage(Component.literal("Equipped Wardrobe Slot " + (outfit + 1) + ".")
                         .withStyle(ChatFormatting.GREEN));
             }
             refresh(player, open.inventory());
             return true;
         }
-
-        int setIndex = displayIndex(slot);
-        if (setIndex < 0) return true;
-        if (setIndex >= unlockedSlotCount(player)) {
-            player.sendSystemMessage(Component.literal("Reach SkyBlock Level " + requiredLevel(setIndex)
-                    + " to unlock this Wardrobe slot.").withStyle(ChatFormatting.RED));
-            return true;
-        }
-        if (CLEAR_MODE.getOrDefault(player.getUUID(), false)) {
-            if (hasSet(player, setIndex)) {
-                List<ItemStack> removed = sets(player).remove(setIndex);
-                returnArmorToPlayer(player, removed);
-                player.sendSystemMessage(Component.literal("Cleared Wardrobe Slot " + (setIndex + 1) + ".")
-                        .withStyle(ChatFormatting.YELLOW));
-            }
-        } else if (button == 1) {
-            if (saveSet(player, setIndex)) {
-                player.sendSystemMessage(Component.literal("Saved your current armor to Wardrobe Slot " + (setIndex + 1) + ".")
-                        .withStyle(ChatFormatting.GREEN));
-            } else {
-                player.sendSystemMessage(Component.literal("Equip at least one armor piece before saving a set.")
-                        .withStyle(ChatFormatting.RED));
-            }
-        } else if (hasSet(player, setIndex)) {
-            equipSet(player, setIndex);
-            player.sendSystemMessage(Component.literal("Equipped Wardrobe Slot " + (setIndex + 1) + ".")
-                    .withStyle(ChatFormatting.GREEN));
-        } else if (saveSet(player, setIndex)) {
-            player.sendSystemMessage(Component.literal("Saved your current armor to Wardrobe Slot " + (setIndex + 1) + ".")
-                    .withStyle(ChatFormatting.GREEN));
-        } else {
-            player.sendSystemMessage(Component.literal("Equip at least one armor piece before saving a set.")
-                    .withStyle(ChatFormatting.RED));
-        }
-        refresh(player, open.inventory());
         return true;
     }
 
-    /** The four GUI rows are helmet, chestplate, leggings, and boots; each column is one outfit. */
+    /** The four GUI rows    /** The four GUI rows are helmet, chestplate, leggings, and boots; each column is one outfit. */
     private static int displayIndex(int slot) {
         if (slot < 0 || slot >= 36) return -1;
         return slot % SET_COUNT;
@@ -221,61 +218,46 @@ public final class WardrobeHandler {
     }
 
     private static void refresh(ServerPlayer player, SimpleContainer inventory) {
-        ItemStack pane = named(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ");
+        ItemStack pane = named(Items.BLACK_STAINED_GLASS_PANE, " ");
         for (int i = 0; i < MENU_SIZE; i++) inventory.setItem(i, pane.copy());
-        for (int slot = 0; slot < DISPLAY_SLOTS.length; slot++) {
-            int outfit = displayIndex(DISPLAY_SLOTS[slot]);
-            int armorPiece = armorIndex(DISPLAY_SLOTS[slot]);
-            inventory.setItem(DISPLAY_SLOTS[slot], displayStack(player, outfit, armorPiece));
+        for (int outfit = 0; outfit < SET_COUNT; outfit++) {
+            List<ItemStack> set = sets(player).get(outfit);
+            for (int piece = 0; piece < 4; piece++) {
+                int slot = piece * SET_COUNT + outfit;
+                if (outfit >= unlockedSlotCount(player)) {
+                    inventory.setItem(slot, named(Items.BARRIER, "Locked",
+                            "Wardrobe Slot " + (outfit + 1),
+                            "Unlocks at SkyBlock Level " + requiredLevel(outfit) + "."));
+                } else if (set != null && piece < set.size() && !set.get(piece).isEmpty()) {
+                    inventory.setItem(slot, set.get(piece).copy());
+                } else {
+                    inventory.setItem(slot, ItemStack.EMPTY);
+                }
+            }
+            inventory.setItem(36 + outfit, named(Items.ARMOR_STAND, "Equip Outfit " + (outfit + 1),
+                    "Click to equip this complete armor set.",
+                    "Store individual armor pieces in the four slots above."));
         }
         inventory.setItem(45, named(Items.BARRIER, "Back", "Return to the Menu."));
         boolean clearing = CLEAR_MODE.getOrDefault(player.getUUID(), false);
         ItemStack clear = named(clearing ? Items.FLINT_AND_STEEL : Items.SHEARS,
                 "Clear Mode: " + (clearing ? "ON" : "OFF"),
-                clearing ? "Click a saved slot to clear it." : "Enable to remove saved armor sets.");
+                clearing ? "Click an outfit button to clear that set." : "Enable to clear an outfit.");
         clear.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, clearing);
-        inventory.setItem(47, clear);
-        inventory.setItem(49, named(Items.CHEST, "Save Current Armor",
-                "Save your equipped armor to the first empty unlocked slot.",
-                "Right-click a slot to overwrite it."));
+        inventory.setItem(46, clear);
         inventory.setItem(53, named(Items.BOOK, "Wardrobe",
-                "9 outfits on one page; 4 armor slots per outfit.",
+                "Hypixel-style draggable armor storage.",
                 "Rows: Helmet, Chestplate, Leggings, Boots.",
-                "3 outfits unlocked at Level 0.",
-                "More outfits unlock at Levels 1, 2, 4, 7, and 10.",
-                "Click any armor piece to equip or save its outfit.",
-                "Right-click any piece to overwrite that outfit."));
+                "Place or remove each armor piece individually.",
+                "Use the Equip Outfit buttons in the fifth row.",
+                "3 outfits unlocked at Level 0; more at Levels 1, 2, 4, 7, and 10."));
         inventory.setChanged();
     }
 
     private static ItemStack displayStack(ServerPlayer player, int index, int piece) {
-        String pieceName = armorName(ARMOR_SLOTS[piece]);
-        if (index >= unlockedSlotCount(player)) {
-            return named(Items.BARRIER, pieceName + " - Locked",
-                    "Wardrobe Outfit " + (index + 1),
-                    "Unlocks at SkyBlock Level " + requiredLevel(index) + ".");
-        }
         List<ItemStack> set = sets(player).get(index);
-        ItemStack saved = set != null && piece < set.size() ? set.get(piece) : ItemStack.EMPTY;
-        ItemStack display = saved.isEmpty()
-                ? new ItemStack(switch (piece) {
-                    case 0 -> Items.LEATHER_HELMET;
-                    case 1 -> Items.LEATHER_CHESTPLATE;
-                    case 2 -> Items.LEATHER_LEGGINGS;
-                    default -> Items.LEATHER_BOOTS;
-                })
-                : saved.copyWithCount(1);
-        display.set(DataComponents.CUSTOM_NAME, Component.literal("Outfit " + (index + 1) + " - " + pieceName)
-                .withStyle(ChatFormatting.GOLD));
-        List<Component> lore = new ArrayList<>();
-        lore.add(Component.literal(saved.isEmpty() ? "Empty armor slot" : saved.getHoverName().getString())
-                .withStyle(saved.isEmpty() ? ChatFormatting.GRAY : ChatFormatting.GREEN));
-        lore.add(Component.literal("Left-click: equip or save this outfit").withStyle(ChatFormatting.YELLOW));
-        lore.add(Component.literal("Right-click: overwrite this outfit").withStyle(ChatFormatting.YELLOW));
-        lore.add(Component.literal("Clear Mode: remove this outfit").withStyle(ChatFormatting.RED));
-        display.set(DataComponents.LORE, new ItemLore(lore));
-        display.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !saved.isEmpty());
-        return display;
+        if (set == null || piece >= set.size() || set.get(piece).isEmpty()) return ItemStack.EMPTY;
+        return set.get(piece).copy();
     }
 
     private static String armorName(EquipmentSlot slot) {

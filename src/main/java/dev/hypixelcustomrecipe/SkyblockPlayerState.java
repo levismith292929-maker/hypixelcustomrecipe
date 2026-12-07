@@ -218,6 +218,9 @@ public final class SkyblockPlayerState {
         player.sendSystemMessage(Component.literal("YOUR MENU: ").withStyle(style -> style.withColor(0x55FFFF).withBold(true))
                 .append(Component.literal("Use the Nether Star in hotbar slot 9 to view stats, levels, accessories, settings, and SELL items for coins.")
                         .withStyle(style -> style.withColor(0xFFFFFF))));
+        player.sendSystemMessage(Component.literal("COMMANDS: ").withStyle(style -> style.withColor(0x55FFFF).withBold(true))
+                .append(Component.literal("/wardrobe (/wr) - armor sets | /bazaar (/bz) - player market | /sell - sell items | /accessorybag (/ab) - accessories.")
+                        .withStyle(style -> style.withColor(0xFFFFFF))));
         player.sendSystemMessage(Component.literal("MAIN GOAL: ").withStyle(style -> style.withColor(0xFFAA00).withBold(true))
                 .append(Component.literal("Become powerful enough to conquer the Wither Trial and defeat Necron.")
                         .withStyle(style -> style.withColor(0xFFFFFF))));
