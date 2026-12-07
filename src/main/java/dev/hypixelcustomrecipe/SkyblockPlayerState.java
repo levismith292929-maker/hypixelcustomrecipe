@@ -353,13 +353,17 @@ public final class SkyblockPlayerState {
 
     private static ItemStack createGuideBook() {
         List<Filterable<Component>> pages = List.of(
-                Filterable.passThrough(Component.literal("SKYBLOCK GUIDE\n\nWelcome! This book explains the main systems and how to get started. Keep it with you; it is returned after death.\n\nYour Nether Star in hotbar slot 9 opens the main Menu.")),
-                Filterable.passThrough(Component.literal("LEVELS & STATS\n\nEarn Combat XP by fighting, Mining XP by mining, and Farming XP by harvesting crops. Category levels improve your stats. Player levels also increase your category XP gain.\n\nOpen Menu > Levels to check progress. Menu > Stats shows your current stats and mana.")),
-                Filterable.passThrough(Component.literal("MINING & ORE TRACKER\n\nMine ores and resources to gain Mining XP. Upgrade your pickaxe and use mining enchants. The Ore Tracker searches for nearby ore veins; its range depends on its tier. Tunneler clears a path in the direction you face but does not mine the ore for you.\n\nUse the Mining Sack to collect supported mining drops automatically.")),
-                Filterable.passThrough(Component.literal("FARMING & COMBAT\n\nHarvest crops for Farming XP and Farming Fortune. Auto-Pickup collects eligible drops from your own mining, farming, and kills when enabled.\n\nFight mobs for Combat XP and coins. Upgrade weapons and armor, use accessories, and spend Mana on item abilities. Watch the ability and mana information in your HUD.")),
-                Filterable.passThrough(Component.literal("ITEM STORAGE & GEAR\n\nRight-click Mining, Combat, or Farming Sacks to open storage. Use the chest button to deposit matching items; click stored stacks to withdraw. Deep Pocket storage is shared between your Deep Pockets.\n\nUse /wardrobe or /wr to manage armor sets. Each outfit keeps its own armor pieces. Use /accessorybag or /ab for accessories.")),
-                Filterable.passThrough(Component.literal("COINS, BAZAAR & SELL\n\nUse /sell to sell supported items for coins. Open Bazaar from the Menu or use /bz to trade with other players. Instant Buy takes the lowest available sell offers; Instant Sell fills the highest available buy orders. Buy Orders reserve coins and Sell Offers reserve items until filled or cancelled.\n\nYour coins and progression save with your player in this world.")),
-                Filterable.passThrough(Component.literal("SETTINGS & COMMANDS\n\nMenu settings include Level Up Messages, Keep Inventory, and Auto Pickup. Keep Inventory preserves your inventory on death but applies a 5% stat penalty.\n\nUseful commands: /bazaar (or /bz), /sell, /wardrobe (or /wr), /accessorybag (or /ab), and /level (admin progression command).\n\nGood luck, and take on the Wither Trial when you are ready!"))
+                Filterable.passThrough(Component.literal("SKYBLOCK GUIDE\n\nWelcome! This guide covers the main systems and how to get started.\n\nYour Nether Star in hotbar slot 9 opens the main Menu. Keep this book: it is returned after death.")),
+                Filterable.passThrough(Component.literal("PLAYER LEVELS\n\nGain Player XP by levelling Combat, Mining, or Farming. Every 50 Player XP grants one Player Level.\n\nEach Player Level gives +1,000 coins and +10% category XP gain.")),
+                Filterable.passThrough(Component.literal("CATEGORY LEVELS\n\nCombat XP comes from fighting. Mining XP comes from mining. Farming XP comes from harvesting crops.\n\nEach category level gives +5 Player XP, +5 base Health, and +1 base Defense.")),
+                Filterable.passThrough(Component.literal("CHECK YOUR PROGRESS\n\nOpen Menu > Levels to see your Player, Mining, Combat, and Farming levels and XP.\n\nMenu > Stats shows your current stats and Mana.")),
+                Filterable.passThrough(Component.literal("MINING\n\nMine ores and resources for Mining XP. Upgrade your pickaxe and use mining enchants.\n\nThe Ore Tracker finds nearby ore veins; its range depends on its tier. Tunneler clears a path in the direction you face.")),
+                Filterable.passThrough(Component.literal("FARMING & COMBAT\n\nHarvest crops for Farming XP and Farming Fortune. Fight mobs for Combat XP and coins.\n\nUpgrade weapons and armor, use accessories, and spend Mana on item abilities.")),
+                Filterable.passThrough(Component.literal("AUTO-PICKUP & SACKS\n\nAuto-Pickup collects eligible drops from your own mining, farming, and kills when enabled.\n\nRight-click Mining, Combat, or Farming Sacks to store supported items. Use the chest button to deposit and click stored items to withdraw.")),
+                Filterable.passThrough(Component.literal("DEEP POCKETS & GEAR\n\nDeep Pocket storage is shared between your Deep Pockets.\n\nUse /wardrobe or /wr to manage armor sets. Each outfit keeps its own armor pieces. Use /accessorybag or /ab to manage accessories.")),
+                Filterable.passThrough(Component.literal("COINS & BAZAAR\n\nUse /sell to sell supported items. Open Bazaar from the Menu or use /bz to trade with other players.\n\nInstant Buy fills sell offers. Instant Sell fills buy orders. Buy Orders reserve coins; Sell Offers reserve items until filled or cancelled.")),
+                Filterable.passThrough(Component.literal("SETTINGS\n\nMenu settings include Level Up Messages, Keep Inventory, and Auto Pickup.\n\nKeep Inventory preserves your inventory on death but applies a 5% stat penalty.")),
+                Filterable.passThrough(Component.literal("USEFUL COMMANDS\n\n/bazaar or /bz - open the Bazaar\n/sell - sell supported items\n/wardrobe or /wr - open Wardrobe\n/accessorybag or /ab - open Accessories\n/level - admin progression command\n\nYour coins and progression save with your player in this world."))
         );
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
         book.set(DataComponents.CUSTOM_NAME, Component.literal("SkyBlock Guide")
@@ -498,9 +502,12 @@ public final class SkyblockPlayerState {
         while (levelExperience >= 50) {
             levelExperience -= 50;
             skyblockLevel++;
+            addCoins(player, 1000L);
             if (levelMessagesEnabled) {
                 player.sendSystemMessage(Component.literal(
-                        "SkyBlock Level Up! You are now Level " + skyblockLevel + "!")
+                        "SkyBlock Level Up! Level " + skyblockLevel
+                                + " rewards: +1,000 coins and +10% category XP gain ("
+                                + (int) Math.round(categoryExperienceMultiplier() * 100.0D) + "% total).")
                         .withStyle(style -> style.withColor(0x55FFFF).withBold(true)));
             }
         }
