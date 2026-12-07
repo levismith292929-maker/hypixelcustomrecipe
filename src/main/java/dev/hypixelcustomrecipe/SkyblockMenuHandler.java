@@ -182,7 +182,7 @@ public final class SkyblockMenuHandler {
                 (Item item) -> CoinEconomy.sellPrice(new ItemStack(item))).reversed());
         else items.sort(java.util.Comparator.comparing(item ->
                 new ItemStack(item).getHoverName().getString(), String.CASE_INSENSITIVE_ORDER));
-        int pageSize = 34;
+        int pageSize = 40;
         int pages = Math.max(1, (items.size() + pageSize - 1) / pageSize);
         page = Math.max(0, Math.min(page, pages - 1));
         BAZAAR_PAGE.put(player.getUUID(), page);
@@ -198,6 +198,7 @@ public final class SkyblockMenuHandler {
                 "Page " + (page + 1) + " of " + pages,
                 items.size() + " products."));
 
+        addBazaarSidebar(c, category);
         int start = page * pageSize;
         BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
         for (int i = 0; i < pageSize && start + i < items.size(); i++) {
@@ -205,7 +206,7 @@ public final class SkyblockMenuHandler {
             long reference = CoinEconomy.sellPrice(new ItemStack(item));
             long bestSell = market.lowestSellOfferPrice(item);
             long bestBuy = market.highestBuyPrice(item);
-            c.setItem(10 + i, icon(item, new ItemStack(item).getHoverName().getString(),
+            c.setItem(bazaarProductSlot(i), icon(item, new ItemStack(item).getHoverName().getString(),
                     "----------------",
                     "Lowest Sell Offer: " + (bestSell > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestSell) : "None"),
                     "Highest Buy Order: " + (bestBuy > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestBuy) : "None"),
@@ -215,18 +216,40 @@ public final class SkyblockMenuHandler {
                     " ",
                     "Click to view product details."));
         }
-        c.setItem(45, icon(Items.COMPASS, "Search", "Use /bazaar search <item name>.",
+        c.setItem(46, icon(Items.COMPASS, "Search", "Use /bazaar search <item name>.",
                 "Active search: " + (search.isBlank() ? "None" : search)));
-        c.setItem(46, icon(Items.EMERALD, "Sell Inventory Now", "Sell eligible Bazaar items in your inventory."));
-        c.setItem(47, icon(Items.BUNDLE, "Sell Sacks Now", "Sell eligible Bazaar items stored in sacks."));
-        c.setItem(48, icon(Items.BARRIER, "Close", "Close the Bazaar."));
-        c.setItem(49, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders."));
-        c.setItem(50, icon(Items.ARROW, "Categories", "Return to Bazaar categories."));
+        c.setItem(47, icon(Items.EMERALD, "Sell Inventory Now", "Sell eligible Bazaar items in your inventory."));
+        c.setItem(48, icon(Items.BUNDLE, "Sell Sacks Now", "Sell eligible Bazaar items stored in sacks."));
+        c.setItem(49, icon(Items.BARRIER, "Close", "Close the Bazaar."));
+        c.setItem(50, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders."));
         c.setItem(51, icon(Items.COMPARATOR, "Bazaar Settings", "Bazaar display settings."));
         c.setItem(52, icon(Items.ARROW, "Previous Page", "Browse the previous page."));
         c.setItem(53, icon(Items.ARROW, "Next Page", "Browse the next page."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
     }
+    private static int bazaarProductSlot(int index) {
+        return (index / 8) * 9 + 1 + (index % 8);
+    }
+
+    private static int bazaarProductIndex(int slot) {
+        return (slot / 9) * 8 + (slot % 9) - 1;
+    }
+
+    private static void addBazaarSidebar(SimpleContainer c, String selectedCategory) {
+        c.setItem(0, styledIcon(Items.IRON_PICKAXE, "Mining", ChatFormatting.AQUA,
+                selectedCategory.equals("Mining") ? "Selected category" : "Switch to Mining."));
+        c.setItem(9, styledIcon(Items.WHEAT, "Farming", ChatFormatting.GREEN,
+                selectedCategory.equals("Farming") ? "Selected category" : "Switch to Farming."));
+        c.setItem(18, styledIcon(Items.IRON_SWORD, "Combat", ChatFormatting.RED,
+                selectedCategory.equals("Combat") ? "Selected category" : "Switch to Combat."));
+        Item ruby = findBazaarItem("hypixel", "rough_ruby_gemstone");
+        c.setItem(27, styledIcon(ruby == Items.AIR ? Items.AMETHYST_SHARD : ruby, "Gemstones",
+                ChatFormatting.LIGHT_PURPLE,
+                selectedCategory.equals("Gemstones") ? "Selected category" : "Switch to Gemstones."));
+        c.setItem(36, icon(Items.NETHER_STAR, "All Categories", "Return to the Bazaar category overview."));
+        c.setItem(45, icon(Items.COMPASS, "Category Menu", "Open the full Bazaar category menu."));
+    }
+
     private static boolean matchesBazaarFilter(Item item, String category, String filter) {
         if (filter == null || filter.equals("All")) return true;
         String path = BuiltInRegistries.ITEM.getKey(item).getPath();
@@ -265,8 +288,13 @@ public final class SkyblockMenuHandler {
         SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, "Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone type."));
         String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
-        Item[] icons = {Items.REDSTONE, Items.AMETHYST_SHARD, Items.EMERALD, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:orange_dye")), BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:yellow_dye")), Items.LAPIS_LAZULI, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:pink_dye")), Items.PRISMARINE_CRYSTALS};
-        for (int i = 0; i < types.length; i++) c.setItem(10 + i, icon(icons[i], types[i], "View " + types[i] + " gemstones."));
+        for (int i = 0; i < types.length; i++) {
+            Item gemstoneIcon = findBazaarItem("hypixel",
+                    "rough_" + types[i].toLowerCase(java.util.Locale.ROOT) + "_gemstone");
+            if (gemstoneIcon == Items.AIR) gemstoneIcon = Items.AMETHYST_SHARD;
+            c.setItem(10 + i, icon(gemstoneIcon, types[i],
+                    "View " + types[i] + " gemstones."));
+        }
         c.setItem(49, icon(Items.ARROW, "Back", "Return to Bazaar categories."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Gemstone Types");
     }
@@ -518,18 +546,25 @@ public final class SkyblockMenuHandler {
         }
         if (title.startsWith("Bazaar: ")) {
             String category = title.substring("Bazaar: ".length());
-            if (slot == 50) { openBazaar(player); return true; }
-            if (slot == 49) { openBazaarOrders(player); return true; }
-            if (slot == 45) {
+            if (slot == 0) { openBazaarMiningGroups(player); return true; }
+            if (slot == 9) { openBazaarItems(player, "Farming"); return true; }
+            if (slot == 18) { openBazaarItems(player, "Combat"); return true; }
+            if (slot == 27) { openBazaarGemstoneTypes(player); return true; }
+            if (slot == 36 || slot == 45) { openBazaar(player); return true; }
+            if (slot == 46) {
                 player.sendSystemMessage(Component.literal("Use /bazaar search <item name>. Use /bazaar search clear to remove the filter.")
                         .withStyle(ChatFormatting.YELLOW));
                 return true;
             }
-            if (slot == 48) { clearBazaarSearch(player); OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); return true; }
-            if (slot == 46 || slot == 47 || slot == 51) {
-                player.sendSystemMessage(Component.literal(slot == 51
-                        ? "Bazaar settings are not available yet."
-                        : "Bulk selling from this menu is not available yet.")
+            if (slot == 49) { clearBazaarSearch(player); OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); return true; }
+            if (slot == 47 || slot == 48) {
+                player.sendSystemMessage(Component.literal("Bulk selling from this menu is not available yet.")
+                        .withStyle(ChatFormatting.YELLOW));
+                return true;
+            }
+            if (slot == 50) { openBazaarOrders(player); return true; }
+            if (slot == 51) {
+                player.sendSystemMessage(Component.literal("Bazaar settings are not available yet.")
                         .withStyle(ChatFormatting.YELLOW));
                 return true;
             }
@@ -550,8 +585,9 @@ public final class SkyblockMenuHandler {
             if (BAZAAR_SORT.getOrDefault(player.getUUID(), "Name").equals("Value"))
                 items.sort(java.util.Comparator.comparingLong((Item item) -> CoinEconomy.sellPrice(new ItemStack(item))).reversed());
             else items.sort(java.util.Comparator.comparing(item -> new ItemStack(item).getHoverName().getString(), String.CASE_INSENSITIVE_ORDER));
-            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 34 + slot - 10;
-            if (slot >= 10 && slot <= 43 && index >= 0 && index < items.size()) openBazaarItem(player, items.get(index));
+            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 40 + bazaarProductIndex(slot);
+            if (slot >= 0 && slot <= 44 && slot % 9 != 0
+                    && index >= 0 && index < items.size()) openBazaarItem(player, items.get(index));
             return true;
         }
         if (title.equals("Bazaar Item")) {
