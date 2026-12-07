@@ -182,35 +182,43 @@ public final class SkyblockMenuHandler {
                 "Selected Amount: " + BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1)));
         BazaarMarket.TradeQuote buyQuote = market.estimateBuy(player, item, BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1));
         BazaarMarket.TradeQuote sellQuote = market.estimateSell(player, item, BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1));
-        c.setItem(19, styledIcon(Items.GOLD_INGOT, "Instant Buy", ChatFormatting.GREEN,
+        // Hypixel-style product layout: four trading actions flank the selected product.
+        c.setItem(10, styledIcon(Items.GOLD_INGOT, "Buy Instantly", ChatFormatting.GREEN,
                 "Available: " + buyQuote.filled() + "/" + buyQuote.requested(),
                 "Estimated total: " + String.format(java.util.Locale.ROOT, "%,d", buyQuote.total()) + " coins",
-                "Weighted average: " + String.format(java.util.Locale.ROOT, "%,.2f", buyQuote.averagePrice()) + " coins/item",
-                "Unfilled: " + buyQuote.unfilled() + " items", "Click to execute this trade."));
-        c.setItem(25, styledIcon(Items.GOLD_INGOT, "Instant Sell", ChatFormatting.RED,
+                "Average: " + String.format(java.util.Locale.ROOT, "%,.2f", buyQuote.averagePrice()) + " coins/item",
+                "Unfilled: " + buyQuote.unfilled() + " items", "Left-click to buy."));
+        c.setItem(12, styledIcon(Items.GOLD_INGOT, "Sell Instantly", ChatFormatting.RED,
                 "Available: " + sellQuote.filled() + "/" + sellQuote.requested(),
                 "Estimated total: " + String.format(java.util.Locale.ROOT, "%,d", sellQuote.total()) + " coins",
-                "Weighted average: " + String.format(java.util.Locale.ROOT, "%,.2f", sellQuote.averagePrice()) + " coins/item",
-                "Unfilled: " + sellQuote.unfilled() + " items", "Click to execute this trade."));
-        c.setItem(21, styledIcon(Items.EMERALD, "Create Buy Order", ChatFormatting.GREEN,
-                "Place an order at your chosen price.",
+                "Average: " + String.format(java.util.Locale.ROOT, "%,.2f", sellQuote.averagePrice()) + " coins/item",
+                "Unfilled: " + sellQuote.unfilled() + " items", "Left-click to sell."));
+        c.setItem(13, styledIcon(item, new ItemStack(item).getHoverName().getString(), ChatFormatting.YELLOW,
+                "Bazaar Product",
+                "Buy price (top sell offer): " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : "None"),
+                "Sell price (top buy order): " + (buy > 0 ? String.format(java.util.Locale.ROOT, "%,d", buy) : "None"),
+                "NPC value: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
+                "Selected amount: " + BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1)));
+        c.setItem(14, styledIcon(Items.EMERALD, "Create Buy Order", ChatFormatting.GREEN,
+                "Set a quantity and your price.",
                 "Coins are reserved until filled or cancelled."));
-        c.setItem(23, styledIcon(Items.PAPER, "Create Sell Offer", ChatFormatting.YELLOW,
-                "List items from your inventory.",
+        c.setItem(16, styledIcon(Items.PAPER, "Create Sell Offer", ChatFormatting.YELLOW,
+                "Set a quantity and your asking price.",
                 "Items are reserved until sold or cancelled."));
-        c.setItem(31, icon(Items.BOOK, "View Order Book", "Compare the best available buy orders and sell offers."));
         c.setItem(28, icon(Items.REDSTONE, "Lower Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Decrease your order price."));
         c.setItem(30, icon(Items.GLOWSTONE_DUST, "Raise Price", "Current: " + String.format(java.util.Locale.ROOT, "%,d", BAZAAR_PRICE.getOrDefault(player.getUUID(), initial)) + " coins", "Increase your order price."));
         int selectedAmount = BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1);
         c.setItem(32, icon(Items.HOPPER, "Amount: " + String.format(java.util.Locale.ROOT, "%,d", selectedAmount),
-                "Exact quantity selection.", "Use /bazaar amount <number> to set any amount from 1 to 2,304."));
-        c.setItem(33, icon(Items.PAPER, "Set Amount", "Enter any exact amount with /bazaar amount <number>.",
+                "Selected quantity for all four trade actions.", "Use /bazaar amount <number> to set 1 to 2,304."));
+        c.setItem(33, icon(Items.PAPER, "Custom Amount", "Enter an exact quantity with /bazaar amount <number>.",
                 "Maximum: 2,304 items (36 stacks)."));
-        c.setItem(34, icon(Items.CHEST, "Inventory Amount", "Set the amount to all matching items in your inventory."));
-        c.setItem(40, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders.",
+        c.setItem(34, icon(Items.CHEST, "Use Inventory Amount", "Set the quantity to all matching items in your inventory."));
+        c.setItem(40, icon(Items.BOOK, "View Order Book", "Compare current sell offers and buy orders."));
+        c.setItem(45, icon(Items.ARROW, "Go Back", "Return to this category's product list."));
+        c.setItem(48, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders.",
                 "Unfilled escrow is returned when you cancel."));
-        c.setItem(46, icon(Items.ARROW, "Back to Listings", "Return to this category."));
-        c.setItem(49, icon(Items.BARRIER, "Back", "Return to item listings."));
+        c.setItem(49, icon(Items.BARRIER, "Close", "Close the Bazaar."));
+        c.setItem(50, icon(Items.ARROW, "Back to Categories", "Return to Bazaar categories."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Item");
     }
     private static void openBazaarOrderBook(ServerPlayer player, Item item) {
