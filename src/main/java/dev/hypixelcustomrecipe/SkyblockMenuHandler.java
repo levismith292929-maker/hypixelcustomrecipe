@@ -191,13 +191,6 @@ public final class SkyblockMenuHandler {
                 : category.equals("Gemstones") ? BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane"))
                 : BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:gray_stained_glass_pane"));
         SimpleContainer c = filledBazaarCategory(54, pane);
-        c.setItem(4, styledIcon(category.equals("Mining") ? Items.IRON_PICKAXE
-                        : category.equals("Farming") ? Items.WHEAT
-                        : category.equals("Combat") ? Items.IRON_SWORD : Items.AMETHYST_SHARD,
-                category + (filter.equals("All") ? "" : " - " + filter), ChatFormatting.GOLD,
-                "Page " + (page + 1) + " of " + pages,
-                items.size() + " products."));
-
         addBazaarSidebar(c, category);
         int start = page * pageSize;
         BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
@@ -233,6 +226,18 @@ public final class SkyblockMenuHandler {
 
     private static int bazaarProductIndex(int slot) {
         return (slot / 9) * 8 + (slot % 9) - 1;
+    }
+
+    private static boolean handleBazaarSidebarClick(ServerPlayer player, int slot) {
+        switch (slot) {
+            case 0 -> openBazaarMiningGroups(player);
+            case 9 -> openBazaarItems(player, "Farming");
+            case 18 -> openBazaarItems(player, "Combat");
+            case 27 -> openBazaarGemstoneTypes(player);
+            case 36, 45 -> openBazaar(player);
+            default -> { return false; }
+        }
+        return true;
     }
 
     private static void addBazaarSidebar(SimpleContainer c, String selectedCategory) {
@@ -272,6 +277,7 @@ public final class SkyblockMenuHandler {
 
     private static void openBazaarMiningGroups(ServerPlayer player) {
         SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:gray_stained_glass_pane")));
+        addBazaarSidebar(c, "Mining");
         c.setItem(4, styledIcon(Items.IRON_PICKAXE, "Mining", ChatFormatting.GOLD, "Choose a mining material group."));
         c.setItem(10, icon(Items.NETHER_STAR, "All Mining Items", "Browse every mining product."));
         c.setItem(12, icon(Items.IRON_ORE, "Ores", "Browse mining ores."));
@@ -286,6 +292,7 @@ public final class SkyblockMenuHandler {
 
     private static void openBazaarGemstoneTypes(ServerPlayer player) {
         SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
+        addBazaarSidebar(c, "Gemstones");
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, "Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone type."));
         String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
         for (int i = 0; i < types.length; i++) {
@@ -302,6 +309,7 @@ public final class SkyblockMenuHandler {
     private static void openBazaarGemstoneQualities(ServerPlayer player, String type) {
         BAZAAR_GEM_TYPE.put(player.getUUID(), type);
         SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
+        addBazaarSidebar(c, "Gemstones");
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, type + " Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone quality."));
         String lower = type.toLowerCase(java.util.Locale.ROOT);
         String[] qualities = {"Rough", "Flawed", "Fine", "Flawless", "Perfect"};
@@ -500,6 +508,7 @@ public final class SkyblockMenuHandler {
         if (button != 0 && button != 1) return true;
 
         if (title.equals("Bazaar Mining Groups")) {
+            if (handleBazaarSidebarClick(player, slot)) return true;
             if (slot == 10) openBazaarItems(player, "Mining", "All");
             else if (slot == 12) openBazaarItems(player, "Mining", "Ores");
             else if (slot == 14) openBazaarItems(player, "Mining", "Compact");
@@ -511,12 +520,14 @@ public final class SkyblockMenuHandler {
             return true;
         }
         if (title.equals("Bazaar Gemstone Types")) {
+            if (handleBazaarSidebarClick(player, slot)) return true;
             String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
             if (slot >= 10 && slot <= 17) openBazaarGemstoneQualities(player, types[slot - 10]);
             else if (slot == 49) openBazaar(player);
             return true;
         }
         if (title.equals("Bazaar Gemstone Qualities")) {
+            if (handleBazaarSidebarClick(player, slot)) return true;
             String type = BAZAAR_GEM_TYPE.getOrDefault(player.getUUID(), "Ruby");
             String[] qualities = {"Rough", "Flawed", "Fine", "Flawless", "Perfect"};
             if (slot >= 10 && slot <= 14) {
@@ -546,11 +557,7 @@ public final class SkyblockMenuHandler {
         }
         if (title.startsWith("Bazaar: ")) {
             String category = title.substring("Bazaar: ".length());
-            if (slot == 0) { openBazaarMiningGroups(player); return true; }
-            if (slot == 9) { openBazaarItems(player, "Farming"); return true; }
-            if (slot == 18) { openBazaarItems(player, "Combat"); return true; }
-            if (slot == 27) { openBazaarGemstoneTypes(player); return true; }
-            if (slot == 36 || slot == 45) { openBazaar(player); return true; }
+            if (handleBazaarSidebarClick(player, slot)) return true;
             if (slot == 46) {
                 player.sendSystemMessage(Component.literal("Use /bazaar search <item name>. Use /bazaar search clear to remove the filter.")
                         .withStyle(ChatFormatting.YELLOW));
