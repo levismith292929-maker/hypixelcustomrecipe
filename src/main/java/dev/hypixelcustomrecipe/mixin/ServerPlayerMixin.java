@@ -20,7 +20,6 @@ public abstract class ServerPlayerMixin {
         SkyblockPlayerState.get(player).savePersistentData(player, output);
         EnemyGearProgression.savePlayer(player, output);
         DeepPocketHandler.save(player, output);
-        WardrobeHandler.save(player, output);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
@@ -29,6 +28,5 @@ public abstract class ServerPlayerMixin {
         SkyblockPlayerState.get(player).loadPersistentData(player, input);
         EnemyGearProgression.loadPlayer(player, input);
         DeepPocketHandler.load(player, input);
-        WardrobeHandler.load(player, input);
     }
 }

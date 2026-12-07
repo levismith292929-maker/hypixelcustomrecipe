@@ -69,11 +69,6 @@ public abstract class LivingEntityMixin {
     private void hypixelcustomrecipe$voidriddenEscapeBoats(CallbackInfo ci) {
         LivingEntity entity = (LivingEntity) (Object) this;
         EnemyGearProgression.tickMob(entity);
-        double voidriddenMaximum = dev.hypixelcustomrecipe.entity.voidridden.VoidriddenMobs
-                .configuredMaxHealth(entity);
-        if (voidriddenMaximum > 0.0D && entity.getHealth() > voidriddenMaximum) {
-            entity.setHealth((float) voidriddenMaximum);
-        }
         if (hypixelcustomrecipe$hitSoundCooldown > 0) hypixelcustomrecipe$hitSoundCooldown--;
         if (entity.hasCustomName() && entity.getCustomName().getString().startsWith("Twin ")) {
             entity.discard();
@@ -124,10 +119,14 @@ public abstract class LivingEntityMixin {
                 return;
             }
         }
-        double voidriddenMaximum = dev.hypixelcustomrecipe.entity.voidridden.VoidriddenMobs
-                .configuredMaxHealth(entity);
-        if (voidriddenMaximum > 0.0D) {
-            cir.setReturnValue((float) voidriddenMaximum);
+        if (entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenZombie
+                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSkeleton
+                || entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenCreeper) {
+            cir.setReturnValue(100000.0F);
+        } else if (entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenEnderman) {
+            cir.setReturnValue(200000.0F);
+        } else if (entity instanceof dev.hypixelcustomrecipe.entity.voidridden.VoidriddenSpider) {
+            cir.setReturnValue(80000.0F);
         }
     }
 
