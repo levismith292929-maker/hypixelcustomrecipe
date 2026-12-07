@@ -248,7 +248,7 @@ public final class SkyblockMenuHandler {
     }
 
     private static void openBazaarMiningGroups(ServerPlayer player) {
-        SimpleContainer c = filledBazaarCategory(54, Items.GRAY_STAINED_GLASS_PANE);
+        SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:gray_stained_glass_pane")));
         c.setItem(4, styledIcon(Items.IRON_PICKAXE, "Mining", ChatFormatting.GOLD, "Choose a mining material group."));
         c.setItem(10, icon(Items.NETHER_STAR, "All Mining Items", "Browse every mining product."));
         c.setItem(12, icon(Items.IRON_ORE, "Ores", "Browse mining ores."));
@@ -262,10 +262,10 @@ public final class SkyblockMenuHandler {
     }
 
     private static void openBazaarGemstoneTypes(ServerPlayer player) {
-        SimpleContainer c = filledBazaarCategory(54, Items.PURPLE_STAINED_GLASS_PANE);
+        SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, "Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone type."));
         String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
-        Item[] icons = {Items.REDSTONE, Items.AMETHYST_SHARD, Items.EMERALD, Items.ORANGE_DYE, Items.YELLOW_DYE, Items.LAPIS_LAZULI, Items.PINK_DYE, Items.PRISMARINE_CRYSTALS};
+        Item[] icons = {Items.REDSTONE, Items.AMETHYST_SHARD, Items.EMERALD, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:orange_dye")), BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:yellow_dye")), Items.LAPIS_LAZULI, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:pink_dye")), Items.PRISMARINE_CRYSTALS};
         for (int i = 0; i < types.length; i++) c.setItem(10 + i, icon(icons[i], types[i], "View " + types[i] + " gemstones."));
         c.setItem(49, icon(Items.ARROW, "Back", "Return to Bazaar categories."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Gemstone Types");
@@ -273,7 +273,7 @@ public final class SkyblockMenuHandler {
 
     private static void openBazaarGemstoneQualities(ServerPlayer player, String type) {
         BAZAAR_GEM_TYPE.put(player.getUUID(), type);
-        SimpleContainer c = filledBazaarCategory(54, Items.PURPLE_STAINED_GLASS_PANE);
+        SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:purple_stained_glass_pane")));
         c.setItem(4, styledIcon(Items.AMETHYST_SHARD, type + " Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone quality."));
         String lower = type.toLowerCase(java.util.Locale.ROOT);
         String[] qualities = {"Rough", "Flawed", "Fine", "Flawless", "Perfect"};
