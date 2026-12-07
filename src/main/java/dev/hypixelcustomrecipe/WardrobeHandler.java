@@ -33,7 +33,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class WardrobeHandler {
     private static final int SET_COUNT = 9;
     private static final int MENU_SIZE = 54;
-    private static final int[] DISPLAY_SLOTS = {10, 13, 16, 19, 22, 25, 28, 31, 34};
+    private static final int[] DISPLAY_SLOTS = {
+            0, 1, 2, 3, 4, 5, 6, 7, 8,
+            9, 10, 11, 12, 13, 14, 15, 16, 17,
+            18, 19, 20, 21, 22, 23, 24, 25, 26,
+            27, 28, 29, 30, 31, 32, 33, 34, 35
+    };
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -127,9 +132,14 @@ public final class WardrobeHandler {
         return true;
     }
 
+    /** The four GUI rows are helmet, chestplate, leggings, and boots; each column is one outfit. */
     private static int displayIndex(int slot) {
-        for (int i = 0; i < DISPLAY_SLOTS.length; i++) if (DISPLAY_SLOTS[i] == slot) return i;
-        return -1;
+        if (slot < 0 || slot >= 36) return -1;
+        return slot % SET_COUNT;
+    }
+
+    private static int armorIndex(int slot) {
+        return slot / SET_COUNT;
     }
 
     private static Map<Integer, List<ItemStack>> sets(ServerPlayer player) {
@@ -213,9 +223,10 @@ public final class WardrobeHandler {
     private static void refresh(ServerPlayer player, SimpleContainer inventory) {
         ItemStack pane = named(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ");
         for (int i = 0; i < MENU_SIZE; i++) inventory.setItem(i, pane.copy());
-        for (int i = 0; i < SET_COUNT; i++) {
-            ItemStack display = displayStack(player, i);
-            inventory.setItem(DISPLAY_SLOTS[i], display);
+        for (int slot = 0; slot < DISPLAY_SLOTS.length; slot++) {
+            int outfit = displayIndex(DISPLAY_SLOTS[slot]);
+            int armorPiece = armorIndex(DISPLAY_SLOTS[slot]);
+            inventory.setItem(DISPLAY_SLOTS[slot], displayStack(player, outfit, armorPiece));
         }
         inventory.setItem(45, named(Items.BARRIER, "Back", "Return to the Menu."));
         boolean clearing = CLEAR_MODE.getOrDefault(player.getUUID(), false);
@@ -228,49 +239,42 @@ public final class WardrobeHandler {
                 "Save your equipped armor to the first empty unlocked slot.",
                 "Right-click a slot to overwrite it."));
         inventory.setItem(53, named(Items.BOOK, "Wardrobe",
-                "9 armor sets on one page.",
-                "3 slots unlocked at Level 0.",
-                "More slots unlock at Levels 1, 2, 4, 7, and 10.",
-                "Left-click: equip or save an empty slot.",
-                "Right-click: overwrite with your current armor."));
+                "9 outfits on one page; 4 armor slots per outfit.",
+                "Rows: Helmet, Chestplate, Leggings, Boots.",
+                "3 outfits unlocked at Level 0.",
+                "More outfits unlock at Levels 1, 2, 4, 7, and 10.",
+                "Click any armor piece to equip or save its outfit.",
+                "Right-click any piece to overwrite that outfit."));
         inventory.setChanged();
     }
 
-    private static ItemStack displayStack(ServerPlayer player, int index) {
+    private static ItemStack displayStack(ServerPlayer player, int index, int piece) {
+        String pieceName = armorName(ARMOR_SLOTS[piece]);
         if (index >= unlockedSlotCount(player)) {
-            return named(Items.BARRIER, "Wardrobe Slot " + (index + 1) + " - Locked",
+            return named(Items.BARRIER, pieceName + " - Locked",
+                    "Wardrobe Outfit " + (index + 1),
                     "Unlocks at SkyBlock Level " + requiredLevel(index) + ".");
         }
         List<ItemStack> set = sets(player).get(index);
-        ItemStack display = new ItemStack(Items.ARMOR_STAND);
-        if (set != null) {
-            for (ItemStack stack : set) {
-                if (!stack.isEmpty()) {
-                    display = stack.copyWithCount(1);
-                    break;
-                }
-            }
-        }
-        display.set(DataComponents.CUSTOM_NAME, Component.literal("Wardrobe Slot " + (index + 1))
+        ItemStack saved = set != null && piece < set.size() ? set.get(piece) : ItemStack.EMPTY;
+        ItemStack display = saved.isEmpty()
+                ? new ItemStack(switch (piece) {
+                    case 0 -> Items.LEATHER_HELMET;
+                    case 1 -> Items.LEATHER_CHESTPLATE;
+                    case 2 -> Items.LEATHER_LEGGINGS;
+                    default -> Items.LEATHER_BOOTS;
+                })
+                : saved.copyWithCount(1);
+        display.set(DataComponents.CUSTOM_NAME, Component.literal("Outfit " + (index + 1) + " - " + pieceName)
                 .withStyle(ChatFormatting.GOLD));
         List<Component> lore = new ArrayList<>();
-        if (set == null || set.stream().allMatch(ItemStack::isEmpty)) {
-            lore.add(Component.literal("Empty").withStyle(ChatFormatting.GRAY));
-            lore.add(Component.literal("Left-click: save current armor").withStyle(ChatFormatting.YELLOW));
-        } else {
-            lore.add(Component.literal("Saved armor set").withStyle(ChatFormatting.GREEN));
-            for (int i = 0; i < ARMOR_SLOTS.length; i++) {
-                ItemStack stack = set.get(i);
-                lore.add(Component.literal(armorName(ARMOR_SLOTS[i]) + ": "
-                        + (stack.isEmpty() ? "Empty" : stack.getHoverName().getString()))
-                        .withStyle(ChatFormatting.GRAY));
-            }
-            lore.add(Component.literal("Left-click: equip").withStyle(ChatFormatting.YELLOW));
-        }
-        lore.add(Component.literal("Right-click: overwrite").withStyle(ChatFormatting.YELLOW));
-        lore.add(Component.literal("Clear Mode: remove this set").withStyle(ChatFormatting.RED));
+        lore.add(Component.literal(saved.isEmpty() ? "Empty armor slot" : saved.getHoverName().getString())
+                .withStyle(saved.isEmpty() ? ChatFormatting.GRAY : ChatFormatting.GREEN));
+        lore.add(Component.literal("Left-click: equip or save this outfit").withStyle(ChatFormatting.YELLOW));
+        lore.add(Component.literal("Right-click: overwrite this outfit").withStyle(ChatFormatting.YELLOW));
+        lore.add(Component.literal("Clear Mode: remove this outfit").withStyle(ChatFormatting.RED));
         display.set(DataComponents.LORE, new ItemLore(lore));
-        display.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, set != null);
+        display.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !saved.isEmpty());
         return display;
     }
 
