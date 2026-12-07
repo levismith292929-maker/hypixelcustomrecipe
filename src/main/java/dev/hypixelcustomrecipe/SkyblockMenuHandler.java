@@ -390,11 +390,12 @@ public final class SkyblockMenuHandler {
             else if (slot == 45) player.sendSystemMessage(Component.literal(
                     "Search the Bazaar with /bazaar search <item name>. To remove the filter, use /bazaar search clear.")
                     .withStyle(ChatFormatting.YELLOW));
-            else if (slot == 42) player.sendSystemMessage(Component.literal(
-                    "Instant Buy and Instant Sell match existing player orders. Buy Orders reserve coins; Sell Offers reserve items. Manage Orders lets you cancel and reclaim remaining escrow.")
+            else if (slot == 48) { OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); }
+            else if (slot == 49) openBazaarOrders(player);
+            else if (slot == 50) player.sendSystemMessage(Component.literal("No Bazaar history yet.")
                     .withStyle(ChatFormatting.YELLOW));
-            else if (slot == 48) openBazaarOrders(player);
-            else if (slot == 49) openMain(player);
+            else if (slot == 51) player.sendSystemMessage(Component.literal("Bazaar settings are not available yet.")
+                    .withStyle(ChatFormatting.YELLOW));
             return true;
         }
         if (title.startsWith("Bazaar: ")) {
