@@ -90,6 +90,11 @@ public final class BazaarMarket extends SavedData {
             filled += count;
             remaining -= count;
         }
+        if (remaining > 0) {
+            long fallback = fallbackBuyPrice(item);
+            total = addSaturated(total, multiply(fallback, remaining));
+            filled += remaining;
+        }
         return new TradeQuote(target, filled, total, filled == 0 ? 0.0 : (double) total / filled);
     }
 
@@ -109,6 +114,11 @@ public final class BazaarMarket extends SavedData {
             total = addSaturated(total, multiply(order.price(), count));
             filled += count;
             remaining -= count;
+        }
+        if (remaining > 0) {
+            long fallback = fallbackSellPrice(item);
+            total = addSaturated(total, multiply(fallback, remaining));
+            filled += remaining;
         }
         return new TradeQuote(target, filled, total, filled == 0 ? 0.0 : (double) total / filled);
     }
@@ -148,6 +158,15 @@ public final class BazaarMarket extends SavedData {
             remaining -= count;
             bought += count;
         }
+        if (remaining > 0) {
+            long fallbackPrice = fallbackBuyPrice(item);
+            int count = remaining;
+            long total = multiply(fallbackPrice, count);
+            if (SkyblockPlayerState.get(buyer).trySpendCoins(total)) {
+                give(buyer, createStack(item, count));
+                bought += count;
+            }
+        }
         if (bought > 0) setDirty();
         return bought;
     }
@@ -174,8 +193,29 @@ public final class BazaarMarket extends SavedData {
             remaining -= count;
             sold += count;
         }
+        if (remaining > 0) {
+            int available = countInInventory(seller, item);
+            int count = Math.min(remaining, available);
+            if (count > 0) {
+                removeFromInventory(seller, item, count);
+                long total = multiply(fallbackSellPrice(item), count);
+                SkyblockPlayerState.get(seller).addCoins(seller, total);
+                sold += count;
+            }
+        }
         if (sold > 0) setDirty();
         return sold;
+    }
+
+    /** Empty-market buy price: deliberately expensive compared with the NPC sell value. */
+    private static long fallbackBuyPrice(Item item) {
+        long base = Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)));
+        return base > Long.MAX_VALUE / 2L ? Long.MAX_VALUE : base * 2L;
+    }
+
+    /** Empty-market sell price: deliberately below the NPC sell value. */
+    private static long fallbackSellPrice(Item item) {
+        return Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)) / 2L);
     }
 
     public boolean createBuyOrder(ServerPlayer player, Item item, int amount, long price) {
