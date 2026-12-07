@@ -16,6 +16,9 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 /** A world-shared, persistent player-to-player Bazaar order book. */
 public final class BazaarMarket extends SavedData {
@@ -26,29 +29,87 @@ public final class BazaarMarket extends SavedData {
     }
 
     private static final Codec<BazaarMarket> CODEC = Codec.STRING.listOf().xmap(
-            BazaarMarket::new, market -> market.orders.stream().map(BazaarMarket::encode).toList());
+            BazaarMarket::new, market -> {
+            List<String> values = new ArrayList<>();
+            market.orders.stream().map(BazaarMarket::encode).forEach(values::add);
+            market.pendingCoins.forEach((id, amount) -> values.add("C|" + id + "|" + amount));
+            market.pendingItems.forEach((id, stacks) -> stacks.forEach(stack -> values.add("I|" + id + "|" + stack)));
+            return values;
+        });
     private static final SavedDataType<BazaarMarket> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(HypixelCustomRecipe.MOD_ID, "bazaar_market"),
             BazaarMarket::new, CODEC, null);
 
     private final List<Order> orders = new ArrayList<>();
+    private final Map<UUID, Long> pendingCoins = new HashMap<>();
+    private final Map<UUID, List<String>> pendingItems = new HashMap<>();
 
     private BazaarMarket() {}
     private BazaarMarket(List<String> encoded) {
         for (String value : encoded) {
             try {
                 String[] p = value.split("\\|", -1);
-                if (p.length != 6) continue;
-                orders.add(new Order(UUID.fromString(p[0]), UUID.fromString(p[1]),
-                        Side.valueOf(p[2]), p[3], Math.max(1L, Long.parseLong(p[4])),
-                        Math.max(1, Integer.parseInt(p[5]))));
+                if (p.length == 3 && p[0].equals("C")) {
+                    pendingCoins.merge(UUID.fromString(p[1]), Math.max(0L, Long.parseLong(p[2])), BazaarMarket::addSaturated);
+                } else if (p.length == 4 && p[0].equals("I")) {
+                    pendingItems.computeIfAbsent(UUID.fromString(p[1]), ignored -> new ArrayList<>())
+                            .add(p[2] + "|" + Math.max(1, Integer.parseInt(p[3])));
+                } else if (p.length == 6) {
+                    orders.add(new Order(UUID.fromString(p[0]), UUID.fromString(p[1]),
+                            Side.valueOf(p[2]), p[3], Math.max(1L, Long.parseLong(p[4])),
+                            Math.max(1, Integer.parseInt(p[5]))));
+                }
             } catch (RuntimeException ignored) {}
         }
+    }
+
+    public static void initialize() {
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                get(server.overworld()).claimPending(handler.player));
     }
 
     public static BazaarMarket get(ServerLevel level) {
         MinecraftServer server = level.getServer();
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
+    }
+
+    private void queueCoins(UUID owner, long amount) {
+        if (amount > 0) pendingCoins.merge(owner, amount, BazaarMarket::addSaturated);
+        setDirty();
+    }
+
+    private void queueItems(UUID owner, Item item, int amount) {
+        if (amount > 0) pendingItems.computeIfAbsent(owner, ignored -> new ArrayList<>())
+                .add(itemId(item) + "|" + amount);
+        setDirty();
+    }
+
+    public void claimPending(ServerPlayer player) {
+        UUID owner = player.getUUID();
+        Long amount = pendingCoins.remove(owner);
+        long coins = amount == null ? 0L : amount;
+        List<String> stacks = pendingItems.remove(owner);
+        if (coins > 0) SkyblockPlayerState.get(player).addCoins(player, coins);
+        int delivered = 0;
+        if (stacks != null) for (String encoded : stacks) {
+            try {
+                String[] p = encoded.split("\\|", -1);
+                if (p.length != 2) continue;
+                Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(p[0]));
+                int count = Math.max(1, Integer.parseInt(p[1]));
+                if (item != null && item != net.minecraft.world.item.Items.AIR) {
+                    give(player, createStack(item, count));
+                    delivered += count;
+                }
+            } catch (RuntimeException ignored) {}
+        }
+        if (coins > 0 || delivered > 0) {
+            setDirty();
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "Bazaar offline activity collected: " + String.format(java.util.Locale.ROOT, "%,d", coins)
+                            + " coins and " + delivered + " item(s).")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
     }
 
     public List<Order> ordersFor(UUID owner) {
@@ -80,8 +141,7 @@ public final class BazaarMarket extends SavedData {
         long total = 0L;
         String id = itemId(item);
         List<Order> book = orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id)
-                        && !o.owner().equals(buyer.getUUID())
-                        && ((ServerLevel) buyer.level()).getServer().getPlayerList().getPlayer(o.owner()) != null)
+                        && !o.owner().equals(buyer.getUUID()))
                 .sorted(Comparator.comparingLong(Order::price)).toList();
         for (Order order : book) {
             if (remaining <= 0) break;
@@ -105,8 +165,7 @@ public final class BazaarMarket extends SavedData {
         long total = 0L;
         String id = itemId(item);
         List<Order> book = orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id)
-                        && !o.owner().equals(seller.getUUID())
-                        && ((ServerLevel) seller.level()).getServer().getPlayerList().getPlayer(o.owner()) != null)
+                        && !o.owner().equals(seller.getUUID()))
                 .sorted(Comparator.comparingLong(Order::price).reversed()).toList();
         for (Order order : book) {
             if (remaining <= 0) break;
@@ -129,8 +188,7 @@ public final class BazaarMarket extends SavedData {
         Comparator<Order> comparator = Comparator.comparingLong(Order::price);
         if (side == Side.BUY) comparator = comparator.reversed();
         return orders.stream().filter(o -> o.side() == side && o.itemId().equals(id)
-                        && !o.owner().equals(viewer.getUUID())
-                        && ((ServerLevel) viewer.level()).getServer().getPlayerList().getPlayer(o.owner()) != null)
+                        && !o.owner().equals(viewer.getUUID()))
                 .sorted(comparator).limit(Math.max(1, limit)).toList();
     }
 
@@ -153,6 +211,7 @@ public final class BazaarMarket extends SavedData {
             if (!SkyblockPlayerState.get(buyer).trySpendCoins(total)) break;
             ServerPlayer seller = ((ServerLevel) buyer.level()).getServer().getPlayerList().getPlayer(order.owner());
             if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, total);
+            else queueCoins(order.owner(), total);
             give(buyer, createStack(item, count));
             replace(order, order.amount() - count);
             remaining -= count;
@@ -188,6 +247,7 @@ public final class BazaarMarket extends SavedData {
             long total = multiply(order.price(), count);
             ServerPlayer buyer = ((ServerLevel) seller.level()).getServer().getPlayerList().getPlayer(order.owner());
             if (buyer != null) give(buyer, createStack(item, count));
+            else queueItems(order.owner(), item, count);
             SkyblockPlayerState.get(seller).addCoins(seller, total);
             replace(order, order.amount() - count);
             remaining -= count;
