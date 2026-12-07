@@ -31,13 +31,9 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Persistent armor presets with quick equip, overwrite, and clear controls. */
 public final class WardrobeHandler {
-    private static final int SET_COUNT = 18;
+    private static final int SET_COUNT = 9;
     private static final int MENU_SIZE = 54;
-    private static final int[] DISPLAY_SLOTS = {
-            10, 11, 12, 13, 14, 15, 16,
-            19, 20, 21, 22, 23, 24, 25,
-            28, 29, 30, 31
-    };
+    private static final int[] DISPLAY_SLOTS = {10, 13, 16, 19, 22, 25, 28, 31, 34};
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -96,6 +92,11 @@ public final class WardrobeHandler {
 
         int setIndex = displayIndex(slot);
         if (setIndex < 0) return true;
+        if (setIndex >= unlockedSlotCount(player)) {
+            player.sendSystemMessage(Component.literal("Reach SkyBlock Level " + requiredLevel(setIndex)
+                    + " to unlock this Wardrobe slot.").withStyle(ChatFormatting.RED));
+            return true;
+        }
         if (CLEAR_MODE.getOrDefault(player.getUUID(), false)) {
             if (hasSet(player, setIndex)) {
                 List<ItemStack> removed = sets(player).remove(setIndex);
@@ -140,8 +141,29 @@ public final class WardrobeHandler {
         return set != null && set.stream().anyMatch(stack -> !stack.isEmpty());
     }
 
+    private static int unlockedSlotCount(ServerPlayer player) {
+        int level = SkyblockPlayerState.get(player).level();
+        if (level >= 10) return 9;
+        if (level >= 7) return 8;
+        if (level >= 4) return 6;
+        if (level >= 2) return 5;
+        if (level >= 1) return 4;
+        return 3;
+    }
+
+    private static int requiredLevel(int index) {
+        return switch (index) {
+            case 0, 1, 2 -> 0;
+            case 3 -> 1;
+            case 4 -> 2;
+            case 5 -> 4;
+            case 6, 7 -> 7;
+            default -> 10;
+        };
+    }
+
     private static int firstEmpty(ServerPlayer player) {
-        for (int i = 0; i < SET_COUNT; i++) if (!hasSet(player, i)) return i;
+        for (int i = 0; i < unlockedSlotCount(player); i++) if (!hasSet(player, i)) return i;
         return -1;
     }
 
@@ -203,16 +225,22 @@ public final class WardrobeHandler {
         clear.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, clearing);
         inventory.setItem(47, clear);
         inventory.setItem(49, named(Items.CHEST, "Save Current Armor",
-                "Save your equipped armor to the first empty slot.",
+                "Save your equipped armor to the first empty unlocked slot.",
                 "Right-click a slot to overwrite it."));
         inventory.setItem(53, named(Items.BOOK, "Wardrobe",
-                "18 saved armor sets.",
+                "9 armor sets on one page.",
+                "3 slots unlocked at Level 0.",
+                "More slots unlock at Levels 1, 2, 4, 7, and 10.",
                 "Left-click: equip or save an empty slot.",
                 "Right-click: overwrite with your current armor."));
         inventory.setChanged();
     }
 
     private static ItemStack displayStack(ServerPlayer player, int index) {
+        if (index >= unlockedSlotCount(player)) {
+            return named(Items.BARRIER, "Wardrobe Slot " + (index + 1) + " - Locked",
+                    "Unlocks at SkyBlock Level " + requiredLevel(index) + ".");
+        }
         List<ItemStack> set = sets(player).get(index);
         ItemStack display = new ItemStack(Items.ARMOR_STAND);
         if (set != null) {
