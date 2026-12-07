@@ -39,6 +39,8 @@ public final class SkyblockMenuHandler {
     private static final Map<UUID, Integer> BAZAAR_PAGE = new ConcurrentHashMap<>();
     private static final Map<UUID, String> BAZAAR_SEARCH = new ConcurrentHashMap<>();
     private static final Map<UUID, String> BAZAAR_SORT = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> BAZAAR_GEM_TYPE = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> BAZAAR_FILTER = new ConcurrentHashMap<>();
     private static final Map<UUID, List<UUID>> BAZAAR_ORDER_SLOTS = new ConcurrentHashMap<>();
     private SkyblockMenuHandler() {}
 
@@ -159,12 +161,17 @@ public final class SkyblockMenuHandler {
         }).toList();
     }
     private static void openBazaarItems(ServerPlayer player, String category) {
+        openBazaarItems(player, category, "All");
+    }
+    private static void openBazaarItems(ServerPlayer player, String category, String filter) {
+        BAZAAR_FILTER.put(player.getUUID(), filter);
         String previous = BAZAAR_CATEGORY.put(player.getUUID(), category);
         if (!category.equals(previous)) BAZAAR_PAGE.put(player.getUUID(), 0);
         int page = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0);
         String search = BAZAAR_SEARCH.getOrDefault(player.getUUID(), "");
         String sort = BAZAAR_SORT.getOrDefault(player.getUUID(), "Name");
         List<Item> items = new ArrayList<>(bazaarItems(category).stream().filter(item -> {
+            if (!matchesBazaarFilter(item, category, filter)) return false;
             if (search.isBlank()) return true;
             String name = new ItemStack(item).getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
             String id = BuiltInRegistries.ITEM.getKey(item).toString().toLowerCase(java.util.Locale.ROOT);
@@ -187,7 +194,7 @@ public final class SkyblockMenuHandler {
         c.setItem(4, styledIcon(category.equals("Mining") ? Items.IRON_PICKAXE
                         : category.equals("Farming") ? Items.WHEAT
                         : category.equals("Combat") ? Items.IRON_SWORD : Items.AMETHYST_SHARD,
-                category, ChatFormatting.GOLD,
+                category + (filter.equals("All") ? "" : " - " + filter), ChatFormatting.GOLD,
                 "Page " + (page + 1) + " of " + pages,
                 items.size() + " products."));
 
@@ -219,6 +226,66 @@ public final class SkyblockMenuHandler {
         c.setItem(52, icon(Items.ARROW, "Previous Page", "Browse the previous page."));
         c.setItem(53, icon(Items.ARROW, "Next Page", "Browse the next page."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
+    }
+    private static boolean matchesBazaarFilter(Item item, String category, String filter) {
+        if (filter == null || filter.equals("All")) return true;
+        String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+        return switch (filter) {
+            case "Compact" -> path.startsWith("compact_") || path.startsWith("super_compact_");
+            case "Ores" -> path.endsWith("_ore");
+            case "Raw Materials" -> path.startsWith("raw_");
+            case "Ingots" -> path.endsWith("_ingot") && !path.startsWith("raw_");
+            case "Blocks" -> path.endsWith("_block") || path.equals("clay");
+            case "Stone & Misc" -> !path.startsWith("compact_") && !path.startsWith("super_compact_")
+                    && !path.endsWith("_ore") && !path.startsWith("raw_")
+                    && !path.endsWith("_ingot") && !path.endsWith("_block");
+            default -> true;
+        };
+    }
+
+    private static Item findBazaarItem(String namespace, String path) {
+        return BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(namespace, path));
+    }
+
+    private static void openBazaarMiningGroups(ServerPlayer player) {
+        SimpleContainer c = filledBazaarCategory(54, Items.GRAY_STAINED_GLASS_PANE);
+        c.setItem(4, styledIcon(Items.IRON_PICKAXE, "Mining", ChatFormatting.GOLD, "Choose a mining material group."));
+        c.setItem(10, icon(Items.NETHER_STAR, "All Mining Items", "Browse every mining product."));
+        c.setItem(12, icon(Items.IRON_ORE, "Ores", "Browse mining ores."));
+        c.setItem(14, icon(Items.GOLD_BLOCK, "Compact", "Browse compacted mining materials."));
+        c.setItem(16, icon(Items.RAW_IRON, "Raw Materials", "Browse raw ores and materials."));
+        c.setItem(28, icon(Items.IRON_INGOT, "Ingots", "Browse refined ingots."));
+        c.setItem(30, icon(Items.DIAMOND_BLOCK, "Blocks", "Browse material blocks."));
+        c.setItem(32, icon(Items.COBBLESTONE, "Stone & Misc", "Browse stone and other mining materials."));
+        c.setItem(49, icon(Items.ARROW, "Back", "Return to Bazaar categories."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Mining Groups");
+    }
+
+    private static void openBazaarGemstoneTypes(ServerPlayer player) {
+        SimpleContainer c = filledBazaarCategory(54, Items.PURPLE_STAINED_GLASS_PANE);
+        c.setItem(4, styledIcon(Items.AMETHYST_SHARD, "Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone type."));
+        String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
+        Item[] icons = {Items.REDSTONE, Items.AMETHYST_SHARD, Items.EMERALD, Items.ORANGE_DYE, Items.YELLOW_DYE, Items.LAPIS_LAZULI, Items.PINK_DYE, Items.PRISMARINE_CRYSTALS};
+        for (int i = 0; i < types.length; i++) c.setItem(10 + i, icon(icons[i], types[i], "View " + types[i] + " gemstones."));
+        c.setItem(49, icon(Items.ARROW, "Back", "Return to Bazaar categories."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Gemstone Types");
+    }
+
+    private static void openBazaarGemstoneQualities(ServerPlayer player, String type) {
+        BAZAAR_GEM_TYPE.put(player.getUUID(), type);
+        SimpleContainer c = filledBazaarCategory(54, Items.PURPLE_STAINED_GLASS_PANE);
+        c.setItem(4, styledIcon(Items.AMETHYST_SHARD, type + " Gemstones", ChatFormatting.LIGHT_PURPLE, "Choose a gemstone quality."));
+        String lower = type.toLowerCase(java.util.Locale.ROOT);
+        String[] qualities = {"Rough", "Flawed", "Fine", "Flawless", "Perfect"};
+        for (int i = 0; i < qualities.length; i++) {
+            String path = qualities[i].toLowerCase(java.util.Locale.ROOT) + "_" + lower + "_gemstone";
+            Item gem = findBazaarItem("hypixel", path);
+            if (gem != Items.AIR) c.setItem(10 + i, icon(gem, qualities[i] + " " + type, "View " + qualities[i].toLowerCase(java.util.Locale.ROOT) + " " + type + " listings."));
+        }
+        Item core = findBazaarItem("hypixel", lower + "_gemstone_core");
+        if (core != Items.AIR) c.setItem(15, icon(core, type + " Gemstone Core", "View " + type + " Gemstone Core listings."));
+        c.setItem(49, icon(Items.ARROW, "Back", "Return to gemstone types."));
+        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Gemstone Qualities");
     }
     private static void openBazaarItem(ServerPlayer player, Item item) {
         Item previous = BAZAAR_SELECTED.put(player.getUUID(), item);
@@ -404,11 +471,40 @@ public final class SkyblockMenuHandler {
         if (clickType != ContainerInput.PICKUP) return true;
         if (button != 0 && button != 1) return true;
 
+        if (title.equals("Bazaar Mining Groups")) {
+            if (slot == 10) openBazaarItems(player, "Mining", "All");
+            else if (slot == 12) openBazaarItems(player, "Mining", "Ores");
+            else if (slot == 14) openBazaarItems(player, "Mining", "Compact");
+            else if (slot == 16) openBazaarItems(player, "Mining", "Raw Materials");
+            else if (slot == 28) openBazaarItems(player, "Mining", "Ingots");
+            else if (slot == 30) openBazaarItems(player, "Mining", "Blocks");
+            else if (slot == 32) openBazaarItems(player, "Mining", "Stone & Misc");
+            else if (slot == 49) openBazaar(player);
+            return true;
+        }
+        if (title.equals("Bazaar Gemstone Types")) {
+            String[] types = {"Ruby", "Amethyst", "Jade", "Amber", "Topaz", "Sapphire", "Jasper", "Opal"};
+            if (slot >= 10 && slot <= 17) openBazaarGemstoneQualities(player, types[slot - 10]);
+            else if (slot == 49) openBazaar(player);
+            return true;
+        }
+        if (title.equals("Bazaar Gemstone Qualities")) {
+            String type = BAZAAR_GEM_TYPE.getOrDefault(player.getUUID(), "Ruby");
+            String[] qualities = {"Rough", "Flawed", "Fine", "Flawless", "Perfect"};
+            if (slot >= 10 && slot <= 14) {
+                Item gem = findBazaarItem("hypixel", qualities[slot - 10].toLowerCase(java.util.Locale.ROOT) + "_" + type.toLowerCase(java.util.Locale.ROOT) + "_gemstone");
+                if (gem != Items.AIR) openBazaarItem(player, gem);
+            } else if (slot == 15) {
+                Item core = findBazaarItem("hypixel", type.toLowerCase(java.util.Locale.ROOT) + "_gemstone_core");
+                if (core != Items.AIR) openBazaarItem(player, core);
+            } else if (slot == 49) openBazaarGemstoneTypes(player);
+            return true;
+        }
         if (title.equals("Bazaar")) {
-            if (slot == 20) openBazaarItems(player, "Mining");
+            if (slot == 20) openBazaarMiningGroups(player);
             else if (slot == 22) openBazaarItems(player, "Farming");
             else if (slot == 24) openBazaarItems(player, "Combat");
-            else if (slot == 26) openBazaarItems(player, "Gemstones");
+            else if (slot == 26) openBazaarGemstoneTypes(player);
             else if (slot == 45) player.sendSystemMessage(Component.literal(
                     "Search the Bazaar with /bazaar search <item name>. To remove the filter, use /bazaar search clear.")
                     .withStyle(ChatFormatting.YELLOW));
@@ -443,7 +539,9 @@ public final class SkyblockMenuHandler {
                 openBazaarItems(player, category);
                 return true;
             }
+            String filter = BAZAAR_FILTER.getOrDefault(player.getUUID(), "All");
             List<Item> items = new ArrayList<>(bazaarItems(category).stream().filter(item -> {
+                if (!matchesBazaarFilter(item, category, filter)) return false;
                 String query = BAZAAR_SEARCH.getOrDefault(player.getUUID(), "").toLowerCase(java.util.Locale.ROOT);
                 if (query.isBlank()) return true;
                 return new ItemStack(item).getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(query)
