@@ -61,6 +61,13 @@ public final class BazaarMarket extends SavedData {
                 .mapToLong(Order::price).min().orElse(CoinEconomy.sellPrice(new ItemStack(item)));
     }
 
+    /** Lowest actual player sell offer, or zero when no offer exists. */
+    public long lowestSellOfferPrice(Item item) {
+        String id = itemId(item);
+        return orders.stream().filter(o -> o.side() == Side.SELL && o.itemId().equals(id))
+                .mapToLong(Order::price).min().orElse(0L);
+    }
+
     public long highestBuyPrice(Item item) {
         String id = itemId(item);
         return orders.stream().filter(o -> o.side() == Side.BUY && o.itemId().equals(id))
