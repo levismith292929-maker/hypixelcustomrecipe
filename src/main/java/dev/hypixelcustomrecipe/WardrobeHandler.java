@@ -47,6 +47,7 @@ public final class WardrobeHandler {
     private static final Map<UUID, Map<Integer, List<ItemStack>>> SETS = new ConcurrentHashMap<>();
     private static final Map<UUID, OpenWardrobe> OPEN = new ConcurrentHashMap<>();
     private static final Map<UUID, Boolean> CLEAR_MODE = new ConcurrentHashMap<>();
+    private static final java.util.Set<UUID> REFRESHING = ConcurrentHashMap.newKeySet();
 
     private record OpenWardrobe(int containerId, SimpleContainer inventory) {}
 
@@ -64,7 +65,7 @@ public final class WardrobeHandler {
             }
             @Override public void setChanged() {
                 super.setChanged();
-                if (loading[0]) return;
+                if (loading[0] || REFRESHING.contains(player.getUUID())) return;
                 Map<Integer, List<ItemStack>> playerSets = sets(player);
                 for (int outfit = 0; outfit < SET_COUNT; outfit++) {
                     List<ItemStack> armor = new ArrayList<>(List.of(
@@ -219,6 +220,8 @@ public final class WardrobeHandler {
     }
 
     private static void refresh(ServerPlayer player, SimpleContainer inventory) {
+        REFRESHING.add(player.getUUID());
+        try {
         ItemStack pane = named(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ");
         for (int i = 0; i < MENU_SIZE; i++) inventory.setItem(i, pane.copy());
         for (int outfit = 0; outfit < SET_COUNT; outfit++) {
@@ -252,7 +255,9 @@ public final class WardrobeHandler {
                 "Place or remove each armor piece individually.",
                 "Use the Equip Outfit buttons in the fifth row.",
                 "3 outfits unlocked at Level 0; more at Levels 1, 2, 4, 7, and 10."));
-        inventory.setChanged();
+        } finally {
+            REFRESHING.remove(player.getUUID());
+        }
     }
 
     private static ItemStack displayStack(ServerPlayer player, int index, int piece) {
