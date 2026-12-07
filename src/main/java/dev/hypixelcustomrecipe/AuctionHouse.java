@@ -1,6 +1,5 @@
 package dev.hypixelcustomrecipe;
 
-import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -156,7 +155,7 @@ public final class AuctionHouse extends SavedData {
             Auction auction = active.get(i);
             ItemStack icon = decode(player, auction.stackData());
             if (icon.isEmpty()) continue;
-            List<Component> lore = new ArrayList<>(icon.getOrDefault(DataComponents.LORE, ItemLore.EMPTY).lines());
+            List<Component> lore = new ArrayList<>(icon.getOrDefault(DataComponents.LORE, new ItemLore(List.of())).lines());
             lore.add(Component.literal(" "));
             lore.add(Component.literal("Seller: " + playerName(player, auction.owner())).withStyle(ChatFormatting.GRAY));
             lore.add(Component.literal("Buy It Now: " + String.format(java.util.Locale.ROOT, "%,d", auction.price()) + " coins").withStyle(ChatFormatting.GOLD));
