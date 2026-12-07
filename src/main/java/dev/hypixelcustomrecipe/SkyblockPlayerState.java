@@ -138,7 +138,7 @@ public final class SkyblockPlayerState {
             ServerPlayer player = handler.player;
             SkyblockPlayerState state = get(player);
             if (!state.guideBookReceived) {
-                state.giveGuideBook(player);
+                state.sendTutorial(player);
                 state.guideBookReceived = true;
             }
         });
@@ -161,14 +161,6 @@ public final class SkyblockPlayerState {
                         newPlayer.experienceLevel = oldPlayer.experienceLevel;
                         newPlayer.totalExperience = oldPlayer.totalExperience;
                         newPlayer.experienceProgress = oldPlayer.experienceProgress;
-                    } else {
-                        for (int slot = 0; slot < oldPlayer.getInventory().getContainerSize(); slot++) {
-                            ItemStack stack = oldPlayer.getInventory().getItem(slot);
-                            if (isGuideBook(stack)) {
-                                newPlayer.getInventory().add(stack.copy());
-                                break;
-                            }
-                        }
                     }
                 }
                 state.resetAfterRespawn(newPlayer);
@@ -327,52 +319,40 @@ public final class SkyblockPlayerState {
     }
     public double categoryExperienceMultiplier() { return 1.0D + 0.10D * skyblockLevel; }
     public boolean levelMessagesEnabled() { return levelMessagesEnabled; }
-    public void giveGuideBook(ServerPlayer player) {
-        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-            if (isGuideBook(player.getInventory().getItem(slot))) {
-                player.sendSystemMessage(Component.literal("You already have the SkyBlock Guide.")
-                        .withStyle(ChatFormatting.YELLOW));
-                return;
-            }
-        }
-        ItemStack book = createGuideBook();
-        if (!player.getInventory().add(book)) {
-            player.sendSystemMessage(Component.literal("Your inventory is full. Make room and click the guide button again.")
-                    .withStyle(ChatFormatting.RED));
-            return;
-        }
-        player.sendSystemMessage(Component.literal("You received the SkyBlock Guide!")
+    /** Sends the complete SkyBlock tutorial in chat. Called on first join and by /tutorial. */
+    public void sendTutorial(ServerPlayer player) {
+        player.sendSystemMessage(Component.literal("========== SKYBLOCK GUIDE ==========")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
+        player.sendSystemMessage(Component.literal("Welcome! Your Nether Star in hotbar slot 9 opens the main Menu.")
+                .withStyle(ChatFormatting.YELLOW));
+        player.sendSystemMessage(Component.literal("PLAYER LEVELS: Gain Player XP by levelling Combat, Mining, or Farming. Every 50 Player XP grants one Player Level.")
+                .withStyle(ChatFormatting.GOLD));
+        player.sendSystemMessage(Component.literal("Each Player Level gives +1,000 coins, +10% Health, +10% Defense, +11% Intelligence, +9% Strength, +9% Crit Damage, +1 Crit Chance, and +10% category XP gain.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("CATEGORY LEVELS: Combat XP comes from fighting, Mining XP from mining, and Farming XP from harvesting crops. Each category level gives +5 Player XP, +5 base Health, and +1 base Defense.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("PROGRESS: Menu > Levels shows your Player, Mining, Combat, and Farming levels. Menu > Stats shows your stats and Mana.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("MINING: Mine ores and resources for Mining XP. The Ore Tracker finds nearby ore veins based on its tier. Tunneler clears a path in the direction you face.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("FARMING & COMBAT: Harvest crops for Farming XP and Farming Fortune. Fight mobs for Combat XP and coins. Upgrade weapons, armor, and accessories, and use Mana for item abilities.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("AUTO-PICKUP & SACKS: Auto Pickup collects eligible drops from your own mining, farming, and kills while enabled. Right-click Mining, Combat, or Farming Sacks to store supported items; use the chest button to deposit and click stored items to withdraw.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("GEAR: Deep Pocket storage is shared between your Deep Pockets. Use /wardrobe or /wr for armor sets, and /accessorybag or /ab for accessories.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("COINS & BAZAAR: Use /sell to sell supported items, or /bz to open the Bazaar. Instant Buy fills sell offers; Instant Sell fills buy orders. Buy Orders reserve coins and Sell Offers reserve items until filled or cancelled.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("SETTINGS: The Menu lets you toggle Level Up Messages, Keep Inventory, and Auto Pickup. Keep Inventory preserves your inventory on death but applies a 5% stat penalty.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("COMMANDS: /tutorial repeats this guide; /bz opens Bazaar; /sell sells items; /wardrobe (/wr) opens Wardrobe; /accessorybag (/ab) opens Accessories; /level is an admin progression command.")
+                .withStyle(ChatFormatting.GRAY));
+        player.sendSystemMessage(Component.literal("Your coins and progression save with your player in this world. Run /tutorial any time to see this guide again.")
                 .withStyle(ChatFormatting.GREEN));
+        player.sendSystemMessage(Component.literal("====================================")
+                .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
     }
 
-    private static boolean isGuideBook(ItemStack stack) {
-        return stack.is(Items.WRITTEN_BOOK)
-                && stack.has(DataComponents.CUSTOM_NAME)
-                && stack.getHoverName().getString().equals("SkyBlock Guide");
-    }
-
-    private static ItemStack createGuideBook() {
-        List<Filterable<Component>> pages = List.of(
-                Filterable.passThrough(Component.literal("SKYBLOCK GUIDE\n\nWelcome! This guide covers the main systems and how to get started.\n\nYour Nether Star in hotbar slot 9 opens the main Menu. Keep this book: it is returned after death.")),
-                Filterable.passThrough(Component.literal("PLAYER LEVELS\n\nGain Player XP by levelling Combat, Mining, or Farming. Every 50 Player XP grants one Player Level.\n\nEach Player Level gives +1,000 coins, +10% Health and Defense, +11% Intelligence, +9% Strength and Crit Damage, +1 Crit Chance, and +10% category XP gain.")),
-                Filterable.passThrough(Component.literal("CATEGORY LEVELS\n\nCombat XP comes from fighting. Mining XP comes from mining. Farming XP comes from harvesting crops.\n\nEach category level gives +5 Player XP, +5 base Health, and +1 base Defense.")),
-                Filterable.passThrough(Component.literal("CHECK YOUR PROGRESS\n\nOpen Menu > Levels to see your Player, Mining, Combat, and Farming levels and XP.\n\nMenu > Stats shows your current stats and Mana.")),
-                Filterable.passThrough(Component.literal("MINING\n\nMine ores and resources for Mining XP. Upgrade your pickaxe and use mining enchants.\n\nThe Ore Tracker finds nearby ore veins; its range depends on its tier. Tunneler clears a path in the direction you face.")),
-                Filterable.passThrough(Component.literal("FARMING & COMBAT\n\nHarvest crops for Farming XP and Farming Fortune. Fight mobs for Combat XP and coins.\n\nUpgrade weapons and armor, use accessories, and spend Mana on item abilities.")),
-                Filterable.passThrough(Component.literal("AUTO-PICKUP & SACKS\n\nAuto-Pickup collects eligible drops from your own mining, farming, and kills when enabled.\n\nRight-click Mining, Combat, or Farming Sacks to store supported items. Use the chest button to deposit and click stored items to withdraw.")),
-                Filterable.passThrough(Component.literal("DEEP POCKETS & GEAR\n\nDeep Pocket storage is shared between your Deep Pockets.\n\nUse /wardrobe or /wr to manage armor sets. Each outfit keeps its own armor pieces. Use /accessorybag or /ab to manage accessories.")),
-                Filterable.passThrough(Component.literal("COINS & BAZAAR\n\nUse /sell to sell supported items. Open Bazaar from the Menu or use /bz to trade with other players.\n\nInstant Buy fills sell offers. Instant Sell fills buy orders. Buy Orders reserve coins; Sell Offers reserve items until filled or cancelled.")),
-                Filterable.passThrough(Component.literal("SETTINGS\n\nMenu settings include Level Up Messages, Keep Inventory, and Auto Pickup.\n\nKeep Inventory preserves your inventory on death but applies a 5% stat penalty.")),
-                Filterable.passThrough(Component.literal("USEFUL COMMANDS\n\n/bazaar or /bz - open the Bazaar\n/sell - sell supported items\n/wardrobe or /wr - open Wardrobe\n/accessorybag or /ab - open Accessories\n/level - admin progression command\n\nYour coins and progression save with your player in this world."))
-        );
-        ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
-        book.set(DataComponents.CUSTOM_NAME, Component.literal("SkyBlock Guide")
-                .withStyle(style -> style.withColor(ChatFormatting.AQUA).withBold(true)));
-        book.set(DataComponents.WRITTEN_BOOK_CONTENT,
-                new WrittenBookContent(Filterable.passThrough("SkyBlock Guide"), "SkyBlock", 0, pages, true));
-        book.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        return book;
-    }
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
     public void toggleAutoPickup() { autoPickupEnabled = !autoPickupEnabled; }
     public boolean keepInventoryEnabled() { return keepInventoryEnabled; }
