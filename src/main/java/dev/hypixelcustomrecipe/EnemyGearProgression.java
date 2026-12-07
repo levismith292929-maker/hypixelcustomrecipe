@@ -201,7 +201,7 @@ public final class EnemyGearProgression {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             long gameTime = server.overworld().getGameTime();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) scanPlayer(player);
-            if (true) // Recalculate every server tick so a weapon swap updates nearby mob durability immediately. {
+            if (true) { // Recalculate every server tick so a weapon swap updates nearby mob durability immediately.
                 lastPlayerScan = gameTime;
                 GLOBAL_AVERAGES = calculateAverages(server);
                 GLOBAL_AVERAGE_PLAYER_DAMAGE = calculateAveragePlayerNormalDamage(server);
