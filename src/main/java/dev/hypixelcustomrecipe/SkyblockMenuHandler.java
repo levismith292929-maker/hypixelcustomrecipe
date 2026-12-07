@@ -146,11 +146,11 @@ public final class SkyblockMenuHandler {
         for (int i = 0; i < 36 && start + i < items.size(); i++) {
             Item item = items.get(start + i);
             long reference = CoinEconomy.sellPrice(new ItemStack(item));
-            long bestSell = market.lowestSellPrice(item);
+            long bestSell = market.lowestSellOfferPrice(item);
             long bestBuy = market.highestBuyPrice(item);
             c.setItem(9 + i, icon(item, new ItemStack(item).getHoverName().getString(),
                     "----------------",
-                    "Lowest Sell Price: " + String.format(java.util.Locale.ROOT, "%,d", bestSell),
+                    "Lowest Sell Offer: " + (bestSell > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestSell) : "None"),
                     "Highest Buy Order: " + (bestBuy > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestBuy) : "None"),
                     "NPC Value: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                     " ",
@@ -165,7 +165,7 @@ public final class SkyblockMenuHandler {
         Item previous = BAZAAR_SELECTED.put(player.getUUID(), item);
         BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
         long reference = Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)));
-        long sell = market.lowestSellPrice(item);
+        long sell = market.lowestSellOfferPrice(item);
         long buy = market.highestBuyPrice(item);
         long initial = sell > 0L ? sell : (buy > 0L ? buy : reference);
         if (previous != item || !BAZAAR_PRICE.containsKey(player.getUUID())) {
