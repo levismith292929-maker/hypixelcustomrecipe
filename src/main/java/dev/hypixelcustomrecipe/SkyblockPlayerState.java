@@ -354,7 +354,7 @@ public final class SkyblockPlayerState {
     private static ItemStack createGuideBook() {
         List<Filterable<Component>> pages = List.of(
                 Filterable.passThrough(Component.literal("SKYBLOCK GUIDE\n\nWelcome! This guide covers the main systems and how to get started.\n\nYour Nether Star in hotbar slot 9 opens the main Menu. Keep this book: it is returned after death.")),
-                Filterable.passThrough(Component.literal("PLAYER LEVELS\n\nGain Player XP by levelling Combat, Mining, or Farming. Every 50 Player XP grants one Player Level.\n\nEach Player Level gives +1,000 coins and +10% category XP gain.")),
+                Filterable.passThrough(Component.literal("PLAYER LEVELS\n\nGain Player XP by levelling Combat, Mining, or Farming. Every 50 Player XP grants one Player Level.\n\nEach Player Level gives +1,000 coins, +10% Health and Defense, +11% Intelligence, +9% Strength and Crit Damage, +1 Crit Chance, and +10% category XP gain.")),
                 Filterable.passThrough(Component.literal("CATEGORY LEVELS\n\nCombat XP comes from fighting. Mining XP comes from mining. Farming XP comes from harvesting crops.\n\nEach category level gives +5 Player XP, +5 base Health, and +1 base Defense.")),
                 Filterable.passThrough(Component.literal("CHECK YOUR PROGRESS\n\nOpen Menu > Levels to see your Player, Mining, Combat, and Farming levels and XP.\n\nMenu > Stats shows your current stats and Mana.")),
                 Filterable.passThrough(Component.literal("MINING\n\nMine ores and resources for Mining XP. Upgrade your pickaxe and use mining enchants.\n\nThe Ore Tracker finds nearby ore veins; its range depends on its tier. Tunneler clears a path in the direction you face.")),
@@ -506,8 +506,9 @@ public final class SkyblockPlayerState {
             if (levelMessagesEnabled) {
                 player.sendSystemMessage(Component.literal(
                         "SkyBlock Level Up! Level " + skyblockLevel
-                                + " rewards: +1,000 coins and +10% category XP gain ("
-                                + (int) Math.round(categoryExperienceMultiplier() * 100.0D) + "% total).")
+                                + " rewards: +1,000 coins, +10% Health, +10% Defense, +11% Intelligence, "
+                                + "+9% Strength, +9% Crit Damage, +1 Crit Chance, and +10% category XP gain "
+                                + "(" + (int) Math.round(categoryExperienceMultiplier() * 100.0D) + "% total).")
                         .withStyle(style -> style.withColor(0x55FFFF).withBold(true)));
             }
         }
