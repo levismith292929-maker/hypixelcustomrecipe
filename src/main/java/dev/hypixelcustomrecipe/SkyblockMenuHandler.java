@@ -415,6 +415,9 @@ public final class SkyblockMenuHandler {
                 openBazaarItems(player, BAZAAR_CATEGORY.getOrDefault(player.getUUID(), "Mining"));
             } else if (slot == 50) {
                 openBazaar(player);
+            } else if (slot == 49) {
+                OPEN_MENUS.remove(player.getUUID());
+                player.closeContainer();
             }
             return true;
         }
