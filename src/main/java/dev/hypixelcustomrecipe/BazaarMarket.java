@@ -91,7 +91,7 @@ public final class BazaarMarket extends SavedData {
             remaining -= count;
         }
         if (remaining > 0) {
-            long fallback = fallbackBuyPrice(item);
+            long fallback = emptyMarketBuyPrice(item);
             total = addSaturated(total, multiply(fallback, remaining));
             filled += remaining;
         }
@@ -116,7 +116,7 @@ public final class BazaarMarket extends SavedData {
             remaining -= count;
         }
         if (remaining > 0) {
-            long fallback = fallbackSellPrice(item);
+            long fallback = emptyMarketSellPrice(item);
             total = addSaturated(total, multiply(fallback, remaining));
             filled += remaining;
         }
@@ -208,13 +208,13 @@ public final class BazaarMarket extends SavedData {
     }
 
     /** Empty-market buy price: deliberately expensive compared with the NPC sell value. */
-    private static long fallbackBuyPrice(Item item) {
+    public static long emptyMarketBuyPrice(Item item) {
         long base = Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)));
         return base > Long.MAX_VALUE / 2L ? Long.MAX_VALUE : base * 2L;
     }
 
     /** Empty-market sell price: deliberately below the NPC sell value. */
-    private static long fallbackSellPrice(Item item) {
+    public static long emptyMarketSellPrice(Item item) {
         return Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)) / 2L);
     }
 
