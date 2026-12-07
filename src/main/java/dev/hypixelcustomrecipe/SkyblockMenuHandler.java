@@ -92,29 +92,7 @@ public final class SkyblockMenuHandler {
 
     public static void openBazaar(ServerPlayer player) {
         if (!isCurrentBazaarSession(player)) clearBazaarSearch(player);
-        SimpleContainer c = filledBazaarCategory(54, BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:pink_stained_glass_pane")));
-        c.setItem(4, styledIcon(Items.EMERALD, "Bazaar", ChatFormatting.GOLD,
-                "Select a category to browse products.",
-                "Use /bazaar search <item name> to find a product.",
-                "Use /bazaar search clear to reset your search."));
-        c.setItem(20, styledIcon(Items.IRON_PICKAXE, "Mining", ChatFormatting.AQUA,
-                "Ores, minerals, compact materials, and stone."));
-        c.setItem(22, styledIcon(Items.WHEAT, "Farming", ChatFormatting.GREEN,
-                "Crops, seeds, and wood."));
-        c.setItem(24, styledIcon(Items.IRON_SWORD, "Combat", ChatFormatting.RED,
-                "Mob drops and combat loot."));
-        c.setItem(26, styledIcon(Items.AMETHYST_SHARD, "Gemstones", ChatFormatting.LIGHT_PURPLE,
-                "All gemstone types and qualities."));
-        c.setItem(45, icon(Items.COMPASS, "Search", "Use /bazaar search <item name>.",
-                "Active search: " + (BAZAAR_SEARCH.getOrDefault(player.getUUID(), "").isBlank()
-                        ? "None" : BAZAAR_SEARCH.get(player.getUUID()))));
-        c.setItem(46, icon(Items.EMERALD, "Sell Inventory Now", "Sell eligible Bazaar items in your inventory."));
-        c.setItem(47, icon(Items.BUNDLE, "Sell Sacks Now", "Sell eligible Bazaar items stored in sacks."));
-        c.setItem(48, icon(Items.BARRIER, "Close", "Close the Bazaar."));
-        c.setItem(49, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders."));
-        c.setItem(50, icon(Items.BOOK, "Bazaar History", "View your recent Bazaar activity."));
-        c.setItem(51, icon(Items.COMPARATOR, "Bazaar Settings", "Bazaar display settings."));
-        open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar");
+        openBazaarItems(player, "All");
     }
 
     private static SimpleContainer filledBazaarCategory(int size, Item paneItem) {
@@ -154,9 +132,11 @@ public final class SkyblockMenuHandler {
     }
     private static List<Item> bazaarItems(String category) {
         return CoinEconomy.sellableItems().stream().filter(item -> switch (category) {
+            case "All" -> true;
             case "Mining" -> isMiningItem(item);
             case "Farming" -> isFarmingItem(item);
             case "Gemstones" -> isGemstone(item);
+            case "Other" -> !isMiningItem(item) && !isFarmingItem(item) && !isGemstone(item);
             default -> !isMiningItem(item) && !isFarmingItem(item) && !isGemstone(item);
         }).toList();
     }
@@ -234,7 +214,8 @@ public final class SkyblockMenuHandler {
             case 9 -> openBazaarItems(player, "Farming");
             case 18 -> openBazaarItems(player, "Combat");
             case 27 -> openBazaarGemstoneTypes(player);
-            case 36, 45 -> openBazaar(player);
+            case 36 -> openBazaarItems(player, "Other");
+            case 45 -> openBazaarItems(player, "All");
             default -> { return false; }
         }
         return true;
@@ -251,8 +232,10 @@ public final class SkyblockMenuHandler {
         c.setItem(27, styledIcon(ruby == Items.AIR ? Items.AMETHYST_SHARD : ruby, "Gemstones",
                 ChatFormatting.LIGHT_PURPLE,
                 selectedCategory.equals("Gemstones") ? "Selected category" : "Switch to Gemstones."));
-        c.setItem(36, icon(Items.NETHER_STAR, "All Categories", "Return to the Bazaar category overview."));
-        c.setItem(45, icon(Items.COMPASS, "Category Menu", "Open the full Bazaar category menu."));
+        c.setItem(36, styledIcon(Items.BOOK, "Other", ChatFormatting.GRAY,
+                selectedCategory.equals("Other") ? "Selected category" : "Switch to Other products."));
+        c.setItem(45, styledIcon(Items.NETHER_STAR, "All Items", ChatFormatting.GOLD,
+                selectedCategory.equals("All") ? "Selected category" : "Show every Bazaar product."));
     }
 
     private static boolean matchesBazaarFilter(Item item, String category, String filter) {
@@ -540,19 +523,7 @@ public final class SkyblockMenuHandler {
             return true;
         }
         if (title.equals("Bazaar")) {
-            if (slot == 20) openBazaarMiningGroups(player);
-            else if (slot == 22) openBazaarItems(player, "Farming");
-            else if (slot == 24) openBazaarItems(player, "Combat");
-            else if (slot == 26) openBazaarGemstoneTypes(player);
-            else if (slot == 45) player.sendSystemMessage(Component.literal(
-                    "Search the Bazaar with /bazaar search <item name>. To remove the filter, use /bazaar search clear.")
-                    .withStyle(ChatFormatting.YELLOW));
-            else if (slot == 48) { clearBazaarSearch(player); OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); }
-            else if (slot == 49) openBazaarOrders(player);
-            else if (slot == 50) player.sendSystemMessage(Component.literal("No Bazaar history yet.")
-                    .withStyle(ChatFormatting.YELLOW));
-            else if (slot == 51) player.sendSystemMessage(Component.literal("Bazaar settings are not available yet.")
-                    .withStyle(ChatFormatting.YELLOW));
+            openBazaarItems(player, "All");
             return true;
         }
         if (title.startsWith("Bazaar: ")) {
