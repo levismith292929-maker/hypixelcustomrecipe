@@ -29,7 +29,7 @@ public final class UtilityCommands {
                 AccessoryBag.open(ctx.getSource().getPlayerOrException()); return 1;
             }));
             dispatcher.register(Commands.literal("tutorial").executes(ctx -> {
-                SkyblockPlayerState.get(ctx.getSource().getPlayerOrException()).giveGuideBook(
+                SkyblockPlayerState.get(ctx.getSource().getPlayerOrException()).sendTutorial(
                         ctx.getSource().getPlayerOrException());
                 return 1;
             }));
