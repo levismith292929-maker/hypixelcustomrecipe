@@ -342,6 +342,15 @@ public final class SkyblockMenuHandler {
         open(player, c, MenuType.GENERIC_9x3, 3, "Levels");
     }
 
+    public static void setBazaarSearch(ServerPlayer player, String query) {
+        String normalized = query == null ? "" : query.trim();
+        if (normalized.isBlank() || normalized.equalsIgnoreCase("clear")) BAZAAR_SEARCH.remove(player.getUUID());
+        else BAZAAR_SEARCH.put(player.getUUID(), normalized);
+        BAZAAR_PAGE.put(player.getUUID(), 0);
+        String category = BAZAAR_CATEGORY.getOrDefault(player.getUUID(), "Mining");
+        openBazaarItems(player, category);
+    }
+
     public static void setBazaarAmount(ServerPlayer player, int amount) {
         BAZAAR_AMOUNT.put(player.getUUID(), Math.max(1, Math.min(2304, amount)));
         Item selected = BAZAAR_SELECTED.get(player.getUUID());
