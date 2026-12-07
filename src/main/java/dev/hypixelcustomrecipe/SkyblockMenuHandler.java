@@ -72,7 +72,7 @@ public final class SkyblockMenuHandler {
 
 
     public static void openBazaar(ServerPlayer player) {
-        SimpleContainer c = filled(54);
+        SimpleContainer c = filledBazaarCategory(54, Items.PINK_STAINED_GLASS_PANE);
         c.setItem(4, styledIcon(Items.EMERALD, "Bazaar", ChatFormatting.GOLD,
                 "Select a category to browse products.",
                 "Use /bazaar search <item name> to find a product.",
@@ -88,6 +88,8 @@ public final class SkyblockMenuHandler {
         c.setItem(45, icon(Items.COMPASS, "Search", "Use /bazaar search <item name>.",
                 "Active search: " + (BAZAAR_SEARCH.getOrDefault(player.getUUID(), "").isBlank()
                         ? "None" : BAZAAR_SEARCH.get(player.getUUID()))));
+        c.setItem(46, icon(Items.EMERALD, "Sell Inventory Now", "Sell eligible Bazaar items in your inventory."));
+        c.setItem(47, icon(Items.BUNDLE, "Sell Sacks Now", "Sell eligible Bazaar items stored in sacks."));
         c.setItem(48, icon(Items.BARRIER, "Close", "Close the Bazaar."));
         c.setItem(49, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders."));
         c.setItem(50, icon(Items.BOOK, "Bazaar History", "View your recent Bazaar activity."));
@@ -155,7 +157,8 @@ public final class SkyblockMenuHandler {
                 (Item item) -> CoinEconomy.sellPrice(new ItemStack(item))).reversed());
         else items.sort(java.util.Comparator.comparing(item ->
                 new ItemStack(item).getHoverName().getString(), String.CASE_INSENSITIVE_ORDER));
-        int pages = Math.max(1, (items.size() + 35) / 36);
+        int pageSize = 34;
+        int pages = Math.max(1, (items.size() + pageSize - 1) / pageSize);
         page = Math.max(0, Math.min(page, pages - 1));
         BAZAAR_PAGE.put(player.getUUID(), page);
         Item pane = category.equals("Farming") ? Items.LIME_STAINED_GLASS_PANE
@@ -170,14 +173,14 @@ public final class SkyblockMenuHandler {
                 "Page " + (page + 1) + " of " + pages,
                 items.size() + " products."));
 
-        int start = page * 36;
+        int start = page * pageSize;
         BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
-        for (int i = 0; i < 36 && start + i < items.size(); i++) {
+        for (int i = 0; i < pageSize && start + i < items.size(); i++) {
             Item item = items.get(start + i);
             long reference = CoinEconomy.sellPrice(new ItemStack(item));
             long bestSell = market.lowestSellOfferPrice(item);
             long bestBuy = market.highestBuyPrice(item);
-            c.setItem(9 + i, icon(item, new ItemStack(item).getHoverName().getString(),
+            c.setItem(10 + i, icon(item, new ItemStack(item).getHoverName().getString(),
                     "----------------",
                     "Lowest Sell Offer: " + (bestSell > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestSell) : "None"),
                     "Highest Buy Order: " + (bestBuy > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestBuy) : "None"),
@@ -189,14 +192,14 @@ public final class SkyblockMenuHandler {
         }
         c.setItem(45, icon(Items.COMPASS, "Search", "Use /bazaar search <item name>.",
                 "Active search: " + (search.isBlank() ? "None" : search)));
-        c.setItem(46, icon(Items.ARROW, "Previous Page", "Browse the previous page."));
-        c.setItem(47, icon(Items.ARROW, "Next Page", "Browse the next page."));
+        c.setItem(46, icon(Items.EMERALD, "Sell Inventory Now", "Sell eligible Bazaar items in your inventory."));
+        c.setItem(47, icon(Items.BUNDLE, "Sell Sacks Now", "Sell eligible Bazaar items stored in sacks."));
         c.setItem(48, icon(Items.BARRIER, "Close", "Close the Bazaar."));
         c.setItem(49, icon(Items.CHEST, "Manage Orders", "View and cancel your active orders."));
         c.setItem(50, icon(Items.ARROW, "Categories", "Return to Bazaar categories."));
-        c.setItem(51, icon(Items.EMERALD, "Sell Inventory Now", "Sell all eligible Bazaar items."));
-        c.setItem(52, icon(Items.BUNDLE, "Sell Sacks Now", "Sell eligible items stored in sacks."));
-        c.setItem(53, icon(Items.COMPARATOR, "Bazaar Settings", "Bazaar display settings."));
+        c.setItem(51, icon(Items.COMPARATOR, "Bazaar Settings", "Bazaar display settings."));
+        c.setItem(52, icon(Items.ARROW, "Previous Page", "Browse the previous page."));
+        c.setItem(53, icon(Items.ARROW, "Next Page", "Browse the next page."));
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar: " + category);
     }
     private static void openBazaarItem(ServerPlayer player, Item item) {
@@ -210,7 +213,7 @@ public final class SkyblockMenuHandler {
             BAZAAR_PRICE.put(player.getUUID(), initial);
             BAZAAR_AMOUNT.put(player.getUUID(), 1);
         }
-        SimpleContainer c = filled(54);
+        SimpleContainer c = filledBazaarCategory(54, Items.PINK_STAINED_GLASS_PANE);
         c.setItem(4, styledIcon(item, new ItemStack(item).getHoverName().getString(), ChatFormatting.YELLOW,
                 "BAZAAR PRODUCT",
                 "----------------",
@@ -408,19 +411,16 @@ public final class SkyblockMenuHandler {
                 return true;
             }
             if (slot == 48) { OPEN_MENUS.remove(player.getUUID()); player.closeContainer(); return true; }
-            if (slot == 51 || slot == 52) {
-                player.sendSystemMessage(Component.literal("This Bazaar action is not available yet.")
+            if (slot == 46 || slot == 47 || slot == 51) {
+                player.sendSystemMessage(Component.literal(slot == 51
+                        ? "Bazaar settings are not available yet."
+                        : "Bulk selling from this menu is not available yet.")
                         .withStyle(ChatFormatting.YELLOW));
                 return true;
             }
-            if (slot == 53) {
-                player.sendSystemMessage(Component.literal("Bazaar settings are not available yet.")
-                        .withStyle(ChatFormatting.YELLOW));
-                return true;
-            }
-            if (slot == 46 || slot == 47) {
+            if (slot == 52 || slot == 53) {
                 int page = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0);
-                BAZAAR_PAGE.put(player.getUUID(), Math.max(0, page + (slot == 46 ? -1 : 1)));
+                BAZAAR_PAGE.put(player.getUUID(), Math.max(0, page + (slot == 52 ? -1 : 1)));
                 openBazaarItems(player, category);
                 return true;
             }
@@ -433,8 +433,8 @@ public final class SkyblockMenuHandler {
             if (BAZAAR_SORT.getOrDefault(player.getUUID(), "Name").equals("Value"))
                 items.sort(java.util.Comparator.comparingLong((Item item) -> CoinEconomy.sellPrice(new ItemStack(item))).reversed());
             else items.sort(java.util.Comparator.comparing(item -> new ItemStack(item).getHoverName().getString(), String.CASE_INSENSITIVE_ORDER));
-            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 36 + slot - 9;
-            if (slot >= 9 && slot < 45 && index >= 0 && index < items.size()) openBazaarItem(player, items.get(index));
+            int index = BAZAAR_PAGE.getOrDefault(player.getUUID(), 0) * 34 + slot - 10;
+            if (slot >= 10 && slot <= 43 && index >= 0 && index < items.size()) openBazaarItem(player, items.get(index));
             return true;
         }
         if (title.equals("Bazaar Item")) {
