@@ -1,6 +1,6 @@
 name: Build Fabric Mod
 # Build the current Bazaar GUI redesign and Wardrobe preset-column switching changes.
-# Keep the player-npc-ai branch in the push trigger so every source update is compiled.
+# Compile every push to the active development branch, including Bazaar fixes.
 
 on:
   push:
