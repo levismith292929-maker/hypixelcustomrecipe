@@ -159,7 +159,7 @@ public final class BazaarMarket extends SavedData {
             bought += count;
         }
         if (remaining > 0) {
-            long fallbackPrice = fallbackBuyPrice(item);
+            long fallbackPrice = emptyMarketBuyPrice(item);
             int count = remaining;
             long total = multiply(fallbackPrice, count);
             if (SkyblockPlayerState.get(buyer).trySpendCoins(total)) {
@@ -198,7 +198,7 @@ public final class BazaarMarket extends SavedData {
             int count = Math.min(remaining, available);
             if (count > 0) {
                 removeFromInventory(seller, item, count);
-                long total = multiply(fallbackSellPrice(item), count);
+                long total = multiply(emptyMarketSellPrice(item), count);
                 SkyblockPlayerState.get(seller).addCoins(seller, total);
                 sold += count;
             }
