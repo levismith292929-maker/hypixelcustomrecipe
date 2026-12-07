@@ -1,5 +1,5 @@
 name: Build Fabric Mod
-# Validate Wardrobe preset-column switching changes.
+# Build Bazaar GUI redesign and Wardrobe preset-column switching changes.
 
 on:
   push:
