@@ -221,19 +221,19 @@ public final class SkyblockMenuHandler {
                 "Live orders from online players only."));
         List<BazaarMarket.Order> sells = market.visibleOrders(player, item, BazaarMarket.Side.SELL, 8);
         List<BazaarMarket.Order> buys = market.visibleOrders(player, item, BazaarMarket.Side.BUY, 8);
-        c.setItem(9, styledIcon(Items.RED_STAINED_GLASS_PANE, "Sell Offers", ChatFormatting.RED,
+        c.setItem(9, styledIcon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_stained_glass_pane")), "Sell Offers", ChatFormatting.RED,
                 "Lowest-priced offers appear first."));
-        c.setItem(27, styledIcon(Items.LIME_STAINED_GLASS_PANE, "Buy Orders", ChatFormatting.GREEN,
+        c.setItem(27, styledIcon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "lime_stained_glass_pane")), "Buy Orders", ChatFormatting.GREEN,
                 "Highest-priced orders appear first."));
         for (int i = 0; i < sells.size(); i++) {
             BazaarMarket.Order order = sells.get(i);
-            c.setItem(10 + i, icon(Items.RED_STAINED_GLASS_PANE, "Sell Offer #" + (i + 1),
+            c.setItem(10 + i, icon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "red_stained_glass_pane")), "Sell Offer #" + (i + 1),
                     "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()) + " coins/item",
                     "Available: " + order.amount() + " items"));
         }
         for (int i = 0; i < buys.size(); i++) {
             BazaarMarket.Order order = buys.get(i);
-            c.setItem(28 + i, icon(Items.LIME_STAINED_GLASS_PANE, "Buy Order #" + (i + 1),
+            c.setItem(28 + i, icon(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "lime_stained_glass_pane")), "Buy Order #" + (i + 1),
                     "Price: " + String.format(java.util.Locale.ROOT, "%,d", order.price()) + " coins/item",
                     "Wanted: " + order.amount() + " items"));
         }
