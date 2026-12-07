@@ -113,6 +113,9 @@ public final class WardrobeHandler {
             }
             if (CLEAR_MODE.getOrDefault(player.getUUID(), false)) {
                 List<ItemStack> removed = sets(player).remove(outfit);
+                if (ACTIVE_OUTFIT.getOrDefault(player.getUUID(), -1) == outfit) {
+                    ACTIVE_OUTFIT.remove(player.getUUID());
+                }
                 returnArmorToPlayer(player, removed);
                 player.sendSystemMessage(Component.literal("Cleared Wardrobe Slot " + (outfit + 1) + ".")
                         .withStyle(ChatFormatting.YELLOW));
