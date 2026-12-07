@@ -409,10 +409,12 @@ public final class SkyblockMenuHandler {
                 }
                 BAZAAR_AMOUNT.put(player.getUUID(), Math.max(1, Math.min(2304, inventoryAmount)));
                 openBazaarItem(player, item);
-            } else if (slot == 40) {
+            } else if (slot == 48) {
                 openBazaarOrders(player);
-            } else if (slot == 46 || slot == 49) {
+            } else if (slot == 45) {
                 openBazaarItems(player, BAZAAR_CATEGORY.getOrDefault(player.getUUID(), "Mining"));
+            } else if (slot == 50) {
+                openBazaar(player);
             }
             return true;
         }
