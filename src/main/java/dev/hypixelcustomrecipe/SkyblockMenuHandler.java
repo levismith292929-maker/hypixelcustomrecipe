@@ -183,6 +183,8 @@ public final class SkyblockMenuHandler {
                     "----------------",
                     "Lowest Sell Offer: " + (bestSell > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestSell) : "None"),
                     "Highest Buy Order: " + (bestBuy > 0 ? String.format(java.util.Locale.ROOT, "%,d", bestBuy) : "None"),
+                    "Empty-market buy: " + String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketBuyPrice(item)) + " coins",
+                    "Empty-market sell: " + String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketSellPrice(item)) + " coins",
                     "NPC Value: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                     " ",
                     "Click to view product details."));
