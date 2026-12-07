@@ -1,6 +1,7 @@
 package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.DatapackItems;
+import dev.hypixelcustomrecipe.AuctionHouse;
 import dev.hypixelcustomrecipe.SkyblockAbilityHandler;
 import dev.hypixelcustomrecipe.SkyblockMenuHandler;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +33,8 @@ public abstract class StatViewerMenuMixin {
             return;
         }
 
-        if (SkyblockMenuHandler.handleMenuClick(serverPlayer, slotId, button, clickType)) {
+        if (AuctionHouse.handleMenuClick(serverPlayer, slotId, button, clickType)
+                || SkyblockMenuHandler.handleMenuClick(serverPlayer, slotId, button, clickType)) {
             ci.cancel();
             return;
         }
