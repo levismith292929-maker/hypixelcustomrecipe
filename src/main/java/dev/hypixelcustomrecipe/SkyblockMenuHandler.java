@@ -480,7 +480,7 @@ public final class SkyblockMenuHandler {
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
         } else if (title.equals("Levels") && slot == 20) {
-            SkyblockPlayerState.get(player).giveGuideBook(player);
+            SkyblockPlayerState.get(player).sendTutorial(player);
             openLevels(player);
         } else if (title.equals("Stats") && slot == 10) {
             openLevels(player);
