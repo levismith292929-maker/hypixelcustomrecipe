@@ -362,7 +362,7 @@ public final class SkyblockMenuHandler {
             return true;
         }
         if (title.equals("Bazaar Item")) {
-            if (slot == 31) {
+            if (slot == 40) {
                 Item selected = BAZAAR_SELECTED.get(player.getUUID());
                 if (selected != null) openBazaarOrderBook(player, selected);
                 return true;
@@ -372,22 +372,22 @@ public final class SkyblockMenuHandler {
             BazaarMarket market = BazaarMarket.get((ServerLevel) player.level());
             int amount = BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1);
             long price = BAZAAR_PRICE.getOrDefault(player.getUUID(), Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item))));
-            if (slot == 19) {
+            if (slot == 10) {
                 int count = market.buyNow(player, item, amount);
                 player.sendSystemMessage(Component.literal(count > 0 ? "Bought " + count + " " + new ItemStack(item).getHoverName().getString() + "." : "No matching sell offers or insufficient coins.")
                         .withStyle(count > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
                 openBazaarItem(player, item);
-            } else if (slot == 25) {
+            } else if (slot == 12) {
                 int count = market.sellNow(player, item, amount);
                 player.sendSystemMessage(Component.literal(count > 0 ? "Sold " + count + " " + new ItemStack(item).getHoverName().getString() + "." : "No matching buy orders or you do not have the item.")
                         .withStyle(count > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
                 openBazaarItem(player, item);
-            } else if (slot == 21) {
+            } else if (slot == 14) {
                 boolean ok = market.createBuyOrder(player, item, amount, price);
                 player.sendSystemMessage(Component.literal(ok ? "Buy order created. Coins have been reserved." : "Not enough coins for that buy order.")
                         .withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
                 openBazaarItem(player, item);
-            } else if (slot == 23) {
+            } else if (slot == 16) {
                 boolean ok = market.createSellOffer(player, item, amount, price);
                 player.sendSystemMessage(Component.literal(ok ? "Sell offer created. Items have been reserved." : "You do not have enough of that item.")
                         .withStyle(ok ? ChatFormatting.GREEN : ChatFormatting.RED));
