@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -36,9 +37,20 @@ public final class BazaarCommand {
                                                     .withStyle(ChatFormatting.GREEN));
                                             return 1;
                                         })))
+                        .then(Commands.literal("search")
+                                .then(Commands.argument("item_name", StringArgumentType.greedyString())
+                                        .executes(context -> {
+                                            ServerPlayer player = context.getSource().getPlayerOrException();
+                                            String query = StringArgumentType.getString(context, "item_name");
+                                            SkyblockMenuHandler.setBazaarSearch(player, query);
+                                            player.sendSystemMessage(Component.literal(query.equalsIgnoreCase("clear")
+                                                    ? "Bazaar search cleared." : "Searching Bazaar for: " + query)
+                                                    .withStyle(ChatFormatting.GREEN));
+                                            return 1;
+                                        })))
                         .executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                    "Use /bazaar amount <1-2304> or /bazaar price <coins> while viewing a Bazaar item."), false);
+                                    "Use /bazaar amount <1-2304>, /bazaar price <coins>, or /bazaar search <item name> while viewing the Bazaar."), false);
                             return 1;
                         })));
     }
