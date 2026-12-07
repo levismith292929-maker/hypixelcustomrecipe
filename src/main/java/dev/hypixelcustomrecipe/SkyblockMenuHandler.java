@@ -303,7 +303,7 @@ public final class SkyblockMenuHandler {
                 "Level: " + state.combatLevel(), "XP: " + state.combatExperience() + "/" + state.combatExperienceRequired()));
         c.setItem(16, icon(Items.WHEAT, "Farming Level",
                 "Level: " + state.farmingLevel(), "XP: " + state.farmingExperience() + "/" + state.farmingExperienceRequired()));
-        c.setItem(20, toggle(Items.BOOK, "Join Tutorial", state.tutorialEnabled(), "Shows the SkyBlock guide when you join."));
+        c.setItem(20, icon(Items.WRITTEN_BOOK, "SkyBlock Guide", "Click to receive the guide book.", "Covers levels, mining, farming, combat,", "sacks, wardrobe, Bazaar, coins, and settings."));
         c.setItem(22, icon(Items.BARRIER, "Go Back", "Return to the Menu."));
         open(player, c, MenuType.GENERIC_9x3, 3, "Levels");
     }
@@ -480,7 +480,7 @@ public final class SkyblockMenuHandler {
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
         } else if (title.equals("Levels") && slot == 20) {
-            SkyblockPlayerState.get(player).toggleTutorial();
+            SkyblockPlayerState.get(player).giveGuideBook(player);
             openLevels(player);
         } else if (title.equals("Stats") && slot == 10) {
             openLevels(player);
