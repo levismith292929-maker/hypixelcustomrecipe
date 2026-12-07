@@ -59,7 +59,8 @@ public final class WardrobeHandler {
                 if (slot < 0 || slot >= 36 || stack.isEmpty()) return false;
                 int outfit = slot % SET_COUNT;
                 int piece = slot / SET_COUNT;
-                return outfit < unlockedSlotCount(player) && stack.canEquip(ARMOR_SLOTS[piece], player);
+                return outfit < unlockedSlotCount(player) && stack.get(DataComponents.EQUIPPABLE) != null
+                        && stack.get(DataComponents.EQUIPPABLE).slot() == ARMOR_SLOTS[piece];
             }
             @Override public void setChanged() {
                 super.setChanged();
@@ -218,7 +219,7 @@ public final class WardrobeHandler {
     }
 
     private static void refresh(ServerPlayer player, SimpleContainer inventory) {
-        ItemStack pane = named(Items.BLACK_STAINED_GLASS_PANE, " ");
+        ItemStack pane = named(BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("minecraft", "black_stained_glass_pane")), " ");
         for (int i = 0; i < MENU_SIZE; i++) inventory.setItem(i, pane.copy());
         for (int outfit = 0; outfit < SET_COUNT; outfit++) {
             List<ItemStack> set = sets(player).get(outfit);
