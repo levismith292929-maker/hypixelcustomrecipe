@@ -485,7 +485,7 @@ public final class AuctionHouse extends SavedData {
         ItemStack pane = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:black_stained_glass_pane")));
         pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
         for (int i = 0; i < 54; i++) menu.setItem(i, pane.copy());
-        if (!d.stackData().isBlank()) menu.setItem(13, decodeStack(player, d.stackData()));
+        if (!d.stackData().isBlank()) menu.setItem(22, decodeStack(player, d.stackData()));
         ItemStack price = new ItemStack(Items.GOLD_INGOT);
         price.set(DataComponents.CUSTOM_NAME, Component.literal("Starting Price: " + format(d.price()) + " coins").withStyle(ChatFormatting.GOLD));
         price.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Use /ahm price <price>").withStyle(ChatFormatting.GRAY))));
@@ -525,7 +525,7 @@ public final class AuctionHouse extends SavedData {
         if (type != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
         if (open.creating()) {
             AuctionHouse h = get((ServerLevel) player.level());
-            if (slot == 13) {
+            if (slot == 22) {
                 Draft d = h.draft(player);
                 ItemStack cursor = player.containerMenu.getCarried().copy();
                 ItemStack current = d.stackData().isBlank() ? ItemStack.EMPTY : decodeStack(player, d.stackData());
