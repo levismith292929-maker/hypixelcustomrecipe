@@ -40,25 +40,29 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Persistent Auction House with bidding, expiry, seller management and offline claims. */
 public final class AuctionHouse extends SavedData {
-    private static final long AUCTION_DURATION_MS = 48L * 60L * 60L * 1000L;
+    private static final long DEFAULT_AUCTION_DURATION_MS = 48L * 60L * 60L * 1000L;
     private static int expiryCheckTicks;
-    private record Auction(UUID id, UUID owner, long startPrice, long highestBid,
+    private record Auction(UUID id, String customId, UUID owner, long startPrice, long highestBid,
                           UUID bidder, long expiresAt, String stackData) {}
-    private record Open(int menuId, boolean managing, List<UUID> slots) {}
+    private record Draft(long price, long durationMs, String customId, String stackData) {}
+    private record Open(int menuId, boolean managing, boolean creating, List<UUID> slots) {}
     private static final Map<UUID, Open> OPEN = new ConcurrentHashMap<>();
     private static final Map<UUID, UUID> SELECTED = new ConcurrentHashMap<>();
     private final List<Auction> auctions = new ArrayList<>();
     private final Map<UUID, Long> pendingCoins = new HashMap<>();
     private final Map<UUID, List<String>> pendingItems = new HashMap<>();
+    private final Map<UUID, Draft> drafts = new HashMap<>();
 
     private static final Codec<AuctionHouse> CODEC = Codec.STRING.listOf().xmap(
             AuctionHouse::new, house -> {
                 List<String> values = new ArrayList<>();
-                house.auctions.forEach(a -> values.add("A2|" + a.id() + "|" + a.owner() + "|" +
+                house.auctions.forEach(a -> values.add("A3|" + a.id() + "|" + (a.customId().isBlank() ? "-" : a.customId()) + "|" + a.owner() + "|" +
                         a.startPrice() + "|" + a.highestBid() + "|" +
                         (a.bidder() == null ? "-" : a.bidder()) + "|" + a.expiresAt() + "|" + a.stackData()));
                 house.pendingCoins.forEach((id, coins) -> values.add("C|" + id + "|" + coins));
                 house.pendingItems.forEach((id, stacks) -> stacks.forEach(stack -> values.add("I|" + id + "|" + stack)));
+                house.drafts.forEach((id, d) -> values.add("D|" + id + "|" + d.price() + "|" +
+                        d.durationMs() + "|" + (d.customId().isBlank() ? "-" : d.customId()) + "|" + d.stackData()));
                 return values;
             });
     private static final SavedDataType<AuctionHouse> TYPE = new SavedDataType<>(
@@ -70,19 +74,27 @@ public final class AuctionHouse extends SavedData {
         for (String value : encoded) {
             try {
                 String[] p = value.split("\\|", -1);
-                if (p.length == 8 && p[0].equals("A2")) {
-                    auctions.add(new Auction(UUID.fromString(p[1]), UUID.fromString(p[2]),
+                if (p.length == 9 && p[0].equals("A3")) {
+                    auctions.add(new Auction(UUID.fromString(p[1]), p[2].equals("-") ? "" : p[2],
+                            UUID.fromString(p[3]), Math.max(1L, Long.parseLong(p[4])),
+                            Math.max(0L, Long.parseLong(p[5])),
+                            p[6].equals("-") ? null : UUID.fromString(p[6]),
+                            Long.parseLong(p[7]), p[8]));
+                } else if (p.length == 8 && p[0].equals("A2")) {
+                    auctions.add(new Auction(UUID.fromString(p[1]), "", UUID.fromString(p[2]),
                             Math.max(1L, Long.parseLong(p[3])), Math.max(0L, Long.parseLong(p[4])),
-                            p[5].equals("-") ? null : UUID.fromString(p[5]),
-                            Long.parseLong(p[6]), p[7]));
+                            p[5].equals("-") ? null : UUID.fromString(p[5]), Long.parseLong(p[6]), p[7]));
                 } else if (p.length == 5 && p[0].equals("A")) {
-                    auctions.add(new Auction(UUID.fromString(p[1]), UUID.fromString(p[2]),
+                    auctions.add(new Auction(UUID.fromString(p[1]), "", UUID.fromString(p[2]),
                             Math.max(1L, Long.parseLong(p[3])), 0L, null,
-                            System.currentTimeMillis() + AUCTION_DURATION_MS, p[4]));
+                            System.currentTimeMillis() + DEFAULT_AUCTION_DURATION_MS, p[4]));
                 } else if (p.length == 3 && p[0].equals("C")) {
                     pendingCoins.merge(UUID.fromString(p[1]), Math.max(0L, Long.parseLong(p[2])), AuctionHouse::addSaturated);
                 } else if (p.length == 3 && p[0].equals("I")) {
                     pendingItems.computeIfAbsent(UUID.fromString(p[1]), ignored -> new ArrayList<>()).add(p[2]);
+                } else if (p.length == 6 && p[0].equals("D")) {
+                    drafts.put(UUID.fromString(p[1]), new Draft(Math.max(1L, Long.parseLong(p[2])),
+                            Math.max(1000L, Long.parseLong(p[3])), p[4].equals("-") ? "" : p[4], p[5]));
                 }
             } catch (RuntimeException ignored) {}
         }
@@ -98,22 +110,53 @@ public final class AuctionHouse extends SavedData {
                 open(ctx.getSource().getPlayerOrException(), false);
                 return 1;
             }));
-            dispatcher.register(Commands.literal("ahm").executes(ctx -> {
-                open(ctx.getSource().getPlayerOrException(), true);
+            dispatcher.register(Commands.literal("ahcreate").executes(ctx -> {
+                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                get((ServerLevel) player.level()).openCreate(player);
                 return 1;
             }));
-            dispatcher.register(Commands.literal("ahp")
-                    .then(Commands.argument("price", com.mojang.brigadier.arguments.LongArgumentType.longArg(1L))
+            dispatcher.register(Commands.literal("ahm")
+                    .then(Commands.literal("manage").executes(ctx -> {
+                        open(ctx.getSource().getPlayerOrException(), true);
+                        return 1;
+                    }))
+                    .then(Commands.literal("price")
+                            .then(Commands.argument("price", com.mojang.brigadier.arguments.LongArgumentType.longArg(1L))
+                                    .executes(ctx -> {
+                                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                        AuctionHouse h = get((ServerLevel) player.level());
+                                        h.updateDraft(player, com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "price"), null, null);
+                                        h.openCreate(player);
+                                        return 1;
+                                    })))
+                    .then(Commands.literal("time")
+                            .then(Commands.argument("amount", com.mojang.brigadier.arguments.LongArgumentType.longArg(1L))
+                                    .then(Commands.literal("seconds").executes(ctx -> setDraftTime(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "amount"), 1000L)))
+                                    .then(Commands.literal("minutes").executes(ctx -> setDraftTime(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "amount"), 60000L)))
+                                    .then(Commands.literal("hours").executes(ctx -> setDraftTime(ctx.getSource().getPlayerOrException(), com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "amount"), 3600000L)))))
+                    .then(Commands.literal("cancel")
+                            .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                    .executes(ctx -> get((ServerLevel) ctx.getSource().getLevel()).cancelById(
+                                            ctx.getSource().getPlayerOrException(),
+                                            com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id")) ? 1 : 0)))
+                    .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
                             .executes(ctx -> {
                                 ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                long price = com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "price");
-                                boolean listed = get((ServerLevel) player.level()).create(player, price);
-                                player.sendSystemMessage(Component.literal(listed
-                                        ? "Auction listed with a starting bid of " + format(price) + " coins (48 hours)."
-                                        : "Hold an item to auction, and use a positive starting price.")
-                                        .withStyle(listed ? ChatFormatting.GREEN : ChatFormatting.RED));
-                                return listed ? 1 : 0;
-                            })));
+                                String customId = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id");
+                                AuctionHouse h = get((ServerLevel) player.level());
+                                if (h.isActiveId(customId)) {
+                                    player.sendSystemMessage(Component.literal("That ID is already used by an active auction.").withStyle(ChatFormatting.RED));
+                                } else {
+                                    h.updateDraft(player, null, null, customId);
+                                    h.openCreate(player);
+                                }
+                                return 1;
+                            }))
+                    .executes(ctx -> {
+                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                        open(player, true);
+                        return 1;
+                    }));
             dispatcher.register(Commands.literal("ahbid")
                     .then(Commands.argument("amount", com.mojang.brigadier.arguments.LongArgumentType.longArg(1L))
                             .executes(ctx -> {
@@ -161,20 +204,93 @@ public final class AuctionHouse extends SavedData {
         }
     }
 
+    private static int setDraftTime(ServerPlayer player, long amount, long multiplier) {
+        long duration;
+        try { duration = Math.multiplyExact(amount, multiplier); }
+        catch (ArithmeticException ex) { player.sendSystemMessage(Component.literal("That duration is too large.").withStyle(ChatFormatting.RED)); return 0; }
+        AuctionHouse h = get((ServerLevel) player.level());
+        h.updateDraft(player, null, duration, null);
+        h.openCreate(player);
+        return 1;
+    }
+
+    private boolean isActiveId(String id) {
+        return auctions.stream().anyMatch(a -> a.customId().equalsIgnoreCase(id) || a.id().toString().equalsIgnoreCase(id));
+    }
+
+    private Auction findById(String id) {
+        return auctions.stream().filter(a -> a.customId().equalsIgnoreCase(id) || a.id().toString().equalsIgnoreCase(id)).findFirst().orElse(null);
+    }
+
+    private boolean cancelById(ServerPlayer player, String id) {
+        Auction a = findById(id);
+        if (a == null || !a.owner().equals(player.getUUID())) {
+            player.sendSystemMessage(Component.literal("You don't have an active auction with that ID.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (a.bidder() != null) {
+            player.sendSystemMessage(Component.literal("You cannot cancel an auction after it receives a bid.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        auctions.remove(a);
+        giveOrQueue(player.level().getServer(), player.getUUID(), a.stackData());
+        setDirty();
+        player.sendSystemMessage(Component.literal("Auction cancelled and item returned.").withStyle(ChatFormatting.GREEN));
+        open(player, false);
+        return true;
+    }
+
+    private Draft draft(ServerPlayer player) {
+        return drafts.computeIfAbsent(player.getUUID(), ignored -> new Draft(1L, DEFAULT_AUCTION_DURATION_MS, "", ""));
+    }
+
+    private void updateDraft(ServerPlayer player, Long price, Long duration, String customId) {
+        Draft d = draft(player);
+        drafts.put(player.getUUID(), new Draft(price == null ? d.price() : price,
+                duration == null ? d.durationMs() : duration,
+                customId == null ? d.customId() : customId, d.stackData()));
+        setDirty();
+        player.sendSystemMessage(Component.literal("Auction draft updated.").withStyle(ChatFormatting.GREEN));
+    }
+
+    private void saveDraftItem(ServerPlayer player, ItemStack stack) {
+        Draft d = draft(player);
+        String data = stack.isEmpty() ? "" : encodeStack(player, stack);
+        drafts.put(player.getUUID(), new Draft(d.price(), d.durationMs(), d.customId(), data));
+        setDirty();
+    }
+
+    private boolean createDraftAuction(ServerPlayer player) {
+        Draft d = draft(player);
+        if (d.stackData().isBlank()) {
+            player.sendSystemMessage(Component.literal("Place an item in the auction slot first.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (d.price() < 1) {
+            player.sendSystemMessage(Component.literal("Set a starting price with /ahm price <price>.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (!d.customId().isBlank() && isActiveId(d.customId())) {
+            player.sendSystemMessage(Component.literal("That custom ID is already used by an active auction.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        auctions.add(new Auction(UUID.randomUUID(), d.customId(), player.getUUID(), d.price(), 0L, null,
+                System.currentTimeMillis() + d.durationMs(), d.stackData()));
+        drafts.put(player.getUUID(), new Draft(d.price(), d.durationMs(), "", ""));
+        setDirty();
+        player.sendSystemMessage(Component.literal("Auction listed successfully.").withStyle(ChatFormatting.GREEN));
+        open(player, false);
+        return true;
+    }
+
     private boolean create(ServerPlayer player, long price) {
         ItemStack held = player.getMainHandItem();
         if (held.isEmpty() || price <= 0) return false;
-        try {
-            String data = encodeStack(player, held);
-            auctions.add(new Auction(UUID.randomUUID(), player.getUUID(), price, 0L, null,
-                    System.currentTimeMillis() + AUCTION_DURATION_MS, data));
-            held.shrink(held.getCount());
-            setDirty();
-            return true;
-        } catch (RuntimeException exception) {
-            player.sendSystemMessage(Component.literal("That item could not be serialized for auction.").withStyle(ChatFormatting.RED));
-            return false;
-        }
+        saveDraftItem(player, held);
+        held.shrink(held.getCount());
+        updateDraft(player, price, null, null);
+        openCreate(player);
+        return true;
     }
 
     private long minimumBid(Auction auction) {
@@ -213,7 +329,7 @@ public final class AuctionHouse extends SavedData {
             if (previousBidder != null) SkyblockPlayerState.get(previousBidder).addCoins(previousBidder, auction.highestBid());
             else queueCoins(auction.bidder(), auction.highestBid());
         }
-        Auction updated = new Auction(auction.id(), auction.owner(), auction.startPrice(),
+        Auction updated = new Auction(auction.id(), auction.customId(), auction.owner(), auction.startPrice(),
                 amount, player.getUUID(), auction.expiresAt(), auction.stackData());
         replace(auction, updated);
         setDirty();
@@ -331,6 +447,9 @@ public final class AuctionHouse extends SavedData {
         ItemStack manage = new ItemStack(Items.WRITABLE_BOOK);
         manage.set(DataComponents.CUSTOM_NAME, Component.literal(managing ? "Browse Auctions" : "My Auctions").withStyle(ChatFormatting.GREEN));
         menu.setItem(45, manage);
+        ItemStack listItem = new ItemStack(Items.ANVIL);
+        listItem.set(DataComponents.CUSTOM_NAME, Component.literal("List Item").withStyle(ChatFormatting.GREEN));
+        menu.setItem(47, listItem);
         ItemStack refresh = new ItemStack(Items.CLOCK);
         refresh.set(DataComponents.CUSTOM_NAME, Component.literal("Refresh").withStyle(ChatFormatting.YELLOW));
         menu.setItem(48, refresh);
@@ -340,7 +459,7 @@ public final class AuctionHouse extends SavedData {
         int id = player.openMenu(new SimpleMenuProvider(
                 (syncId, inventory, owner) -> new ChestMenu(MenuType.GENERIC_9x6, syncId, inventory, menu, 6),
                 Component.literal(managing ? "Your Auctions" : "Auction House"))).orElse(-1);
-        OPEN.put(player.getUUID(), new Open(id, managing, slotIds));
+        OPEN.put(player.getUUID(), new Open(id, managing, false, slotIds));
     }
 
     private static String remaining(long expiry) {
@@ -355,13 +474,86 @@ public final class AuctionHouse extends SavedData {
         return online == null ? id.toString().substring(0, 8) : online.getGameProfile().name();
     }
 
+    private void openCreate(ServerPlayer player) {
+        Draft d = draft(player);
+        SimpleContainer menu = new SimpleContainer(54) {
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
+        };
+        ItemStack pane = new ItemStack(Items.BLACK_STAINED_GLASS_PANE);
+        pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
+        for (int i = 0; i < 54; i++) menu.setItem(i, pane.copy());
+        if (!d.stackData().isBlank()) menu.setItem(13, decodeStack(player, d.stackData()));
+        ItemStack price = new ItemStack(Items.GOLD_INGOT);
+        price.set(DataComponents.CUSTOM_NAME, Component.literal("Starting Price: " + format(d.price()) + " coins").withStyle(ChatFormatting.GOLD));
+        price.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Use /ahm price <price>").withStyle(ChatFormatting.GRAY))));
+        menu.setItem(29, price);
+        ItemStack time = new ItemStack(Items.CLOCK);
+        time.set(DataComponents.CUSTOM_NAME, Component.literal("Duration: " + durationLabel(d.durationMs())).withStyle(ChatFormatting.YELLOW));
+        time.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("/ahm time <amount> <seconds|minutes|hours>").withStyle(ChatFormatting.GRAY))));
+        menu.setItem(31, time);
+        ItemStack custom = new ItemStack(Items.NAME_TAG);
+        custom.set(DataComponents.CUSTOM_NAME, Component.literal("Custom ID: " + (d.customId().isBlank() ? "Not set" : d.customId())).withStyle(ChatFormatting.AQUA));
+        custom.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("/ahm <id> (must be unique)").withStyle(ChatFormatting.GRAY))));
+        menu.setItem(33, custom);
+        ItemStack create = new ItemStack(Items.EMERALD);
+        create.set(DataComponents.CUSTOM_NAME, Component.literal("Create Auction").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        menu.setItem(47, create);
+        ItemStack back = new ItemStack(Items.ARROW);
+        back.set(DataComponents.CUSTOM_NAME, Component.literal("Back to Auction House").withStyle(ChatFormatting.YELLOW));
+        menu.setItem(45, back);
+        ItemStack close = new ItemStack(Items.BARRIER);
+        close.set(DataComponents.CUSTOM_NAME, Component.literal("Close").withStyle(ChatFormatting.RED));
+        menu.setItem(49, close);
+        int id = player.openMenu(new SimpleMenuProvider(
+                (syncId, inventory, owner) -> new ChestMenu(MenuType.GENERIC_9x6, syncId, inventory, menu, 6),
+                Component.literal("Create Auction"))).orElse(-1);
+        OPEN.put(player.getUUID(), new Open(id, false, true, List.of()));
+    }
+
+    private static String durationLabel(long ms) {
+        if (ms % 3600000L == 0) return (ms / 3600000L) + " hours";
+        if (ms % 60000L == 0) return (ms / 60000L) + " minutes";
+        return (ms / 1000L) + " seconds";
+    }
+
     public static boolean handleMenuClick(ServerPlayer player, int slot, int button, ContainerInput type) {
         Open open = OPEN.get(player.getUUID());
         if (open == null || player.containerMenu.containerId != open.menuId()) return false;
         if (type != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
+        if (open.creating()) {
+            AuctionHouse h = get((ServerLevel) player.level());
+            if (slot == 13) {
+                Draft d = h.draft(player);
+                ItemStack cursor = player.containerMenu.getCarried().copy();
+                ItemStack current = d.stackData().isBlank() ? ItemStack.EMPTY : decodeStack(player, d.stackData());
+                if (cursor.isEmpty()) {
+                    player.containerMenu.setCarried(current);
+                    h.saveDraftItem(player, ItemStack.EMPTY);
+                } else if (current.isEmpty()) {
+                    h.saveDraftItem(player, cursor);
+                    player.containerMenu.setCarried(ItemStack.EMPTY);
+                } else {
+                    player.containerMenu.setCarried(current);
+                    h.saveDraftItem(player, cursor);
+                }
+                h.openCreate(player);
+                return true;
+            }
+            if (slot == 47) {
+                h.createDraftAuction(player);
+                return true;
+            }
+            if (slot == 45) { open(player, false); return true; }
+            if (slot == 49) { OPEN.remove(player.getUUID()); player.closeContainer(); return true; }
+            return true;
+        }
         if (slot == 49) {
             OPEN.remove(player.getUUID());
             player.closeContainer();
+            return true;
+        }
+        if (slot == 47 && !open.managing()) {
+            get((ServerLevel) player.level()).openCreate(player);
             return true;
         }
         if (slot == 45) {
