@@ -479,8 +479,17 @@ public final class AuctionHouse extends SavedData {
 
     private void openCreate(ServerPlayer player) {
         Draft d = draft(player);
+        boolean[] loading = {true};
         SimpleContainer menu = new SimpleContainer(54) {
-            @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
+            @Override public boolean canPlaceItem(int slot, ItemStack stack) {
+                return slot == 13 && !stack.isEmpty();
+            }
+            @Override public void setChanged() {
+                super.setChanged();
+                if (!loading[0]) {
+                    saveDraftItem(player, getItem(13));
+                }
+            }
         };
         ItemStack pane = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:black_stained_glass_pane")));
         pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
@@ -488,6 +497,7 @@ public final class AuctionHouse extends SavedData {
             if (i != 13) menu.setItem(i, pane.copy());
         }
         if (!d.stackData().isBlank()) menu.setItem(13, decodeStack(player, d.stackData()));
+        loading[0] = false;
         ItemStack price = new ItemStack(Items.GOLD_INGOT);
         price.set(DataComponents.CUSTOM_NAME, Component.literal("Starting Price: " + format(d.price()) + " coins").withStyle(ChatFormatting.GOLD));
         price.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Use /ahm price <price>").withStyle(ChatFormatting.GRAY))));
@@ -527,23 +537,9 @@ public final class AuctionHouse extends SavedData {
         if (type != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
         if (open.creating()) {
             AuctionHouse h = get((ServerLevel) player.level());
-            if (slot == 13) {
-                Draft d = h.draft(player);
-                ItemStack cursor = player.containerMenu.getCarried().copy();
-                ItemStack current = d.stackData().isBlank() ? ItemStack.EMPTY : decodeStack(player, d.stackData());
-                if (cursor.isEmpty()) {
-                    player.containerMenu.setCarried(current);
-                    h.saveDraftItem(player, ItemStack.EMPTY);
-                } else if (current.isEmpty()) {
-                    h.saveDraftItem(player, cursor);
-                    player.containerMenu.setCarried(ItemStack.EMPTY);
-                } else {
-                    player.containerMenu.setCarried(current);
-                    h.saveDraftItem(player, cursor);
-                }
-                h.openCreate(player);
-                return true;
-            }
+            // Let vanilla handle the actual item slot and player inventory, including shift-click.
+            // The create-menu container persists slot 13 through setChanged().
+            if (slot == 13 || slot >= 54) return false;
             if (slot == 47) {
                 h.createDraftAuction(player);
                 return true;
