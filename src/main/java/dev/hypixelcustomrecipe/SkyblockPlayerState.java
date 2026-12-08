@@ -101,6 +101,8 @@ public final class SkyblockPlayerState {
     private int astraeaDefenseTicks;
     private int currentHealth;
     private int maximumHealth;
+    /** Permanent custom Health lost to Voidridden Ravager iron-block hits (10 units = 1 HP). */
+    private int voidRavagerHealthPenalty;
     private int maxorLaserStacks;
     private int necronCorruptDamage;
     private int necronFlameWallStacks;
@@ -233,6 +235,12 @@ public final class SkyblockPlayerState {
     public double damageMultiplier() { return activePet.damageMultiplier() * (keepInventoryEnabled ? 0.95D : 1.0D); }
     public int currentHealth() { return currentHealth; }
     public int maximumHealth() { return maximumHealth; }
+    /** Permanently removes five displayed HP per iron-block hit. */
+    public void applyVoidRavagerHealthPenalty() {
+        voidRavagerHealthPenalty = (int) Math.min(Integer.MAX_VALUE, (long) voidRavagerHealthPenalty + 50L);
+        maximumHealth = Math.max(1, maximumHealth - 50);
+        currentHealth = Math.min(currentHealth, maximumHealth);
+    }
     public void addMaxorLaserStack() { maxorLaserStacks++; }
     public void clearMaxorLaserStacks() { maxorLaserStacks = 0; }
     /** Corrupt damage permanently lowers the encounter's healing ceiling until reset. */
@@ -549,6 +557,7 @@ public final class SkyblockPlayerState {
     public void savePersistentData(ServerPlayer player, ValueOutput output) {
         output.putInt("hypixel_health", currentHealth);
         output.putInt("hypixel_max_health", maximumHealth);
+        output.putInt("hypixel_void_ravager_health_penalty", voidRavagerHealthPenalty);
         output.putInt("hypixel_pet", activePet.ordinal());
         output.putInt("hypixel_necron_guard_cooldown", necronGuardCooldownTicks);
         output.putLong("hypixel_coins", coins);
@@ -577,6 +586,7 @@ public final class SkyblockPlayerState {
         player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(0.0);
         if (player.isAlive()) player.setHealth(1000000000.0F);
 
+        voidRavagerHealthPenalty = Math.max(0, input.getIntOr("hypixel_void_ravager_health_penalty", 0));
         int savedMaximum = input.getIntOr("hypixel_max_health", 0);
         int savedHealth = input.getIntOr("hypixel_health", -1);
         if (savedMaximum > 0 && savedHealth >= 0) {
@@ -902,7 +912,7 @@ public final class SkyblockPlayerState {
 
         int recalculatedMaximum = Math.max(1, (int) Math.floor(stats.health()
                 * Math.pow(0.98D, maxorLaserStacks) * Math.pow(0.90D, necronFlameWallStacks)
-                * witherTrialMaxHealthMultiplier));
+                * witherTrialMaxHealthMultiplier) - voidRavagerHealthPenalty);
         if (!healthInitialized) {
             maximumHealth = recalculatedMaximum;
             currentHealth = maximumHealth;
