@@ -1,7 +1,11 @@
 package dev.hypixelcustomrecipe;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
@@ -9,11 +13,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.MenuType;
@@ -22,10 +27,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
-import net.minecraft.resources.RegistryOps;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -37,33 +38,51 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Persistent server-wide Auction House with offline seller payouts. */
+/** Persistent Auction House with bidding, expiry, seller management and offline claims. */
 public final class AuctionHouse extends SavedData {
-    private record Auction(UUID id, UUID owner, long price, String stackData) {}
-    private record Open(int menuId, List<UUID> slots) {}
+    private static final long AUCTION_DURATION_MS = 48L * 60L * 60L * 1000L;
+    private record Auction(UUID id, UUID owner, long startPrice, long highestBid,
+                          UUID bidder, long expiresAt, String stackData) {}
+    private record Open(int menuId, boolean managing, List<UUID> slots) {}
     private static final Map<UUID, Open> OPEN = new ConcurrentHashMap<>();
+    private static final Map<UUID, UUID> SELECTED = new ConcurrentHashMap<>();
+    private final List<Auction> auctions = new ArrayList<>();
+    private final Map<UUID, Long> pendingCoins = new HashMap<>();
+    private final Map<UUID, List<String>> pendingItems = new HashMap<>();
+
     private static final Codec<AuctionHouse> CODEC = Codec.STRING.listOf().xmap(
             AuctionHouse::new, house -> {
                 List<String> values = new ArrayList<>();
-                house.auctions.forEach(a -> values.add("A|" + a.id() + "|" + a.owner() + "|" + a.price() + "|" + a.stackData()));
+                house.auctions.forEach(a -> values.add("A2|" + a.id() + "|" + a.owner() + "|" +
+                        a.startPrice() + "|" + a.highestBid() + "|" +
+                        (a.bidder() == null ? "-" : a.bidder()) + "|" + a.expiresAt() + "|" + a.stackData()));
                 house.pendingCoins.forEach((id, coins) -> values.add("C|" + id + "|" + coins));
+                house.pendingItems.forEach((id, stacks) -> stacks.forEach(stack -> values.add("I|" + id + "|" + stack)));
                 return values;
             });
     private static final SavedDataType<AuctionHouse> TYPE = new SavedDataType<>(
             Identifier.fromNamespaceAndPath(HypixelCustomRecipe.MOD_ID, "auction_house"),
             AuctionHouse::new, CODEC, null);
-    private final List<Auction> auctions = new ArrayList<>();
-    private final Map<UUID, Long> pendingCoins = new HashMap<>();
 
     private AuctionHouse() {}
     private AuctionHouse(List<String> encoded) {
         for (String value : encoded) {
             try {
                 String[] p = value.split("\\|", -1);
-                if (p.length == 5 && p[0].equals("A")) auctions.add(
-                        new Auction(UUID.fromString(p[1]), UUID.fromString(p[2]), Math.max(1L, Long.parseLong(p[3])), p[4]));
-                else if (p.length == 3 && p[0].equals("C")) pendingCoins.merge(
-                        UUID.fromString(p[1]), Math.max(0L, Long.parseLong(p[2])), AuctionHouse::addSaturated);
+                if (p.length == 8 && p[0].equals("A2")) {
+                    auctions.add(new Auction(UUID.fromString(p[1]), UUID.fromString(p[2]),
+                            Math.max(1L, Long.parseLong(p[3])), Math.max(0L, Long.parseLong(p[4])),
+                            p[5].equals("-") ? null : UUID.fromString(p[5]),
+                            Long.parseLong(p[6]), p[7]));
+                } else if (p.length == 5 && p[0].equals("A")) {
+                    auctions.add(new Auction(UUID.fromString(p[1]), UUID.fromString(p[2]),
+                            Math.max(1L, Long.parseLong(p[3])), 0L, null,
+                            System.currentTimeMillis() + AUCTION_DURATION_MS, p[4]));
+                } else if (p.length == 3 && p[0].equals("C")) {
+                    pendingCoins.merge(UUID.fromString(p[1]), Math.max(0L, Long.parseLong(p[2])), AuctionHouse::addSaturated);
+                } else if (p.length == 3 && p[0].equals("I")) {
+                    pendingItems.computeIfAbsent(UUID.fromString(p[1]), ignored -> new ArrayList<>()).add(p[2]);
+                }
             } catch (RuntimeException ignored) {}
         }
     }
@@ -71,11 +90,15 @@ public final class AuctionHouse extends SavedData {
     public static void initialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, access, environment) -> {
             dispatcher.register(Commands.literal("ah").executes(ctx -> {
-                open(ctx.getSource().getPlayerOrException());
+                open(ctx.getSource().getPlayerOrException(), false);
                 return 1;
             }));
             dispatcher.register(Commands.literal("auctionhouse").executes(ctx -> {
-                open(ctx.getSource().getPlayerOrException());
+                open(ctx.getSource().getPlayerOrException(), false);
+                return 1;
+            }));
+            dispatcher.register(Commands.literal("ahm").executes(ctx -> {
+                open(ctx.getSource().getPlayerOrException(), true);
                 return 1;
             }));
             dispatcher.register(Commands.literal("ahp")
@@ -85,14 +108,26 @@ public final class AuctionHouse extends SavedData {
                                 long price = com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "price");
                                 boolean listed = get((ServerLevel) player.level()).create(player, price);
                                 player.sendSystemMessage(Component.literal(listed
-                                        ? "Auction listed for " + String.format(java.util.Locale.ROOT, "%,d", price) + " coins."
-                                        : "Hold an item to auction, and make sure the price is valid.")
+                                        ? "Auction listed with a starting bid of " + format(price) + " coins (48 hours)."
+                                        : "Hold an item to auction, and use a positive starting price.")
                                         .withStyle(listed ? ChatFormatting.GREEN : ChatFormatting.RED));
                                 return listed ? 1 : 0;
                             })));
+            dispatcher.register(Commands.literal("ahbid")
+                    .then(Commands.argument("amount", com.mojang.brigadier.arguments.LongArgumentType.longArg(1L))
+                            .executes(ctx -> {
+                                ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                long amount = com.mojang.brigadier.arguments.LongArgumentType.getLong(ctx, "amount");
+                                return get((ServerLevel) player.level()).bid(player, amount) ? 1 : 0;
+                            })));
         });
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-                get(server.overworld()).claimCoins(handler.player));
+                get(server.overworld()).claimPending(handler.player));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            if (server.getTickCount() % 20 != 0) return;
+            AuctionHouse house = get(server.overworld());
+            house.settleExpired(server);
+        });
     }
 
     private static AuctionHouse get(ServerLevel level) {
@@ -100,38 +135,21 @@ public final class AuctionHouse extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(TYPE);
     }
 
+    private static String format(long amount) {
+        return String.format(java.util.Locale.ROOT, "%,d", amount);
+    }
+
     private static long addSaturated(long a, long b) {
         return a > Long.MAX_VALUE - b ? Long.MAX_VALUE : a + b;
     }
 
-    private boolean create(ServerPlayer player, long price) {
-        ItemStack held = player.getMainHandItem();
-        if (held.isEmpty() || price <= 0) return false;
-        try {
-            var ops = RegistryOps.create(JsonOps.INSTANCE, player.registryAccess());
-            JsonElement json = ItemStack.CODEC.encodeStart(ops, held.copy()).getOrThrow();
-            String data = Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
-            auctions.add(new Auction(UUID.randomUUID(), player.getUUID(), price, data));
-            held.shrink(held.getCount());
-            setDirty();
-            return true;
-        } catch (RuntimeException exception) {
-            player.sendSystemMessage(Component.literal("That item could not be serialized for auction.").withStyle(ChatFormatting.RED));
-            return false;
-        }
+    private String encodeStack(ServerPlayer player, ItemStack stack) {
+        var ops = RegistryOps.create(JsonOps.INSTANCE, player.registryAccess());
+        JsonElement json = ItemStack.CODEC.encodeStart(ops, stack.copy()).getOrThrow();
+        return Base64.getEncoder().encodeToString(json.toString().getBytes(StandardCharsets.UTF_8));
     }
 
-    private void claimCoins(ServerPlayer player) {
-        Long amount = pendingCoins.remove(player.getUUID());
-        if (amount == null || amount <= 0) return;
-        SkyblockPlayerState.get(player).addCoins(player, amount);
-        setDirty();
-        player.sendSystemMessage(Component.literal("Auction House offline sales collected: "
-                + String.format(java.util.Locale.ROOT, "%,d", amount) + " coins.")
-                .withStyle(ChatFormatting.GOLD));
-    }
-
-    private static ItemStack decode(ServerPlayer player, String data) {
+    private static ItemStack decodeStack(ServerPlayer player, String data) {
         try {
             String json = new String(Base64.getDecoder().decode(data), StandardCharsets.UTF_8);
             return ItemStack.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, player.registryAccess()),
@@ -141,9 +159,141 @@ public final class AuctionHouse extends SavedData {
         }
     }
 
-    private static void open(ServerPlayer player) {
+    private boolean create(ServerPlayer player, long price) {
+        ItemStack held = player.getMainHandItem();
+        if (held.isEmpty() || price <= 0) return false;
+        try {
+            String data = encodeStack(player, held);
+            auctions.add(new Auction(UUID.randomUUID(), player.getUUID(), price, 0L, null,
+                    System.currentTimeMillis() + AUCTION_DURATION_MS, data));
+            held.shrink(held.getCount());
+            setDirty();
+            return true;
+        } catch (RuntimeException exception) {
+            player.sendSystemMessage(Component.literal("That item could not be serialized for auction.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+    }
+
+    private long minimumBid(Auction auction) {
+        if (auction.highestBid() == 0L) return auction.startPrice();
+        long increment = Math.max(1L, auction.highestBid() / 20L);
+        return addSaturated(auction.highestBid(), increment);
+    }
+
+    private boolean bid(ServerPlayer player, long amount) {
+        UUID selected = SELECTED.get(player.getUUID());
+        if (selected == null) {
+            player.sendSystemMessage(Component.literal("Open /ah and click an auction before bidding.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        Auction auction = find(selected);
+        if (auction == null || auction.owner().equals(player.getUUID())) {
+            player.sendSystemMessage(Component.literal("That auction is no longer available.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (auction.expiresAt() <= System.currentTimeMillis()) {
+            player.sendSystemMessage(Component.literal("That auction has expired.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        long minimum = minimumBid(auction);
+        if (amount < minimum) {
+            player.sendSystemMessage(Component.literal("Minimum bid: " + format(minimum) + " coins.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        if (!state.trySpendCoins(amount)) {
+            player.sendSystemMessage(Component.literal("You do not have enough coins.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (auction.bidder() != null) queueCoins(auction.bidder(), auction.highestBid());
+        Auction updated = new Auction(auction.id(), auction.owner(), auction.startPrice(),
+                amount, player.getUUID(), auction.expiresAt(), auction.stackData());
+        replace(auction, updated);
+        setDirty();
+        player.sendSystemMessage(Component.literal("Your bid of " + format(amount) + " coins was placed.").withStyle(ChatFormatting.GREEN));
+        ServerPlayer previous = player.serverLevel().getServer().getPlayerList().getPlayer(auction.bidder() == null ? new UUID(0L, 0L) : auction.bidder());
+        if (previous != null && !previous.getUUID().equals(player.getUUID())) {
+            previous.sendSystemMessage(Component.literal("You were outbid. Your " + format(auction.highestBid()) + " coins were refunded.").withStyle(ChatFormatting.YELLOW));
+        }
+        return true;
+    }
+
+    private Auction find(UUID id) {
+        return auctions.stream().filter(a -> a.id().equals(id)).findFirst().orElse(null);
+    }
+
+    private void replace(Auction oldAuction, Auction newAuction) {
+        int index = auctions.indexOf(oldAuction);
+        if (index >= 0) auctions.set(index, newAuction);
+    }
+
+    private void queueCoins(UUID owner, long amount) {
+        if (owner != null && amount > 0) pendingCoins.merge(owner, amount, AuctionHouse::addSaturated);
+    }
+
+    private void queueItem(UUID owner, String stackData) {
+        if (owner != null) pendingItems.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(stackData);
+    }
+
+    private void giveOrQueue(MinecraftServer server, UUID owner, String stackData) {
+        ServerPlayer online = server.getPlayerList().getPlayer(owner);
+        if (online == null) {
+            queueItem(owner, stackData);
+            return;
+        }
+        ItemStack stack = decodeStack(online, stackData);
+        if (stack.isEmpty()) {
+            queueItem(owner, stackData);
+            return;
+        }
+        if (!online.getInventory().add(stack)) online.drop(stack, false);
+    }
+
+    private void settleExpired(MinecraftServer server) {
+        long now = System.currentTimeMillis();
+        List<Auction> expired = auctions.stream().filter(a -> a.expiresAt() <= now).toList();
+        if (expired.isEmpty()) return;
+        for (Auction auction : expired) {
+            auctions.remove(auction);
+            if (auction.bidder() != null) {
+                queueCoins(auction.owner(), auction.highestBid());
+                giveOrQueue(server, auction.bidder(), auction.stackData());
+            } else {
+                giveOrQueue(server, auction.owner(), auction.stackData());
+            }
+        }
+        setDirty();
+    }
+
+    private void claimPending(ServerPlayer player) {
+        UUID owner = player.getUUID();
+        Long coins = pendingCoins.remove(owner);
+        List<String> items = pendingItems.remove(owner);
+        if (coins != null && coins > 0) SkyblockPlayerState.get(player).addCoins(player, coins);
+        int claimed = 0;
+        if (items != null) {
+            for (String data : items) {
+                ItemStack stack = decodeStack(player, data);
+                if (!stack.isEmpty()) {
+                    if (!player.getInventory().add(stack)) player.drop(stack, false);
+                    claimed += stack.getCount();
+                }
+            }
+        }
+        if ((coins != null && coins > 0) || (items != null && !items.isEmpty())) {
+            setDirty();
+            player.sendSystemMessage(Component.literal("Auction House rewards collected: " +
+                    format(coins == null ? 0 : coins) + " coins and " + claimed + " item(s).")
+                    .withStyle(ChatFormatting.GOLD));
+        }
+    }
+
+    private static void open(ServerPlayer player, boolean managing) {
         AuctionHouse house = get((ServerLevel) player.level());
-        List<Auction> active = house.auctions.stream().sorted(Comparator.comparingLong(Auction::price)).toList();
+        List<Auction> visible = house.auctions.stream()
+                .filter(a -> managing ? a.owner().equals(player.getUUID()) : !a.owner().equals(player.getUUID()))
+                .sorted(Comparator.comparingLong(Auction::expiresAt)).toList();
         SimpleContainer menu = new SimpleContainer(54) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
         };
@@ -151,26 +301,43 @@ public final class AuctionHouse extends SavedData {
         pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
         for (int i = 0; i < 54; i++) menu.setItem(i, pane.copy());
         List<UUID> slotIds = new ArrayList<>();
-        for (int i = 0; i < Math.min(45, active.size()); i++) {
-            Auction auction = active.get(i);
-            ItemStack icon = decode(player, auction.stackData());
+        for (int i = 0; i < Math.min(45, visible.size()); i++) {
+            Auction auction = visible.get(i);
+            ItemStack icon = decodeStack(player, auction.stackData());
             if (icon.isEmpty()) continue;
             List<Component> lore = new ArrayList<>(icon.getOrDefault(DataComponents.LORE, new ItemLore(List.of())).lines());
             lore.add(Component.literal(" "));
-            lore.add(Component.literal("Seller: " + playerName(player, auction.owner())).withStyle(ChatFormatting.GRAY));
-            lore.add(Component.literal("Buy It Now: " + String.format(java.util.Locale.ROOT, "%,d", auction.price()) + " coins").withStyle(ChatFormatting.GOLD));
-            lore.add(Component.literal("Click to purchase").withStyle(ChatFormatting.YELLOW));
+            lore.add(Component.literal(managing ? "Your auction" : "Seller: " + playerName(player, auction.owner())).withStyle(ChatFormatting.GRAY));
+            lore.add(Component.literal("Starting bid: " + format(auction.startPrice()) + " coins").withStyle(ChatFormatting.GOLD));
+            lore.add(Component.literal(auction.bidder() == null ? "No bids yet" : "Current bid: " + format(auction.highestBid()) + " coins").withStyle(ChatFormatting.YELLOW));
+            lore.add(Component.literal("Expires in: " + remaining(auction.expiresAt())).withStyle(ChatFormatting.GRAY));
+            lore.add(Component.literal(managing
+                    ? (auction.bidder() == null ? "Click to cancel and reclaim" : "Cannot cancel: has a bid")
+                    : "Click to select, then use /ahbid <amount>").withStyle(ChatFormatting.AQUA));
             icon.set(DataComponents.LORE, new ItemLore(lore));
             menu.setItem(i, icon);
             slotIds.add(auction.id());
         }
+        ItemStack manage = new ItemStack(Items.WRITABLE_BOOK);
+        manage.set(DataComponents.CUSTOM_NAME, Component.literal(managing ? "Browse Auctions" : "My Auctions").withStyle(ChatFormatting.GREEN));
+        menu.setItem(45, manage);
+        ItemStack refresh = new ItemStack(Items.CLOCK);
+        refresh.set(DataComponents.CUSTOM_NAME, Component.literal("Refresh").withStyle(ChatFormatting.YELLOW));
+        menu.setItem(48, refresh);
         ItemStack close = new ItemStack(Items.BARRIER);
         close.set(DataComponents.CUSTOM_NAME, Component.literal("Close").withStyle(ChatFormatting.RED));
         menu.setItem(49, close);
         int id = player.openMenu(new SimpleMenuProvider(
                 (syncId, inventory, owner) -> new ChestMenu(MenuType.GENERIC_9x6, syncId, inventory, menu, 6),
-                Component.literal("Auction House"))).orElse(-1);
-        OPEN.put(player.getUUID(), new Open(id, slotIds));
+                Component.literal(managing ? "Your Auctions" : "Auction House"))).orElse(-1);
+        OPEN.put(player.getUUID(), new Open(id, managing, slotIds));
+    }
+
+    private static String remaining(long expiry) {
+        long seconds = Math.max(0L, (expiry - System.currentTimeMillis()) / 1000L);
+        long hours = seconds / 3600L;
+        long minutes = (seconds % 3600L) / 60L;
+        return hours + "h " + minutes + "m";
     }
 
     private static String playerName(ServerPlayer viewer, UUID id) {
@@ -187,28 +354,37 @@ public final class AuctionHouse extends SavedData {
             player.closeContainer();
             return true;
         }
-        if (slot < 0 || slot >= open.slots().size()) return true;
-        AuctionHouse house = get((ServerLevel) player.level());
-        UUID auctionId = open.slots().get(slot);
-        Auction auction = house.auctions.stream().filter(a -> a.id().equals(auctionId)).findFirst().orElse(null);
-        if (auction == null || auction.owner().equals(player.getUUID())) return true;
-        ItemStack item = decode(player, auction.stackData());
-        if (item.isEmpty()) return true;
-        if (!SkyblockPlayerState.get(player).trySpendCoins(auction.price())) {
-            player.sendSystemMessage(Component.literal("You do not have enough coins.").withStyle(ChatFormatting.RED));
+        if (slot == 45) {
+            open(player, !open.managing());
             return true;
         }
-        // Remove the listing and persist the payout before delivering either reward.
-        house.auctions.remove(auction);
-        ServerPlayer seller = player.level().getServer().getPlayerList().getPlayer(auction.owner());
-        if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, auction.price());
-        else house.pendingCoins.merge(auction.owner(), auction.price(), AuctionHouse::addSaturated);
-        house.setDirty();
-        if (!player.getInventory().add(item)) player.drop(item, false);
-        player.sendSystemMessage(Component.literal("Purchased item for "
-                + String.format(java.util.Locale.ROOT, "%,d", auction.price()) + " coins.")
-                .withStyle(ChatFormatting.GREEN));
-        open(player);
+        if (slot == 48) {
+            open(player, open.managing());
+            return true;
+        }
+        if (slot < 0 || slot >= open.slots().size()) return true;
+        AuctionHouse house = get((ServerLevel) player.level());
+        Auction auction = house.find(open.slots().get(slot));
+        if (auction == null) {
+            open(player, open.managing());
+            return true;
+        }
+        if (open.managing()) {
+            if (auction.bidder() != null) {
+                player.sendSystemMessage(Component.literal("You cannot cancel an auction after it receives a bid.").withStyle(ChatFormatting.RED));
+                return true;
+            }
+            house.auctions.remove(auction);
+            house.giveOrQueue(player.level().getServer(), player.getUUID(), auction.stackData());
+            house.setDirty();
+            player.sendSystemMessage(Component.literal("Auction cancelled. Your item has been returned.").withStyle(ChatFormatting.GREEN));
+            open(player, true);
+            return true;
+        }
+        SELECTED.put(player.getUUID(), auction.id());
+        player.sendSystemMessage(Component.literal("Selected auction. Current bid: " +
+                format(auction.highestBid() == 0 ? auction.startPrice() : auction.highestBid()) +
+                " coins. Use /ahbid <amount> to bid.").withStyle(ChatFormatting.YELLOW));
         return true;
     }
 }
