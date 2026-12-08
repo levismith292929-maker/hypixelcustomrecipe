@@ -419,7 +419,7 @@ public final class AuctionHouse extends SavedData {
     private static void open(ServerPlayer player, boolean managing) {
         AuctionHouse house = get((ServerLevel) player.level());
         List<Auction> visible = house.auctions.stream()
-                .filter(a -> managing ? a.owner().equals(player.getUUID()) : !a.owner().equals(player.getUUID()))
+                .filter(a -> !managing || a.owner().equals(player.getUUID()))
                 .sorted(Comparator.comparingLong(Auction::expiresAt)).toList();
         SimpleContainer menu = new SimpleContainer(54) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
@@ -434,14 +434,14 @@ public final class AuctionHouse extends SavedData {
             if (icon.isEmpty()) continue;
             List<Component> lore = new ArrayList<>(icon.getOrDefault(DataComponents.LORE, new ItemLore(List.of())).lines());
             lore.add(Component.literal(" "));
-            lore.add(Component.literal(managing ? "Your auction" : "Seller: " + playerName(player, auction.owner())).withStyle(ChatFormatting.GRAY));
+            lore.add(Component.literal(auction.owner().equals(player.getUUID()) ? "Your auction" : "Seller: " + playerName(player, auction.owner())).withStyle(ChatFormatting.GRAY));
             lore.add(Component.literal("Auction ID: " + (auction.customId().isBlank() ? auction.id().toString() : auction.customId())).withStyle(ChatFormatting.AQUA));
             lore.add(Component.literal("Starting bid: " + format(auction.startPrice()) + " coins").withStyle(ChatFormatting.GOLD));
             lore.add(Component.literal(auction.bidder() == null ? "No bids yet" : "Current bid: " + format(auction.highestBid()) + " coins").withStyle(ChatFormatting.YELLOW));
             lore.add(Component.literal("Expires in: " + remaining(auction.expiresAt())).withStyle(ChatFormatting.GRAY));
             lore.add(Component.literal(managing
                     ? (auction.bidder() == null ? "Click to cancel and reclaim" : "Cannot cancel: has a bid")
-                    : "Click to select, then use /ahbid <amount>").withStyle(ChatFormatting.AQUA));
+                    : (auction.owner().equals(player.getUUID()) ? "Your listing — manage in My Auctions" : "Click to select, then use /ahbid <amount>")).withStyle(ChatFormatting.AQUA));
             icon.set(DataComponents.LORE, new ItemLore(lore));
             menu.setItem(i, icon);
             slotIds.add(auction.id());
@@ -583,6 +583,10 @@ public final class AuctionHouse extends SavedData {
             house.setDirty();
             player.sendSystemMessage(Component.literal("Auction cancelled. Your item has been returned.").withStyle(ChatFormatting.GREEN));
             open(player, true);
+            return true;
+        }
+        if (auction.owner().equals(player.getUUID())) {
+            player.sendSystemMessage(Component.literal("This is your auction. Manage it from My Auctions.").withStyle(ChatFormatting.YELLOW));
             return true;
         }
         SELECTED.put(player.getUUID(), auction.id());
