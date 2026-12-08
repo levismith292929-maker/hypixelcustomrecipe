@@ -206,15 +206,21 @@ public final class AuctionHouse extends SavedData {
             player.sendSystemMessage(Component.literal("You do not have enough coins.").withStyle(ChatFormatting.RED));
             return false;
         }
-        if (auction.bidder() != null) queueCoins(auction.bidder(), auction.highestBid());
+        if (auction.bidder() != null) {
+            ServerPlayer previousBidder = player.level().getServer().getPlayerList().getPlayer(auction.bidder());
+            if (previousBidder != null) SkyblockPlayerState.get(previousBidder).addCoins(previousBidder, auction.highestBid());
+            else queueCoins(auction.bidder(), auction.highestBid());
+        }
         Auction updated = new Auction(auction.id(), auction.owner(), auction.startPrice(),
                 amount, player.getUUID(), auction.expiresAt(), auction.stackData());
         replace(auction, updated);
         setDirty();
         player.sendSystemMessage(Component.literal("Your bid of " + format(amount) + " coins was placed.").withStyle(ChatFormatting.GREEN));
-        ServerPlayer previous = player.serverLevel().getServer().getPlayerList().getPlayer(auction.bidder() == null ? new UUID(0L, 0L) : auction.bidder());
-        if (previous != null && !previous.getUUID().equals(player.getUUID())) {
-            previous.sendSystemMessage(Component.literal("You were outbid. Your " + format(auction.highestBid()) + " coins were refunded.").withStyle(ChatFormatting.YELLOW));
+        if (auction.bidder() != null) {
+            ServerPlayer previous = player.level().getServer().getPlayerList().getPlayer(auction.bidder());
+            if (previous != null && !previous.getUUID().equals(player.getUUID())) {
+                previous.sendSystemMessage(Component.literal("You were outbid. Your " + format(auction.highestBid()) + " coins were refunded.").withStyle(ChatFormatting.YELLOW));
+            }
         }
         return true;
     }
@@ -257,7 +263,9 @@ public final class AuctionHouse extends SavedData {
         for (Auction auction : expired) {
             auctions.remove(auction);
             if (auction.bidder() != null) {
-                queueCoins(auction.owner(), auction.highestBid());
+                ServerPlayer seller = server.getPlayerList().getPlayer(auction.owner());
+                if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, auction.highestBid());
+                else queueCoins(auction.owner(), auction.highestBid());
                 giveOrQueue(server, auction.bidder(), auction.stackData());
             } else {
                 giveOrQueue(server, auction.owner(), auction.stackData());
