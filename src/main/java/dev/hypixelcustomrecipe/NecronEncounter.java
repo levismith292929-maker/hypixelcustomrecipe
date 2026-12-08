@@ -623,7 +623,7 @@ public final class NecronEncounter {
         Vec3 end = new Vec3(endX, beamY, endZ);
         AABB area = new AABB(start, end).inflate(1.1D, 1.5D, 1.1D);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, area)) {
-            if (player.isCreative() || player.getY() > beamY + 0.45D) continue;
+            if (player.isCreative() || player.getY() > beamY - 0.1D) continue;
             double distance = distanceToSegment(player.position().add(0.0D, 0.9D, 0.0D), start, end);
             if (distance <= 0.85D) {
                 SkyblockPlayerState state = SkyblockPlayerState.get(player);
