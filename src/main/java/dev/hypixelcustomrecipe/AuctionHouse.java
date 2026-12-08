@@ -41,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Persistent Auction House with bidding, expiry, seller management and offline claims. */
 public final class AuctionHouse extends SavedData {
     private static final long AUCTION_DURATION_MS = 48L * 60L * 60L * 1000L;
+    private static int expiryCheckTicks;
     private record Auction(UUID id, UUID owner, long startPrice, long highestBid,
                           UUID bidder, long expiresAt, String stackData) {}
     private record Open(int menuId, boolean managing, List<UUID> slots) {}
@@ -124,7 +125,8 @@ public final class AuctionHouse extends SavedData {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
                 get(server.overworld()).claimPending(handler.player));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            if (server.getTickCount() % 20 != 0) return;
+            if (++expiryCheckTicks < 20) return;
+            expiryCheckTicks = 0;
             AuctionHouse house = get(server.overworld());
             house.settleExpired(server);
         });
