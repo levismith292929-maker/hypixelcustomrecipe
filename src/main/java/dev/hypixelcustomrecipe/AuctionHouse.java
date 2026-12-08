@@ -139,19 +139,20 @@ public final class AuctionHouse extends SavedData {
                                     .executes(ctx -> get((ServerLevel) ctx.getSource().getLevel()).cancelById(
                                             ctx.getSource().getPlayerOrException(),
                                             com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id")) ? 1 : 0)))
-                    .then(Commands.argument("id", com.mojang.brigadier.arguments.StringArgumentType.word())
-                            .executes(ctx -> {
-                                ServerPlayer player = ctx.getSource().getPlayerOrException();
-                                String customId = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "id");
-                                AuctionHouse h = get((ServerLevel) player.level());
-                                if (h.isActiveId(customId)) {
-                                    player.sendSystemMessage(Component.literal("That ID is already used by an active auction.").withStyle(ChatFormatting.RED));
-                                } else {
-                                    h.updateDraft(player, null, null, customId);
-                                    h.openCreate(player);
-                                }
-                                return 1;
-                            }))
+                    .then(Commands.literal("id")
+                            .then(Commands.argument("unique_id", com.mojang.brigadier.arguments.StringArgumentType.word())
+                                    .executes(ctx -> {
+                                        ServerPlayer player = ctx.getSource().getPlayerOrException();
+                                        String customId = com.mojang.brigadier.arguments.StringArgumentType.getString(ctx, "unique_id");
+                                        AuctionHouse h = get((ServerLevel) player.level());
+                                        if (h.isActiveId(customId)) {
+                                            player.sendSystemMessage(Component.literal("That ID is already used by an active auction.").withStyle(ChatFormatting.RED));
+                                        } else {
+                                            h.updateDraft(player, null, null, customId);
+                                            h.openCreate(player);
+                                        }
+                                        return 1;
+                                    })))
                     .executes(ctx -> {
                         ServerPlayer player = ctx.getSource().getPlayerOrException();
                         open(player, true);
@@ -508,7 +509,7 @@ public final class AuctionHouse extends SavedData {
         menu.setItem(31, time);
         ItemStack custom = new ItemStack(Items.NAME_TAG);
         custom.set(DataComponents.CUSTOM_NAME, Component.literal("Custom ID: " + (d.customId().isBlank() ? "Not set" : d.customId())).withStyle(ChatFormatting.AQUA));
-        custom.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("/ahm <id> (must be unique)").withStyle(ChatFormatting.GRAY))));
+        custom.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("/ahm id <unique id> (must be unique)").withStyle(ChatFormatting.GRAY))));
         menu.setItem(33, custom);
         ItemStack create = new ItemStack(Items.EMERALD);
         create.set(DataComponents.CUSTOM_NAME, Component.literal("Create Auction").withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
