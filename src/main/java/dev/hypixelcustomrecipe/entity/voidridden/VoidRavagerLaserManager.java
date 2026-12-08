@@ -21,7 +21,7 @@ public final class VoidRavagerLaserManager {
 
         // This angle is based on world age/entity ID, never the Ravager's body yaw.
         double angle = level.getGameTime() * ROTATION_PER_TICK + ravager.getId() * 0.731D;
-        Vec3 start = new Vec3(ravager.getX(), ravager.getY() + 1.35D, ravager.getZ());
+        Vec3 start = new Vec3(ravager.getX(), ravager.getY() + 0.55D, ravager.getZ());
         Vec3 direction = new Vec3(Math.cos(angle), 0.0D, Math.sin(angle));
         Vec3 end = start.add(direction.scale(LASER_LENGTH));
 
@@ -50,7 +50,7 @@ public final class VoidRavagerLaserManager {
 
         int samples = (int) Math.ceil(LASER_LENGTH / 0.35D);
         for (ServerPlayer player : level.getEntitiesOfClass(ServerPlayer.class, search)) {
-            if (!player.isAlive()) continue;
+            if (!player.isAlive() || player.getY() > start.y + LASER_RADIUS) continue;
             AABB bounds = player.getBoundingBox();
             boolean touching = false;
             for (int i = 0; i <= samples; i++) {
