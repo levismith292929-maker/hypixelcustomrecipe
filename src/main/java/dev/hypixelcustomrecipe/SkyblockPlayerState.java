@@ -345,9 +345,9 @@ public final class SkyblockPlayerState {
                 .withStyle(ChatFormatting.GRAY));
         player.sendSystemMessage(Component.literal("SETTINGS: The Menu lets you toggle Level Up Messages, Keep Inventory, and Auto Pickup. Keep Inventory preserves your inventory on death but applies a 5% stat penalty.")
                 .withStyle(ChatFormatting.GRAY));
-        player.sendSystemMessage(Component.literal("COMMANDS: /tutorial repeats this guide; /bz opens Bazaar; /ah or /auctionhouse opens the Auction House; /ahp <price> lists your held item as Buy It Now; /sell sells items; /wardrobe (/wr) opens Wardrobe; /accessorybag (/ab) opens Accessories; /level is an admin progression command.")
+        player.sendSystemMessage(Component.literal("COMMANDS: /tutorial repeats this guide; /bz opens Bazaar; /ah or /auctionhouse opens the Auction House; /ahp <price> lists your held item for 48 hours with that starting bid; /ahbid <amount> bids on the auction you selected in /ah; /ahm manages your auctions; /sell sells items; /wardrobe (/wr) opens Wardrobe; /accessorybag (/ab) opens Accessories; /level is an admin progression command.")
                 .withStyle(ChatFormatting.GRAY));
-        player.sendSystemMessage(Component.literal("Your coins and progression save with your player in this world. Auction House listings stay active while you are offline, and sale coins are collected when you rejoin. Run /tutorial any time to see this guide again.")
+        player.sendSystemMessage(Component.literal("Your coins and progression save with your player in this world. Auction House listings stay active for 48 hours while you are offline; bids are refunded when outbid, winning bids settle at expiry, and unsold items are returned. Use /ahm to manage your listings. Run /tutorial any time to see this guide again.")
                 .withStyle(ChatFormatting.GREEN));
         player.sendSystemMessage(Component.literal("====================================")
                 .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
