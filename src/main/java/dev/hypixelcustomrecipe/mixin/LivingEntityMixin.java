@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.ValueInput;
@@ -225,10 +226,20 @@ public abstract class LivingEntityMixin {
         // before vanilla subtracts health or runs its death logic; restoring vanilla
         // health in a RETURN injection is too late when a hit is lethal.
         if (target instanceof ServerPlayer defender) {
-            if (source.getEntity() instanceof LivingEntity attacker && attacker != defender) {
-                adjusted *= AccessoryBag.incomingDamageMultiplier(defender, attacker);
+            boolean voidRavagerIronBlockHit = source.getDirectEntity() instanceof FallingBlockEntity fallingBlock
+                    && fallingBlock.getCustomName() != null
+                    && fallingBlock.getCustomName().getString().equals("hypixel_voidridden_iron_block");
+            SkyblockPlayerState state = SkyblockPlayerState.get(defender);
+            if (voidRavagerIronBlockHit) {
+                // One iron block removes exactly 33% of the player's current maximum Health,
+                // ignoring Defense and armor, before permanently reducing the maximum by 5 HP.
+                adjusted = state.maximumHealth() * 0.33F / 10.0F;
+            } else {
+                if (source.getEntity() instanceof LivingEntity attacker && attacker != defender) {
+                    adjusted *= AccessoryBag.incomingDamageMultiplier(defender, attacker);
+                }
+                adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             }
-            adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             if (source.getEntity() instanceof Mob mobAttacker
                     && EnemyGearProgression.isManagedMob(mobAttacker)) {
                 // Reduce managed-mob damage, then cap every individual hit so even
@@ -255,9 +266,12 @@ public abstract class LivingEntityMixin {
             // Player health is custom and is not subtracted from vanilla health.
             // Calculate the same rounded post-Defense value used by the custom
             // Health pool, then display it above the player who was hit.
-            float displayedDamage = (float) (Math.round(
-                    state.applyDefense(adjusted) * 10.0) / 10.0);
-            boolean defeated = state.applyIncomingDamage(adjusted);
+            float displayedDamage = voidRavagerIronBlockHit
+                    ? Math.round(adjusted * 10.0F * 10.0F) / 10.0F
+                    : (float) (Math.round(state.applyDefense(adjusted) * 10.0) / 10.0);
+            boolean defeated = voidRavagerIronBlockHit
+                    ? state.applyTrueDamage(adjusted) : state.applyIncomingDamage(adjusted);
+            if (voidRavagerIronBlockHit) state.applyVoidRavagerHealthPenalty();
             if (adjusted > 0.0F && hypixelcustomrecipe$hitSoundCooldown <= 0) {
                 // A short per-player cooldown keeps rapid multi-hit attacks from
                 // producing an irritating wall of overlapping hurt sounds.
