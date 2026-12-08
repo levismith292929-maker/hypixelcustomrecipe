@@ -482,7 +482,7 @@ public final class AuctionHouse extends SavedData {
         SimpleContainer menu = new SimpleContainer(54) {
             @Override public boolean canPlaceItem(int slot, ItemStack stack) { return false; }
         };
-        ItemStack pane = new ItemStack(Items.BLACK_STAINED_GLASS_PANE);
+        ItemStack pane = new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse("minecraft:black_stained_glass_pane")));
         pane.set(DataComponents.CUSTOM_NAME, Component.literal(" "));
         for (int i = 0; i < 54; i++) menu.setItem(i, pane.copy());
         if (!d.stackData().isBlank()) menu.setItem(13, decodeStack(player, d.stackData()));
