@@ -534,12 +534,12 @@ public final class AuctionHouse extends SavedData {
     public static boolean handleMenuClick(ServerPlayer player, int slot, int button, ContainerInput type) {
         Open open = OPEN.get(player.getUUID());
         if (open == null || player.containerMenu.containerId != open.menuId()) return false;
-        if (type != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
         if (open.creating()) {
-            AuctionHouse h = get((ServerLevel) player.level());
-            // Let vanilla handle the actual item slot and player inventory, including shift-click.
-            // The create-menu container persists slot 13 through setChanged().
+            // Always let vanilla handle the draft item slot and player inventory for every
+            // click type. This supports every ItemStack, normal pickup, shift-click and swaps.
             if (slot == 13 || slot >= 54) return false;
+            if (type != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
+            AuctionHouse h = get((ServerLevel) player.level());
             if (slot == 47) {
                 h.createDraftAuction(player);
                 return true;
