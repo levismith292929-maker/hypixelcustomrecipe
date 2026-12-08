@@ -8,6 +8,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.monster.Ravager;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
@@ -51,9 +52,12 @@ public final class VoidriddenRavager extends Ravager {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide() || tickCount % 100 != 0
-                || !(level() instanceof ServerLevel serverLevel)
-                || !(getTarget() instanceof Player target) || !target.isAlive()) {
+        if (level().isClientSide() || !(level() instanceof ServerLevel serverLevel)) return;
+
+        // The void laser is always active and rotates independently of the Ravager's facing.
+        VoidRavagerLaserManager.tick(this, serverLevel);
+
+        if (tickCount % 100 != 0 || !(getTarget() instanceof Player target) || !target.isAlive()) {
             return;
         }
 
@@ -66,6 +70,8 @@ public final class VoidriddenRavager extends Ravager {
                         serverLevel, spawnPos, Blocks.IRON_BLOCK.defaultBlockState()
                 );
                 ironBlock.setHurtsEntities(8.0F, 40);
+                ironBlock.setCustomName(Component.literal("hypixel_voidridden_iron_block"));
+                ironBlock.setCustomNameVisible(false);
                 ironBlock.disableDrop();
             }
         }
