@@ -56,6 +56,8 @@ public final class WardrobeHandler {
                 if (slot < 0 || slot >= 36 || stack.isEmpty()) return false;
                 int outfit = outfitIndex(slot);
                 int piece = armorPieceIndex(slot);
+                // The currently equipped outfit is locked in storage while worn.
+                if (outfit == ACTIVE_OUTFIT.getOrDefault(player.getUUID(), -1)) return false;
                 return outfit < unlockedSlotCount(player) && stack.get(DataComponents.EQUIPPABLE) != null
                         && stack.get(DataComponents.EQUIPPABLE).slot() == ARMOR_SLOTS[piece];
             }
@@ -90,9 +92,13 @@ public final class WardrobeHandler {
         OpenWardrobe open = OPEN.get(player.getUUID());
         if (open == null || player.containerMenu.containerId != open.containerId()) return false;
         if (slot < 0 || slot >= MENU_SIZE) return false;
-        // Slots 0-35 are real inventory slots: let vanilla handle pickup, place,
-        // shift-click and drag operations so armor can be moved individually.
-        if (slot < 36) return false;
+        // Storage slots belonging to the currently equipped outfit are locked.
+        // This blocks pickup, swap, shift-click, and other click actions until another
+        // outfit is equipped (or the player unequips it through the wardrobe).
+        if (slot < 36) {
+            if (outfitIndex(slot) == ACTIVE_OUTFIT.getOrDefault(player.getUUID(), -1)) return true;
+            return false;
+        }
         if (clickType != ContainerInput.PICKUP || (button != 0 && button != 1)) return true;
         if (slot == 45) {
             OPEN.remove(player.getUUID());
@@ -254,6 +260,7 @@ public final class WardrobeHandler {
             inventory.setItem(36 + outfit, named(Items.ARMOR_STAND, "Equip Outfit " + (outfit + 1),
                     "Click to equip this complete armor set without swapping outfit columns.",
                     "Your previously worn Wardrobe set stays saved in its original column.",
+                    "The equipped outfit is locked in storage while worn.",
                     "Store individual armor pieces in the four slots above."));
         }
         inventory.setItem(45, named(Items.BARRIER, "Back", "Return to the Menu."));
@@ -268,7 +275,8 @@ public final class WardrobeHandler {
                 "Rows: Helmet, Chestplate, Leggings, Boots.",
                 "Place or remove each armor piece individually.",
                 "Use the Equip Outfit buttons in the fifth row.",
-                "Switching outfits keeps each set in its own column.",
+                "Armor in your currently equipped outfit is locked and cannot be taken.",
+                "Switch outfits to unlock the previous outfit's armor.",
                 "3 outfits unlocked at Level 0; more at Levels 1, 2, 4, 7, and 10."));
         } finally {
             REFRESHING.remove(player.getUUID());
