@@ -93,7 +93,7 @@ public final class AuctionHouse extends SavedData {
                 } else if (p.length == 3 && p[0].equals("I")) {
                     pendingItems.computeIfAbsent(UUID.fromString(p[1]), ignored -> new ArrayList<>()).add(p[2]);
                 } else if (p.length == 6 && p[0].equals("D")) {
-                    drafts.put(UUID.fromString(p[1]), new Draft(Math.max(1L, Long.parseLong(p[2])),
+                    drafts.put(UUID.fromString(p[1]), new Draft(Math.max(0L, Long.parseLong(p[2])),
                             Math.max(1000L, Long.parseLong(p[3])), p[4].equals("-") ? "" : p[4], p[5]));
                 }
             } catch (RuntimeException ignored) {}
@@ -241,7 +241,7 @@ public final class AuctionHouse extends SavedData {
     }
 
     private Draft draft(ServerPlayer player) {
-        return drafts.computeIfAbsent(player.getUUID(), ignored -> new Draft(1L, DEFAULT_AUCTION_DURATION_MS, "", ""));
+        return drafts.computeIfAbsent(player.getUUID(), ignored -> new Draft(0L, DEFAULT_AUCTION_DURATION_MS, "", ""));
     }
 
     private void updateDraft(ServerPlayer player, Long price, Long duration, String customId) {
@@ -434,6 +434,7 @@ public final class AuctionHouse extends SavedData {
             List<Component> lore = new ArrayList<>(icon.getOrDefault(DataComponents.LORE, new ItemLore(List.of())).lines());
             lore.add(Component.literal(" "));
             lore.add(Component.literal(managing ? "Your auction" : "Seller: " + playerName(player, auction.owner())).withStyle(ChatFormatting.GRAY));
+            lore.add(Component.literal("Auction ID: " + (auction.customId().isBlank() ? auction.id().toString() : auction.customId())).withStyle(ChatFormatting.AQUA));
             lore.add(Component.literal("Starting bid: " + format(auction.startPrice()) + " coins").withStyle(ChatFormatting.GOLD));
             lore.add(Component.literal(auction.bidder() == null ? "No bids yet" : "Current bid: " + format(auction.highestBid()) + " coins").withStyle(ChatFormatting.YELLOW));
             lore.add(Component.literal("Expires in: " + remaining(auction.expiresAt())).withStyle(ChatFormatting.GRAY));
@@ -447,9 +448,11 @@ public final class AuctionHouse extends SavedData {
         ItemStack manage = new ItemStack(Items.WRITABLE_BOOK);
         manage.set(DataComponents.CUSTOM_NAME, Component.literal(managing ? "Browse Auctions" : "My Auctions").withStyle(ChatFormatting.GREEN));
         menu.setItem(45, manage);
-        ItemStack listItem = new ItemStack(Items.ANVIL);
-        listItem.set(DataComponents.CUSTOM_NAME, Component.literal("List Item").withStyle(ChatFormatting.GREEN));
-        menu.setItem(47, listItem);
+        if (!managing) {
+            ItemStack listItem = new ItemStack(Items.ANVIL);
+            listItem.set(DataComponents.CUSTOM_NAME, Component.literal("List Item").withStyle(ChatFormatting.GREEN));
+            menu.setItem(47, listItem);
+        }
         ItemStack refresh = new ItemStack(Items.CLOCK);
         refresh.set(DataComponents.CUSTOM_NAME, Component.literal("Refresh").withStyle(ChatFormatting.YELLOW));
         menu.setItem(48, refresh);
