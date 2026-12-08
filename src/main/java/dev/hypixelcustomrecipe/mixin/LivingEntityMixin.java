@@ -240,7 +240,7 @@ public abstract class LivingEntityMixin {
                 }
                 adjusted = ModArmorItems.applyKnightHitBonus(defender, source, adjusted);
             }
-            if (source.getEntity() instanceof Mob mobAttacker
+            if (!voidRavagerIronBlockHit && source.getEntity() instanceof Mob mobAttacker
                     && EnemyGearProgression.isManagedMob(mobAttacker)) {
                 // Reduce managed-mob damage, then cap every individual hit so even
                 // a geared mob cannot one-shot a player with low Defense.
@@ -259,7 +259,6 @@ public abstract class LivingEntityMixin {
                 return;
             }
 
-            SkyblockPlayerState state = SkyblockPlayerState.get(defender);
             dev.hypixelcustomrecipe.NecronGuardHandler.onPlayerHit(defender);
             if (source.getEntity() != null) state.markCombat();
 
@@ -267,7 +266,7 @@ public abstract class LivingEntityMixin {
             // Calculate the same rounded post-Defense value used by the custom
             // Health pool, then display it above the player who was hit.
             float displayedDamage = voidRavagerIronBlockHit
-                    ? Math.round(adjusted * 10.0F * 10.0F) / 10.0F
+                    ? Math.round(adjusted * 10.0F) / 10.0F
                     : (float) (Math.round(state.applyDefense(adjusted) * 10.0) / 10.0);
             boolean defeated = voidRavagerIronBlockHit
                     ? state.applyTrueDamage(adjusted) : state.applyIncomingDamage(adjusted);
