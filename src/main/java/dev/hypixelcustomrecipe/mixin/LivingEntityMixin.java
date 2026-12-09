@@ -336,8 +336,7 @@ public abstract class LivingEntityMixin {
         if (successful && source.getEntity() instanceof ServerPlayer attacker
                 && source.getDirectEntity() == attacker && target != attacker) {
             WitherPetAbilities.onMeleeHit(attacker, target);
-            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType())
-                    .equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(net.minecraft.world.entity.EntityType.ZOMBIE))
+            if ("zombie".equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType()).getPath())
                     && hypixelcustomrecipe$damageNumberAmount >= 100000.0F) {
                 SkyblockAdvancements.award(attacker, "items", "overqualified");
             }
