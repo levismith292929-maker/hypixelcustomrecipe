@@ -25,19 +25,9 @@ public final class SkyblockAdvancements {
  private static final class PlayerFight { int ironHits; boolean died; }
  private SkyblockAdvancements(){}
  public static void initialize(){
-  ServerTickEvents.END_SERVER_TICK.register(server->{for(ServerPlayer p:server.getPlayerList().getPlayers())scan(p);});
-  ServerTickEvents.END_WORLD_TICK.register(world->{
-   if(world.getGameTime()%10L!=0L)return;
-   var border=world.getWorldBorder();
-   AABB area=new AABB(border.getMinX(),world.getMinY(),border.getMinZ(),border.getMaxX(),world.getMaxY(),border.getMaxZ());
-   for(ItemEntity dropped:world.getEntitiesOfClass(ItemEntity.class,area)){
-    if(!dropped.isInLava()||!isNecronItem(dropped.getItem())||!LAVA_HANDLED_ITEMS.add(dropped.getUUID()))continue;
-    ServerPlayer nearest=null;double nearestDistance=64.0D;
-    for(ServerPlayer candidate:world.getEntitiesOfClass(ServerPlayer.class,dropped.getBoundingBox().inflate(8.0D))){
-     double distance=candidate.distanceToSqr(dropped);if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
-    }
-    if(nearest!=null)award(nearest,"items","whyyyyy");
-   }
+  ServerTickEvents.END_SERVER_TICK.register(server->{
+   for(ServerPlayer p:server.getPlayerList().getPlayers())scan(p);
+   for(ServerLevel world:server.getAllLevels())scanLavaItems(world);
   });
   ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
    Entity attacker=source.getEntity();
@@ -46,24 +36,17 @@ public final class SkyblockAdvancements {
    if(attacker instanceof ServerPlayer p&&BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath().contains("voidridden"))award(p,"voidridden","first_kill");
   });
  }
- 
- public static void beginRavagerFight(VoidriddenRavager ravager, ServerPlayer player) {
-  RavagerFight fight=RAVAGER_FIGHTS.computeIfAbsent(ravager.getUUID(),id->new RavagerFight());
-  fight.players.computeIfAbsent(player.getUUID(),id->new PlayerFight());
- }
- public static void recordRavagerIronHit(ServerPlayer player) {
-  if(!(player.level() instanceof ServerLevel world))return;
-  VoidriddenRavager closest=null;double distance=64.0D*64.0D;
-  for(var entry:RAVAGER_FIGHTS.entrySet()){
-   Entity entity=world.getEntity(entry.getKey());
-   if(entity instanceof VoidriddenRavager ravager){
-    double d=ravager.distanceToSqr(player);
-    if(d<distance){distance=d;closest=ravager;}
+ private static void scanLavaItems(ServerLevel world) {
+  if(world.getGameTime()%10L!=0L)return;
+  var border=world.getWorldBorder();
+  AABB area=new AABB(border.getMinX(),world.getMinY(),border.getMinZ(),border.getMaxX(),world.getMaxY(),border.getMaxZ());
+  for(ItemEntity dropped:world.getEntitiesOfClass(ItemEntity.class,area)){
+   if(!dropped.isInLava()||!isNecronItem(dropped.getItem())||LAVA_HANDLED_ITEMS.contains(dropped.getUUID()))continue;
+   ServerPlayer nearest=null;double nearestDistance=64.0D;
+   for(ServerPlayer candidate:world.getEntitiesOfClass(ServerPlayer.class,dropped.getBoundingBox().inflate(8.0D))){
+    double distance=candidate.distanceToSqr(dropped);if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
    }
-  }
-  if(closest!=null){
-   PlayerFight state=RAVAGER_FIGHTS.get(closest.getUUID()).players.computeIfAbsent(player.getUUID(),id->new PlayerFight());
-   state.ironHits++;
+   if(nearest!=null){LAVA_HANDLED_ITEMS.add(dropped.getUUID());award(nearest,"items","whyyyyy");}
   }
  }
  private static void markRavagerPlayerDeath(ServerPlayer player) {

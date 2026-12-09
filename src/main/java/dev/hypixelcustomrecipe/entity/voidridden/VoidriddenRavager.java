@@ -1,5 +1,7 @@
 package dev.hypixelcustomrecipe.entity.voidridden;
 
+import dev.hypixelcustomrecipe.SkyblockAdvancements;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
