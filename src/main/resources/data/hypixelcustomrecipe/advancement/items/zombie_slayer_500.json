@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:zombie_head"
     },
-    "title": "Zombie Menace",
+    "title": "Zombie Murderer",
     "description": "Kill 500 Zombies.",
     "frame": "task",
     "show_toast": false,
