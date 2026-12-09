@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:spider_eye"
     },
-    "title": "Arachnid Menace",
+    "title": "Spider Murderer",
     "description": "Kill 500 Spiders.",
     "frame": "task",
     "show_toast": false,
