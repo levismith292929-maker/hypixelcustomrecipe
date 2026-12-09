@@ -551,19 +551,19 @@ public final class SkyblockMenuHandler {
             open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
             return;
         }
-        int pages=(ADVANCEMENT_LIST.length+9)/10;
+        int pages=(ADVANCEMENT_LIST.length+6)/7;
         page=Math.max(0,Math.min(page,pages-1));
-        int[] advancementSlots={10,11,12,13,14,15,16,19,20,21};
-        for(int i=0;i<10;i++){
-            int index=page*10+i;if(index>=ADVANCEMENT_LIST.length)break;
+        int[] advancementSlots={10,11,12,13,14,15,16};
+        for(int i=0;i<7;i++){
+            int index=page*7+i;if(index>=ADVANCEMENT_LIST.length)break;
             String[] e=ADVANCEMENT_LIST[index];boolean done=isAdvancementDone(player,e[0],e[1]);
             Item item = advancementIcon(e[0], e[1]);
             c.setItem(advancementSlots[i], done ? glintIcon(item, e[2], true, e[3]) : icon(item, e[2], e[3]));
         }
-        c.setItem(45,icon(Items.ARROW,"Previous Page","Go to the previous page."));
-        c.setItem(49,icon(Items.BARRIER,"Back","Return to the Menu."));
-        c.setItem(53,icon(Items.ARROW,"Next Page","Go to the next page."));
-        open(player,c,MenuType.GENERIC_9x6,6,"Advancements "+page);
+        c.setItem(18,icon(Items.ARROW,"Previous Page","Go to the previous page."));
+        c.setItem(22,icon(Items.BARRIER,"Back","Return to the Menu."));
+        c.setItem(26,icon(Items.ARROW,"Next Page","Go to the next page."));
+        open(player,c,MenuType.GENERIC_9x3,3,"Advancements "+page);
     }
 
     public static void openStats(ServerPlayer player) {
@@ -828,10 +828,10 @@ public final class SkyblockMenuHandler {
         }
         if (title.startsWith("Advancements ")) {
             int page=Integer.parseInt(title.substring("Advancements ".length()));
-            int pages=(ADVANCEMENT_LIST.length+9)/10;
-            if(slot==45&&page>0)openAdvancements(player,page-1,false);
-            else if(slot==49)openMain(player);
-            else if(slot==53){
+            int pages=(ADVANCEMENT_LIST.length+6)/7;
+            if(slot==18&&page>0)openAdvancements(player,page-1,false);
+            else if(slot==22)openMain(player);
+            else if(slot==26){
                 if(page<pages-1)openAdvancements(player,page+1,false);
                 else {
                     long now=System.currentTimeMillis();long[] s=HIDDEN_CLICKS.get(player.getUUID());
@@ -839,10 +839,10 @@ public final class SkyblockMenuHandler {
                     if(s[1]>=10){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
                     else {HIDDEN_CLICKS.put(player.getUUID(),s);openAdvancements(player,page,false);}
                 }
-            } else if(slot==10||slot==11||slot==12||slot==13||slot==14||slot==15||slot==16||slot==19||slot==20||slot==21)openAdvancements(player,page,false);
+            } else if(slot>=10&&slot<=16)openAdvancements(player,page,false);
             return true;
         } else if(title.equals("Hidden Advancements")) {
-            if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/10,false);
+            if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/7,false);
             return true;
         }
         if (title.equals("Menu")) {
