@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:zombie_head"
+    },
+    "title": "Overqualified",
+    "description": "Kill a normal Zombie with a single hit dealing at least 100,000 damage.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
