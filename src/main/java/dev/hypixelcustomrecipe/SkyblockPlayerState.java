@@ -116,6 +116,10 @@ public final class SkyblockPlayerState {
     private int levelExperience;
     private int combatLevel;
     private int combatExperience;
+    private int zombieKillCount;
+    private int spiderKillCount;
+    private boolean hunterTalismanGranted;
+    private boolean hunterRingGranted;
     private int miningLevel;
     private int miningExperience;
     private int farmingLevel;
@@ -139,6 +143,7 @@ public final class SkyblockPlayerState {
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
             ServerPlayer player = handler.player;
             SkyblockPlayerState state = get(player);
+            state.grantCombatLevelAccessories(player);
             if (!state.guideBookReceived) {
                 state.sendTutorial(player);
                 state.guideBookReceived = true;
@@ -309,6 +314,26 @@ public final class SkyblockPlayerState {
     public int levelExperienceRequired() { return 50; }
     public int combatLevel() { return combatLevel; }
     public int combatExperience() { return combatExperience; }
+    public int recordZombieKill() { return ++zombieKillCount; }
+    public int recordSpiderKill() { return ++spiderKillCount; }
+    private void grantCombatLevelAccessories(ServerPlayer player) {
+        if (combatLevel >= 10 && !hunterTalismanGranted) {
+            giveUnique(player, DatapackItems.HUNTER_TALISMAN);
+            hunterTalismanGranted = true;
+        }
+        if (combatLevel >= 25 && !hunterRingGranted) {
+            giveUnique(player, DatapackItems.HUNTER_RING);
+            hunterRingGranted = true;
+        }
+    }
+    private static void giveUnique(ServerPlayer player, net.minecraft.world.item.Item item) {
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).is(item)) return;
+        }
+        if (AccessoryBag.progressionStacks(player).stream().anyMatch(stack -> stack.is(item))) return;
+        ItemStack reward = new ItemStack(item);
+        if (!player.getInventory().add(reward)) player.drop(reward, false);
+    }
     public int combatExperienceRequired() { return categoryExperienceRequired(100, combatLevel); }
     public int miningLevel() { return miningLevel; }
     public int miningExperience() { return miningExperience; }
@@ -451,6 +476,7 @@ public final class SkyblockPlayerState {
                 combatExperience -= combatExperienceRequired();
                 combatLevel++;
                 categoryLevelUp(player, "Combat", combatLevel);
+                grantCombatLevelAccessories(player);
             }
         } else {
             miningExperience = Math.addExact(miningExperience, gained);
@@ -567,6 +593,10 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_skyblock_level_xp", levelExperience);
         output.putInt("hypixel_combat_level", combatLevel);
         output.putInt("hypixel_combat_xp", combatExperience);
+        output.putInt("hypixel_zombie_kills", zombieKillCount);
+        output.putInt("hypixel_spider_kills", spiderKillCount);
+        output.putBoolean("hypixel_hunter_talisman_granted", hunterTalismanGranted);
+        output.putBoolean("hypixel_hunter_ring_granted", hunterRingGranted);
         output.putInt("hypixel_mining_level", miningLevel);
         output.putInt("hypixel_mining_xp", miningExperience);
         output.putInt("hypixel_farming_level", farmingLevel);
@@ -612,6 +642,10 @@ public final class SkyblockPlayerState {
         levelExperience = Math.min(levelExperience, 49);
         combatLevel = Math.max(0, input.getIntOr("hypixel_combat_level", 0));
         combatExperience = Math.max(0, input.getIntOr("hypixel_combat_xp", 0));
+        zombieKillCount = Math.max(0, input.getIntOr("hypixel_zombie_kills", 0));
+        spiderKillCount = Math.max(0, input.getIntOr("hypixel_spider_kills", 0));
+        hunterTalismanGranted = input.getBooleanOr("hypixel_hunter_talisman_granted", false);
+        hunterRingGranted = input.getBooleanOr("hypixel_hunter_ring_granted", false);
         combatExperience = Math.min(combatExperience, combatExperienceRequired() - 1);
         miningLevel = Math.max(0, input.getIntOr("hypixel_mining_level", 0));
         miningExperience = Math.max(0, input.getIntOr("hypixel_mining_xp", 0));
