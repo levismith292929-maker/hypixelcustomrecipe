@@ -617,7 +617,7 @@ public final class SkyblockAbilityHandler {
                                 || NecronEncounter.isNecron(target);
                         if (!witherTrialBoss) {
                             SkyblockStats soulStats = SkyblockPlayerState.get(player).stats();
-                            int critChance = Math.max(0, Math.min(100, soulStats.critChance()));
+                            int critChance = Math.max(0, Math.min(100, SkyblockPlayerState.get(player).adjustCritChance(soulStats.critChance())));
                             if (critChance > 0 && player.getRandom().nextInt(100) < critChance) {
                                 soulBladeDamage *= soulStats.criticalMultiplier();
                             }
@@ -1001,7 +1001,7 @@ public final class SkyblockAbilityHandler {
         double damage = Math.round(base * state.damageMultiplier()
                 * AccessoryBag.damageBonusMultiplier(player));
 
-        int chance = Math.min(100, stats.critChance());
+        int chance = Math.min(100, state.adjustCritChance(stats.critChance()));
         if (chance > 0 && player.getRandom().nextInt(100) < chance) {
             damage *= stats.criticalMultiplier();
         }
