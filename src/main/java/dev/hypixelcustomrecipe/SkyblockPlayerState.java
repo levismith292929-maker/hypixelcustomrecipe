@@ -125,6 +125,10 @@ public final class SkyblockPlayerState {
     private int farmingLevel;
     private int farmingExperience;
     private int goldBlocksSinceGoldenGem;
+    private int mewBadLuckStacks;
+    private int blackCatKillsSinceMewStack;
+    private boolean mewGoodLuck;
+    private final Map<String, Integer> dejaVuPurchaseCounts = new ConcurrentHashMap<>();
     private boolean levelMessagesEnabled = true;
     private boolean guideBookReceived = false;
     private boolean autoPickupEnabled = true;
@@ -316,6 +320,41 @@ public final class SkyblockPlayerState {
     public int combatExperience() { return combatExperience; }
     public int recordZombieKill() { return ++zombieKillCount; }
     public int recordSpiderKill() { return ++spiderKillCount; }
+
+    public int mewBadLuckStacks() { return mewBadLuckStacks; }
+    public boolean hasMewGoodLuck() { return mewGoodLuck; }
+
+    /** Each stack after the first requires 50 further black-cat kills before its 1% roll. */
+    public void recordBlackCatKill(ServerPlayer player) {
+        if (mewGoodLuck || mewBadLuckStacks >= 3) return;
+        if (mewBadLuckStacks > 0) {
+            blackCatKillsSinceMewStack++;
+            if (blackCatKillsSinceMewStack < 50) return;
+        }
+        if (player.getRandom().nextFloat() >= 0.01F) return;
+        blackCatKillsSinceMewStack = 0;
+        mewBadLuckStacks++;
+        if (mewBadLuckStacks == 1) SkyblockAdvancements.award(player, "items", "mew");
+        else if (mewBadLuckStacks == 2) SkyblockAdvancements.award(player, "items", "mew_part_2");
+        else {
+            mewBadLuckStacks = 0;
+            mewGoodLuck = true;
+            SkyblockAdvancements.award(player, "items", "mew_part_3");
+        }
+    }
+
+    public int adjustCritChance(int baseChance) {
+        if (mewGoodLuck) return Math.max(0, baseChance + 5);
+        if (mewBadLuckStacks > 0) return Math.max(0, (int) Math.floor(baseChance * Math.pow(0.25D, mewBadLuckStacks)));
+        return baseChance;
+    }
+
+    public void recordBazaarPurchase(ServerPlayer buyer, UUID seller, String itemId) {
+        if (seller == null || seller.equals(buyer.getUUID())) return;
+        String key = seller + "|" + itemId;
+        int count = dejaVuPurchaseCounts.merge(key, 1, Integer::sum);
+        if (count == 3) SkyblockAdvancements.award(buyer, "items", "deja_vu");
+    }
     private void grantCombatLevelAccessories(ServerPlayer player) {
         if (combatLevel >= 10 && !hunterTalismanGranted) {
             giveUnique(player, DatapackItems.HUNTER_TALISMAN);
@@ -602,6 +641,12 @@ public final class SkyblockPlayerState {
         output.putInt("hypixel_farming_level", farmingLevel);
         output.putInt("hypixel_farming_xp", farmingExperience);
         output.putInt("hypixel_gold_blocks_since_golden_gem", goldBlocksSinceGoldenGem);
+        output.putInt("hypixel_mew_bad_luck_stacks", mewBadLuckStacks);
+        output.putInt("hypixel_mew_cat_kills_since_stack", blackCatKillsSinceMewStack);
+        output.putBoolean("hypixel_mew_good_luck", mewGoodLuck);
+        output.putString("hypixel_deja_vu_purchases", dejaVuPurchaseCounts.entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + entry.getValue())
+                .collect(java.util.stream.Collectors.joining(";")));
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
         output.putBoolean("hypixel_guide_book_received", guideBookReceived);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
@@ -654,6 +699,18 @@ public final class SkyblockPlayerState {
         farmingExperience = Math.max(0, input.getIntOr("hypixel_farming_xp", 0));
         farmingExperience = Math.min(farmingExperience, farmingExperienceRequired() - 1);
         goldBlocksSinceGoldenGem = Math.max(0, Math.min(999, input.getIntOr("hypixel_gold_blocks_since_golden_gem", 0)));
+        mewBadLuckStacks = Math.max(0, Math.min(2, input.getIntOr("hypixel_mew_bad_luck_stacks", 0)));
+        blackCatKillsSinceMewStack = Math.max(0, input.getIntOr("hypixel_mew_cat_kills_since_stack", 0));
+        mewGoodLuck = input.getBooleanOr("hypixel_mew_good_luck", false);
+        dejaVuPurchaseCounts.clear();
+        String savedDejaVu = input.getStringOr("hypixel_deja_vu_purchases", "");
+        if (!savedDejaVu.isBlank()) for (String entry : savedDejaVu.split(";")) {
+            int separator = entry.lastIndexOf('=');
+            if (separator > 0) try {
+                dejaVuPurchaseCounts.put(entry.substring(0, separator),
+                        Math.max(0, Integer.parseInt(entry.substring(separator + 1))));
+            } catch (NumberFormatException ignored) {}
+        }
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
         guideBookReceived = input.getBooleanOr("hypixel_guide_book_received", false);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
