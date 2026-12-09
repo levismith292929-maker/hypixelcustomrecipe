@@ -42,8 +42,8 @@ public final class SkyblockAdvancements {
   });
  }
  private static boolean isBlackCat(Cat cat){
-  String path=cat.getVariant().unwrapKey().map(key->key.location().getPath()).orElse("");
-  return path.equals("black")||path.equals("all_black");
+  String variant=cat.getVariant().unwrapKey().map(Object::toString).orElse("").toLowerCase(java.util.Locale.ROOT);
+  return variant.contains("all_black")||variant.contains("cat_variant / minecraft:black");
  }
  private static void checkFullInventory(ServerPlayer player){
   for(int slot=0;slot<36;slot++)if(!player.getInventory().getItem(slot).is(DatapackItems.SOUL_BLADE))return;
