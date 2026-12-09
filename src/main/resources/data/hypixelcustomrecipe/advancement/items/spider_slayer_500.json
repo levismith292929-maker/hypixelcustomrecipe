@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:spider_eye"
+    },
+    "title": "Arachnid Menace",
+    "description": "Kill 500 Spiders.",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
