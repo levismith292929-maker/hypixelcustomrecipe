@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "SSS",
+    "SRS",
+    "SSS"
+  ],
+  "key": {
+    "S": [
+      "hypixel:weaver_silk"
+    ],
+    "R": [
+      "hypixel:spider_ring"
+    ]
+  },
+  "result": {
+    "id": "hypixel:tarantula_talisman",
+    "count": 1
+  }
+}
