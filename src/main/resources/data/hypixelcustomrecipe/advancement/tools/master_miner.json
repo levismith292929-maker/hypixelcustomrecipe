@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:diamond_pickaxe"
     },
-    "title": "Deep Delver",
+    "title": "Deep Diver",
     "description": "Obtain a gemstone drill.",
     "frame": "task",
     "show_toast": true,
