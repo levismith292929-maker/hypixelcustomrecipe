@@ -21,7 +21,13 @@ public final class VengenceHandler {
         long now = player.level().getGameTime();
         Buff previous = BUFFS.get(player.getUUID());
         int stacks = previous != null && now < previous.expiresAt() ? previous.stacks() + 1 : 1;
-        BUFFS.put(player.getUUID(), new Buff(stacks, now + 60L));
+        int streak = previous != null && now < previous.expiresAt() ? previous.streakKills() + 1 : 1;
+        BUFFS.put(player.getUUID(), new Buff(stacks, now + 60L, streak));
+        if (streak >= 50 && !ownsReaperOrb(player)) {
+            ItemStack orb = new ItemStack(DatapackItems.REAPER_ORB);
+            if (!player.getInventory().add(orb)) player.drop(orb, false);
+            SkyblockAdvancements.award(player, "items", "reaper_orb_50");
+        }
     }
 
     public static SkyblockStats applyActiveBuff(ServerPlayer player, SkyblockStats stats) {
@@ -53,5 +59,11 @@ public final class VengenceHandler {
                         .getKey(stack.getItem()).getPath());
     }
 
-    private record Buff(int stacks, long expiresAt) {}
+    private static boolean ownsReaperOrb(ServerPlayer player) {
+        for (int i=0;i<player.getInventory().getContainerSize();i++)
+            if (player.getInventory().getItem(i).is(DatapackItems.REAPER_ORB)) return true;
+        return AccessoryBag.progressionStacks(player).stream().anyMatch(stack -> stack.is(DatapackItems.REAPER_ORB));
+    }
+
+    private record Buff(int stacks, long expiresAt, int streakKills) {}
 }
