@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:stars/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:enchanted_book"
+    },
+    "title": "Shining Armor",
+    "description": "Obtain a 3-star armor piece.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

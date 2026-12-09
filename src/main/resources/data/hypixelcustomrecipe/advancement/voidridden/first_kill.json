@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:voidridden/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_eye"
+    },
+    "title": "Void Breaker",
+    "description": "Defeat your first Voidridden creature.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

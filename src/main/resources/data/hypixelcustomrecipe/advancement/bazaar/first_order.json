@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:bazaar/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:book"
+    },
+    "title": "Order Up",
+    "description": "Create your first Bazaar buy order or sell offer.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

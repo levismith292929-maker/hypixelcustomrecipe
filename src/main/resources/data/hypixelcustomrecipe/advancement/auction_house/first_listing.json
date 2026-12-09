@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:auction_house/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:lectern"
+    },
+    "title": "First Listing",
+    "description": "List your first item in the Auction House.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

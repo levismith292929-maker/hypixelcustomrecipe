@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:bazaar/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": "Market Maker",
+    "description": "Complete your first instant Bazaar trade.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
