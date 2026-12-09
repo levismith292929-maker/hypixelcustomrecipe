@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:auction_house/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": "Flash",
+    "description": "Bid on and win an item within 0.5 seconds of the Auction closing.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
