@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:ender_eye"
     },
-    "title": "Void Breaker",
+    "title": "Emptiness",
     "description": "Defeat your first Voidridden creature.",
     "frame": "task",
     "show_toast": true,
