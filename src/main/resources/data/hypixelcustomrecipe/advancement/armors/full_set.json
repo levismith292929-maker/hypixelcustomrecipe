@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:netherite_chestplate"
     },
-    "title": "Fully Equipped",
+    "title": "Full Suit",
     "description": "Wear a complete custom armor set.",
     "frame": "task",
     "show_toast": true,
