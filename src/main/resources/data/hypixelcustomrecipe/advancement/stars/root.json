@@ -7,9 +7,9 @@
     "description": "Upgrade armor with stars.",
     "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
     "frame": "task",
-    "show_toast": true,
+    "show_toast": false,
     "announce_to_chat": false,
-    "hidden": false
+    "hidden": true
   },
   "criteria": {
     "unlock": {
