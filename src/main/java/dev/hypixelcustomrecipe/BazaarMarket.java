@@ -210,8 +210,12 @@ public final class BazaarMarket extends SavedData {
             long total = multiply(order.price(), count);
             if (!SkyblockPlayerState.get(buyer).trySpendCoins(total)) break;
             ServerPlayer seller = ((ServerLevel) buyer.level()).getServer().getPlayerList().getPlayer(order.owner());
-            if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, total);
-            else queueCoins(order.owner(), total);
+            if (seller != null) {
+                SkyblockPlayerState.get(seller).addCoins(seller, total);
+                if (item == net.minecraft.world.item.Items.DIAMOND && order.price() == 1L && order.amount() >= 256)
+                    SkyblockAdvancements.award(seller, "bazaar", "good_deal");
+            } else queueCoins(order.owner(), total);
+            SkyblockPlayerState.get(buyer).recordBazaarPurchase(buyer, order.owner(), id);
             give(buyer, createStack(item, count));
             replace(order, order.amount() - count);
             remaining -= count;
