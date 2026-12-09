@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:wither_skeleton_skull"
     },
-    "title": "Into the Trial",
+    "title": "Necron",
     "description": "Enter the Wither Trial.",
     "frame": "task",
     "show_toast": true,
