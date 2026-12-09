@@ -79,11 +79,19 @@ public final class AccessoryBag {
 
     /** Applies the Mana Amplifier's digit-scaled ability cost. */
     public static int adjustAbilityManaCost(ServerPlayer player, int originalCost) {
-        if (!has(player, DatapackItems.MANA_AMPLIFIER) || originalCost <= 0) return originalCost;
-        int digits = Integer.toString(originalCost).length();
-        int divisor = digits >= 3 ? digits : 1;
-        return (int) Math.min(Integer.MAX_VALUE,
-                Math.ceil((double) originalCost * 8.0D / divisor));
+        if (originalCost <= 0) return originalCost;
+        long adjusted = originalCost;
+        if (has(player, DatapackItems.MANA_AMPLIFIER)) {
+            int digits = Integer.toString(originalCost).length();
+            int divisor = digits >= 3 ? digits : 1;
+            adjusted = (long) Math.ceil((double) originalCost * 8.0D / divisor);
+        }
+        SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        if (state.hasMewGoodLuck()) adjusted = (long) Math.ceil(adjusted * 0.90D);
+        else if (state.mewBadLuckStacks() > 0) {
+            adjusted = (long) Math.ceil(adjusted * Math.pow(2.0D, state.mewBadLuckStacks()));
+        }
+        return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, adjusted));
     }
 
     /** Applies the unique gemstone accessories once; duplicates are rejected by the bag. */
