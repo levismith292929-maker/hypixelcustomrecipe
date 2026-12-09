@@ -285,7 +285,14 @@ public final class BazaarMarket extends SavedData {
         String path = BuiltInRegistries.ITEM.getKey(item).getPath();
         return id.contains("_gemstone") || id.endsWith(":rainbow_gem")
                 || path.contains("netherite")
-                || path.startsWith("compact_") || path.startsWith("super_compact_");
+                || path.startsWith("compact_") || path.startsWith("super_compact_")
+                || switch (path) {
+                    case "nether_star", "wither_skeleton_skull", "heavy_core", "trident",
+                            "dragon_breath", "ghast_tear", "shulker_shell", "phantom_membrane",
+                            "breeze_rod", "ender_pearl", "blaze_rod", "ancient_debris",
+                            "netherite_scrap", "netherite_ingot", "deepslate_emerald_ore" -> true;
+                    default -> false;
+                };
     }
 
     public boolean createBuyOrder(ServerPlayer player, Item item, int amount, long price) {
