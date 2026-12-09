@@ -197,7 +197,7 @@ public abstract class LivingEntityMixin {
                 adjusted *= 0.50F;
             }
 
-            int chance = Math.min(100, attackStats.critChance());
+            int chance = Math.min(100, attackerState.adjustCritChance(attackStats.critChance()));
             if (chance > 0 && attacker.getRandom().nextInt(100) < chance) {
                 adjusted *= (float) attackStats.criticalMultiplier();
                 hypixelcustomrecipe$criticalHit = true;
@@ -336,6 +336,11 @@ public abstract class LivingEntityMixin {
         if (successful && source.getEntity() instanceof ServerPlayer attacker
                 && source.getDirectEntity() == attacker && target != attacker) {
             WitherPetAbilities.onMeleeHit(attacker, target);
+            if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(target.getType())
+                    .equals(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(net.minecraft.world.entity.EntityType.ZOMBIE))
+                    && hypixelcustomrecipe$damageNumberAmount >= 100000.0F) {
+                SkyblockAdvancements.award(attacker, "items", "overqualified");
+            }
         }
         if (successful && hypixelcustomrecipe$trackingDamageNumber
                 && hypixelcustomrecipe$damageNumberAmount > 0.0F) {
