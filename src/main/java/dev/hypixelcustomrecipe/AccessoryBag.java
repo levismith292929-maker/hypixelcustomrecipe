@@ -45,10 +45,12 @@ public final class AccessoryBag {
                 || stack.is(GemstoneAccessoryItems.NATURE_GEM)
                 || stack.is(GemstoneAccessoryItems.GEM_TANK)
                 || stack.is(DatapackItems.ZOMBIE_RING)
+                || stack.is(DatapackItems.ZOMBIE_RING_2)
                 || stack.is(DatapackItems.DEVOUR_RING)
                 || stack.is(DatapackItems.ZOMBIE_ARTIFACT)
                 || stack.is(DatapackItems.REAPER_ORB)
                 || stack.is(DatapackItems.SPIDER_RING)
+                || stack.is(DatapackItems.SPIDER_RING_2)
                 || stack.is(DatapackItems.TARANTULA_TALISMAN)
                 || stack.is(DatapackItems.SPIDER_ARTIFACT)
                 || stack.is(DatapackItems.RED_CLAW_TALISMAN)
@@ -144,7 +146,8 @@ public final class AccessoryBag {
             kills.removeIf(tick -> now - tick > 100);
         }
         if (has(player, DatapackItems.DEVOUR_RING)) {
-            SkyblockPlayerState.get(player).heal(50);
+            SkyblockPlayerState state = SkyblockPlayerState.get(player);
+            state.heal(Math.max(1, (int) Math.ceil(state.maximumHealth() * 0.02D)));
         }
     }
 
@@ -188,14 +191,26 @@ public final class AccessoryBag {
         boolean arthropod = java.util.Set.of("spider", "cave_spider", "bee", "silverfish",
                 "endermite").contains(type);
         double reduction = 0.0;
+        boolean boss = isBoss(attacker);
         if (undead) {
-            if (has(player, DatapackItems.ZOMBIE_ARTIFACT)) reduction = 0.15;
-            else if (has(player, DatapackItems.ZOMBIE_RING)) reduction = 0.10;
+            if (!boss && has(player, DatapackItems.ZOMBIE_ARTIFACT)) reduction = 0.25;
+            else if (has(player, DatapackItems.ZOMBIE_RING) || has(player, DatapackItems.ZOMBIE_RING_2)) reduction = 0.15;
         } else if (arthropod) {
-            if (has(player, DatapackItems.SPIDER_ARTIFACT)) reduction = 0.15;
-            else if (has(player, DatapackItems.SPIDER_RING)) reduction = 0.10;
+            if (!boss && has(player, DatapackItems.SPIDER_ARTIFACT)) reduction = 0.25;
+            else if (has(player, DatapackItems.SPIDER_RING) || has(player, DatapackItems.SPIDER_RING_2)) reduction = 0.15;
         }
         return (float) (1.0 - reduction);
+    }
+
+    private static boolean isBoss(net.minecraft.world.entity.LivingEntity entity) {
+        if (entity instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+                || entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+                || entity instanceof net.minecraft.world.entity.monster.warden.Warden) return true;
+        String type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath();
+        if (java.util.Set.of("maxor", "storm", "goldor", "necron", "livid", "wither_king").contains(type)
+                || type.contains("boss")) return true;
+        return entity.getCustomName() != null && java.util.Set.of("Maxor", "Storm", "Goldor", "Necron", "Livid")
+                .contains(entity.getCustomName().getString());
     }
 
     /** Total additive Gemstone Fortune percentage from accessories and the Gem Tank. */
