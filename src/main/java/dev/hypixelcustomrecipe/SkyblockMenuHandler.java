@@ -553,7 +553,7 @@ public final class SkyblockMenuHandler {
             case "midas" -> Items.GOLDEN_PICKAXE;
             case "flash" -> Items.CLOCK;
             case "dumbass_part_2" -> Items.LAVA_BUCKET;
-            case "mew", "mew_part_2", "mew_part_3" -> Items.BLACK_CAT_SPAWN_EGG;
+            case "mew", "mew_part_2", "mew_part_3" -> Items.CAT_SPAWN_EGG;
             case "weak" -> Items.WOODEN_SWORD;
             case "mentally_challenged" -> Items.NETHER_STAR;
             case "deja_vu" -> Items.EMERALD;
