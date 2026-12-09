@@ -2,6 +2,7 @@ package dev.hypixelcustomrecipe.mixin;
 
 import dev.hypixelcustomrecipe.LividEncounter;
 import dev.hypixelcustomrecipe.SkyblockAdvancements;
+import dev.hypixelcustomrecipe.SlayerAccessoryHandler;
 import dev.hypixelcustomrecipe.AccessoryBag;
 import dev.hypixelcustomrecipe.DamageNumberHandler;
 import dev.hypixelcustomrecipe.EnemyGearProgression;
