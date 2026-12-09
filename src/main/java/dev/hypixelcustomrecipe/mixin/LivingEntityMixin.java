@@ -98,6 +98,14 @@ public abstract class LivingEntityMixin {
         }
     }
 
+    @Inject(method = "die", at = @At("HEAD"))
+    private void hypixelcustomrecipe$trackHiddenAdvancementDeath(DamageSource source, CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (entity instanceof ServerPlayer player) {
+            SkyblockAdvancements.onPlayerDeath(player, source);
+        }
+    }
+
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
     private void hypixelcustomrecipe$saveExtendedMobHealth(ValueOutput output, CallbackInfo ci) {
         EnemyGearProgression.saveExtendedMobHealth((LivingEntity) (Object) this, output);
@@ -229,6 +237,7 @@ public abstract class LivingEntityMixin {
             boolean voidRavagerIronBlockHit = source.getDirectEntity() instanceof FallingBlockEntity fallingBlock
                     && fallingBlock.getCustomName() != null
                     && fallingBlock.getCustomName().getString().equals("hypixel_voidridden_iron_block");
+            if (voidRavagerIronBlockHit) SkyblockAdvancements.recordRavagerIronHit(defender);
             SkyblockPlayerState state = SkyblockPlayerState.get(defender);
             if (voidRavagerIronBlockHit) {
                 // One iron block removes exactly 33% of the player's current maximum Health,

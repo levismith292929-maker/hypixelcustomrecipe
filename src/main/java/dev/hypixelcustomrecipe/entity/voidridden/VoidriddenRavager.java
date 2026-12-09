@@ -27,6 +27,9 @@ public final class VoidriddenRavager extends Ravager {
         boolean accepted = super.hurtServer(level, source, amount);
 
         // The first player hit calls in a pack of 100 ordinary Ravagers.
+        if (accepted && source.getEntity() instanceof net.minecraft.server.level.ServerPlayer attacker) {
+            SkyblockAdvancements.beginRavagerFight(this, attacker);
+        }
         if (accepted && hit && !summonedReinforcements) {
             summonedReinforcements = true;
             for (int i = 0; i < 100; i++) {

@@ -3,6 +3,15 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import dev.hypixelcustomrecipe.entity.voidridden.VoidriddenRavager;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -10,11 +19,90 @@ import java.util.regex.Pattern;
 
 public final class SkyblockAdvancements {
  private static final Pattern STARRED=Pattern.compile(".*_[1-5]star$|.*_3star_void$");
+ private static final Map<UUID,RavagerFight> RAVAGER_FIGHTS=new HashMap<>();
+ private static final Set<UUID> LAVA_HANDLED_ITEMS=new HashSet<>();
+ private static final class RavagerFight { final Map<UUID,PlayerFight> players=new HashMap<>(); }
+ private static final class PlayerFight { int ironHits; boolean died; }
  private SkyblockAdvancements(){}
  public static void initialize(){
   ServerTickEvents.END_SERVER_TICK.register(server->{for(ServerPlayer p:server.getPlayerList().getPlayers())scan(p);});
-  ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{Entity attacker=source.getEntity();if(attacker instanceof ServerPlayer p&&BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath().contains("voidridden"))award(p,"voidridden","first_kill");});
+  ServerTickEvents.END_WORLD_TICK.register(world->{
+   if(world.getGameTime()%10L!=0L)return;
+   var border=world.getWorldBorder();
+   AABB area=new AABB(border.getMinX(),world.getMinY(),border.getMinZ(),border.getMaxX(),world.getMaxY(),border.getMaxZ());
+   for(ItemEntity dropped:world.getEntitiesOfClass(ItemEntity.class,area)){
+    if(!dropped.isInLava()||!isNecronItem(dropped.getItem())||!LAVA_HANDLED_ITEMS.add(dropped.getUUID()))continue;
+    ServerPlayer nearest=null;double nearestDistance=64.0D;
+    for(ServerPlayer candidate:world.getEntitiesOfClass(ServerPlayer.class,dropped.getBoundingBox().inflate(8.0D))){
+     double distance=candidate.distanceToSqr(dropped);if(distance<nearestDistance){nearest=candidate;nearestDistance=distance;}
+    }
+    if(nearest!=null)award(nearest,"items","whyyyyy");
+   }
+  });
+  ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
+   Entity attacker=source.getEntity();
+   if(entity instanceof VoidriddenRavager ravager)finishRavagerFight(ravager);
+   if(entity instanceof ServerPlayer player)markRavagerPlayerDeath(player);
+   if(attacker instanceof ServerPlayer p&&BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath().contains("voidridden"))award(p,"voidridden","first_kill");
+  });
  }
+ 
+ public static void beginRavagerFight(VoidriddenRavager ravager, ServerPlayer player) {
+  RavagerFight fight=RAVAGER_FIGHTS.computeIfAbsent(ravager.getUUID(),id->new RavagerFight());
+  fight.players.computeIfAbsent(player.getUUID(),id->new PlayerFight());
+ }
+ public static void recordRavagerIronHit(ServerPlayer player) {
+  if(!(player.level() instanceof ServerLevel world))return;
+  VoidriddenRavager closest=null;double distance=64.0D*64.0D;
+  for(var entry:RAVAGER_FIGHTS.entrySet()){
+   Entity entity=world.getEntity(entry.getKey());
+   if(entity instanceof VoidriddenRavager ravager){
+    double d=ravager.distanceToSqr(player);
+    if(d<distance){distance=d;closest=ravager;}
+   }
+  }
+  if(closest!=null){
+   PlayerFight state=RAVAGER_FIGHTS.get(closest.getUUID()).players.computeIfAbsent(player.getUUID(),id->new PlayerFight());
+   state.ironHits++;
+  }
+ }
+ private static void markRavagerPlayerDeath(ServerPlayer player) {
+  for(RavagerFight fight:RAVAGER_FIGHTS.values()){
+   PlayerFight state=fight.players.get(player.getUUID());if(state!=null)state.died=true;
+  }
+ }
+ private static void finishRavagerFight(VoidriddenRavager ravager) {
+  RavagerFight fight=RAVAGER_FIGHTS.remove(ravager.getUUID());if(fight==null)return;
+  for(UUID id:fight.players.keySet()){
+   ServerPlayer player=((ServerLevel)ravager.level()).getServer().getPlayerList().getPlayer(id);if(player==null)continue;
+   PlayerFight state=fight.players.get(id);
+   if(state.ironHits<=2)award(player,"voidridden","beast");
+   if(state.ironHits==0)award(player,"voidridden","beast_plus");
+   if(!state.died)award(player,"voidridden","beast_plus_plus");
+  }
+ }
+ public static void onPlayerDeath(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
+  markRavagerPlayerDeath(player);
+  if(!"lava".equals(source.getMsgId())||!wearingFullNecron(player))return;
+  boolean hasOtherItems=false;
+  for(ItemStack stack:player.getInventory().getNonEquipmentItems())if(!stack.isEmpty()){hasOtherItems=true;break;}
+  if(hasOtherItems)award(player,"items","dumbass");
+ }
+ private static boolean wearingFullNecron(ServerPlayer player) {
+  return isNecronArmor(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),"helmet")
+   &&isNecronArmor(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),"chestplate")
+   &&isNecronArmor(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),"leggings")
+   &&isNecronArmor(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET),"boots");
+ }
+ private static boolean isNecronArmor(ItemStack stack,String part) {
+  if(stack.isEmpty())return false;Identifier id=BuiltInRegistries.ITEM.getKey(stack.getItem());
+  return id.getNamespace().equals("hypixel")&&id.getPath().startsWith("necron_"+part);
+ }
+ private static boolean isNecronItem(ItemStack stack) {
+  if(stack.isEmpty())return false;Identifier id=BuiltInRegistries.ITEM.getKey(stack.getItem());
+  return id.getNamespace().equals("hypixel")&&(id.getPath().startsWith("necron_")||id.getPath().equals("necrons_scythe"));
+ }
+
  public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank())awardOne(p,category+"/"+achievement);}
  private static void awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(holder!=null)p.getAdvancements().award(holder,"unlock");}
  private static void scan(ServerPlayer p){
@@ -54,5 +142,6 @@ public final class SkyblockAdvancements {
   if(goldGem){award(p,"items","golden_gem");award(p,"items","shiny");}
   if(goldPet){award(p,"items","golden_dragon");award(p,"items","golden");}
   if(superOre)award(p,"items","camman18");
+  if(SackHandler.isStuffedAllSacks(p))award(p,"items","stuffed");
  }
 }

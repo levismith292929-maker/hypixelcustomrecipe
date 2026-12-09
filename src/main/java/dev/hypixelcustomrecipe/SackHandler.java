@@ -166,6 +166,20 @@ public final class SackHandler {
                 },Component.literal(title)));
     }
 
+    /** True only when every supported item in all three sacks has at least 256 stored. */
+    public static boolean isStuffedAllSacks(ServerPlayer player) {
+        for (Type type : Type.values()) {
+            if (!hasSack(player, type)) return false;
+            NonNullList<ItemStack> saved = contents(player, type);
+            java.util.List<net.minecraft.world.item.Item> catalog = supportedItems(type);
+            if (catalog.isEmpty()) return false;
+            for (net.minecraft.world.item.Item item : catalog) {
+                if (storedAmount(saved, item) < 256) return false;
+            }
+        }
+        return true;
+    }
+
     private static java.util.List<net.minecraft.world.item.Item> supportedItems(Type type) {
         java.util.List<net.minecraft.world.item.Item> result=new java.util.ArrayList<>();
         for(net.minecraft.world.item.Item item:BuiltInRegistries.ITEM) {

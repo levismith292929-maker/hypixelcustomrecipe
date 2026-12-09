@@ -61,6 +61,7 @@ public final class NecronEncounter {
     private static UUID altarOwner;
     private static int breakTimer;
     private static boolean normalTrial;
+    private static long trialStartedAt = -1L;
     private static final Map<UUID, Double> PLAYER_DAMAGE = new HashMap<>();
     private static boolean laserActive;
     private static int laserTicks;
@@ -156,6 +157,7 @@ public final class NecronEncounter {
         trialCenter = BossArena.ensure(world, arenaCenter);
         altarOwner = owner;
         normalTrial = true;
+        trialStartedAt = world.getGameTime();
         breakTimer = BREAK_TICKS;
         PARTICIPANTS.clear();
         PARTICIPANTS.addAll(participants);
@@ -910,7 +912,7 @@ public final class NecronEncounter {
         BAR.removeAllPlayers();
         if (!defeated && necron != null) necron.discard();
         if (defeated && necron != null) {
-            for (UUID id : PARTICIPANTS) { ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id); if (participant != null) SkyblockAdvancements.award(participant, "wither_trial", "trial_victory"); }
+            for (UUID id : PARTICIPANTS) { ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id); if (participant != null) { SkyblockAdvancements.award(participant, "wither_trial", "trial_victory"); if (normalTrial && trialStartedAt >= 0L && level.getGameTime() - trialStartedAt < 12_000L) SkyblockAdvancements.award(participant, "wither_trial", "wither_king"); } }
             AABB deathArea = new AABB(necron.blockPosition()).inflate(6.0D);
             for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, deathArea)) {
                 if (item.getItem().is(Items.NETHER_STAR)) item.discard();
@@ -976,6 +978,7 @@ public final class NecronEncounter {
         altarOwner = null;
         breakTimer = 0;
         normalTrial = false;
+        trialStartedAt = -1L;
         PLAYER_DAMAGE.clear();
         testMode = false;
         laserActive = false;
