@@ -279,6 +279,7 @@ public final class AuctionHouse extends SavedData {
                 System.currentTimeMillis() + d.durationMs(), d.stackData()));
         drafts.put(player.getUUID(), new Draft(d.price(), d.durationMs(), "", ""));
         setDirty();
+        SkyblockAdvancements.award(player, "auction_house", "first_listing");
         player.sendSystemMessage(Component.literal("Auction listed successfully.").withStyle(ChatFormatting.GREEN));
         open(player, false);
         return true;
@@ -334,6 +335,7 @@ public final class AuctionHouse extends SavedData {
                 amount, player.getUUID(), auction.expiresAt(), auction.stackData());
         replace(auction, updated);
         setDirty();
+        SkyblockAdvancements.award(player, "auction_house", "first_bid");
         player.sendSystemMessage(Component.literal("Your bid of " + format(amount) + " coins was placed.").withStyle(ChatFormatting.GREEN));
         if (auction.bidder() != null) {
             ServerPlayer previous = player.level().getServer().getPlayerList().getPlayer(auction.bidder());

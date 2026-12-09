@@ -226,7 +226,7 @@ public final class BazaarMarket extends SavedData {
                 bought += count;
             }
         }
-        if (bought > 0) setDirty();
+        if (bought > 0) { SkyblockAdvancements.award(buyer, "bazaar", "first_trade"); setDirty(); }
         return bought;
     }
 
@@ -263,7 +263,7 @@ public final class BazaarMarket extends SavedData {
                 sold += count;
             }
         }
-        if (sold > 0) setDirty();
+        if (sold > 0) { SkyblockAdvancements.award(seller, "bazaar", "first_trade"); setDirty(); }
         return sold;
     }
 
@@ -301,6 +301,7 @@ public final class BazaarMarket extends SavedData {
         long total = multiply(price, amount);
         if (!SkyblockPlayerState.get(player).trySpendCoins(total)) return false;
         orders.add(new Order(UUID.randomUUID(), player.getUUID(), Side.BUY, itemId(item), price, amount));
+        SkyblockAdvancements.award(player, "bazaar", "first_order");
         setDirty();
         return true;
     }
@@ -311,6 +312,7 @@ public final class BazaarMarket extends SavedData {
         if (countInInventory(player, item) < amount) return false;
         removeFromInventory(player, item, amount);
         orders.add(new Order(UUID.randomUUID(), player.getUUID(), Side.SELL, itemId(item), price, amount));
+        SkyblockAdvancements.award(player, "bazaar", "first_order");
         setDirty();
         return true;
     }

@@ -490,6 +490,8 @@ public final class SkyblockPlayerState {
         while (levelExperience >= 50) {
             levelExperience -= 50;
             skyblockLevel++;
+            if (skyblockLevel >= 10) SkyblockAdvancements.award(player, "levels", "level_10");
+            if (skyblockLevel >= 25) SkyblockAdvancements.award(player, "levels", "level_25");
             addCoins(player, 1000L);
             if (levelMessagesEnabled) {
                 player.sendSystemMessage(Component.literal(

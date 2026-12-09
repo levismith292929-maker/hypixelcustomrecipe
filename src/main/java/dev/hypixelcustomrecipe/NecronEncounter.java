@@ -165,7 +165,7 @@ public final class NecronEncounter {
         BAR.setName(Component.literal("Necron begins in 2:00"));
         BAR.setProgress(1.0F);
         for (ServerPlayer player : world.getServer().getPlayerList().getPlayers())
-            if (PARTICIPANTS.contains(player.getUUID())) BAR.addPlayer(player);
+            if (PARTICIPANTS.contains(player.getUUID())) { BAR.addPlayer(player); SkyblockAdvancements.award(player, "wither_trial", "first_trial"); }
     }
 
     private static boolean start(ServerPlayer starter, ServerLevel world, boolean testing) {
@@ -910,6 +910,7 @@ public final class NecronEncounter {
         BAR.removeAllPlayers();
         if (!defeated && necron != null) necron.discard();
         if (defeated && necron != null) {
+            for (UUID id : PARTICIPANTS) { ServerPlayer participant = level.getServer().getPlayerList().getPlayer(id); if (participant != null) SkyblockAdvancements.award(participant, "wither_trial", "trial_victory"); }
             AABB deathArea = new AABB(necron.blockPosition()).inflate(6.0D);
             for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, deathArea)) {
                 if (item.getItem().is(Items.NETHER_STAR)) item.discard();
