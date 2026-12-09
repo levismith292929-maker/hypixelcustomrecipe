@@ -513,6 +513,7 @@ public final class SkyblockMenuHandler {
                 SkyblockLevelBonuses.apply(VanillaWeaponStats.applyHeldWeapon(
                         ModArmorItems.getSkyblockStats(player), player.getMainHandItem()), state.level()))));
         stats = state.applyKeepInventoryPenalty(stats);
+        stats = SkyblockAdvancements.applyStatBonuses(player, stats);
         SkyblockManaState mana = state.mana();
         SimpleContainer c = filled(54);
         c.setItem(10, icon(Items.EXPERIENCE_BOTTLE, "Player Levels",
