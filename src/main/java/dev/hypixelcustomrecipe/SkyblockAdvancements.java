@@ -13,6 +13,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Cat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.regex.Pattern;
@@ -21,17 +23,33 @@ public final class SkyblockAdvancements {
  private static final Pattern STARRED=Pattern.compile(".*_[1-5]star$|.*_3star_void$");
  private static final Map<UUID,RavagerFight> RAVAGER_FIGHTS=new HashMap<>();
  private static final Set<UUID> LAVA_HANDLED_ITEMS=new HashSet<>();
+ private static int advancementTick;
  private static final class RavagerFight { final Map<UUID,PlayerFight> players=new HashMap<>(); }
  private static final class PlayerFight { int ironHits; boolean died; }
  private SkyblockAdvancements(){}
  public static void initialize(){
-  
   ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
    Entity attacker=source.getEntity();
    if(entity instanceof VoidriddenRavager ravager)finishRavagerFight(ravager);
    if(entity instanceof ServerPlayer player)markRavagerPlayerDeath(player);
+   if(entity instanceof Cat cat && attacker instanceof ServerPlayer killer && isBlackCat(cat))
+    SkyblockPlayerState.get(killer).recordBlackCatKill(killer);
    if(attacker instanceof ServerPlayer p&&BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).getPath().contains("voidridden"))award(p,"voidridden","first_kill");
   });
+  ServerTickEvents.END_SERVER_TICK.register(server->{
+   if(++advancementTick%20!=0)return;
+   for(ServerPlayer player:server.getPlayerList().getPlayers())checkFullInventory(player);
+  });
+ }
+ private static boolean isBlackCat(Cat cat){
+  var key=BuiltInRegistries.CAT_VARIANT.getKey(cat.getVariant().value());
+  if(key==null)return false;
+  String path=key.getPath();
+  return path.equals("black")||path.equals("all_black");
+ }
+ private static void checkFullInventory(ServerPlayer player){
+  for(int slot=0;slot<36;slot++)if(!player.getInventory().getItem(slot).is(DatapackItems.SOUL_BLADE))return;
+  award(player,"items","full_inventory");
  }
  private static void scanLavaItems(ServerLevel world) {
   
@@ -82,10 +100,59 @@ public final class SkyblockAdvancements {
  }
  public static void onPlayerDeath(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
   markRavagerPlayerDeath(player);
-  if(!"lava".equals(source.getMsgId())||!wearingFullNecron(player)||SkyblockPlayerState.get(player).keepInventoryEnabled())return;
-  boolean hasOtherItems=false;
-  for(ItemStack stack:player.getInventory().getNonEquipmentItems())if(!stack.isEmpty()){hasOtherItems=true;break;}
-  if(hasOtherItems)award(player,"items","dumbass");
+  if("lava".equals(source.getMsgId())&&wearingFullNecron(player)&&!SkyblockPlayerState.get(player).keepInventoryEnabled()){
+   boolean hasOtherItems=false;
+   for(ItemStack stack:player.getInventory().getNonEquipmentItems())if(!stack.isEmpty()){hasOtherItems=true;break;}
+   if(hasOtherItems){
+    if(isDone(player,"items","dumbass"))award(player,"items","dumbass_part_2");
+    else award(player,"items","dumbass");
+   }
+  }
+  Entity attacker=source.getEntity();
+  if(isVoidDeath(source)&&hasMentallyChallengedLoadout(player))award(player,"items","mentally_challenged");
+  if(attacker instanceof Mob mob&&source.getDirectEntity()==attacker
+    &&SkyblockPlayerState.get(player).maximumHealth()>=50000&&!isBoss(mob))
+   award(player,"items","weak");
+ }
+ private static boolean isDone(ServerPlayer player,String category,String id){
+  var holder=((ServerLevel)player.level()).getServer().getAdvancements()
+   .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",category+"/"+id));
+  return holder!=null&&player.getAdvancements().getOrStartProgress(holder).isDone();
+ }
+ private static boolean isVoidDeath(net.minecraft.world.damagesource.DamageSource source){
+  String id=source.getMsgId();
+  return id.equals("outOfWorld")||id.equals("out_of_world")||id.toLowerCase(java.util.Locale.ROOT).contains("void");
+ }
+ private static boolean isBoss(Mob mob){
+  return mob instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+   ||mob instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon
+   ||mob instanceof net.minecraft.world.entity.monster.warden.Warden
+   ||LividEncounter.isLivid(mob)||NecronEncounter.isNecron(mob)
+   ||StormEncounter.isStorm(mob)||GoldorEncounter.isGoldor(mob)
+   ||BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).getPath().contains("boss");
+ }
+ private static boolean hasMentallyChallengedLoadout(ServerPlayer player){
+  int helmet=0,chest=0,legs=0,boots=0,soulBlades=0,necronPets=0;
+  java.util.List<ItemStack> stacks=new java.util.ArrayList<>(player.getInventory().getNonEquipmentItems());
+  stacks.add(player.getOffhandItem());
+  for(net.minecraft.world.entity.EquipmentSlot slot:java.util.List.of(
+    net.minecraft.world.entity.EquipmentSlot.HEAD,net.minecraft.world.entity.EquipmentSlot.CHEST,
+    net.minecraft.world.entity.EquipmentSlot.LEGS,net.minecraft.world.entity.EquipmentSlot.FEET))
+   stacks.add(player.getItemBySlot(slot));
+  for(ItemStack stack:stacks){
+   if(stack.isEmpty())continue;
+   if(stack.is(DatapackItems.SOUL_BLADE))soulBlades+=stack.getCount();
+   if(stack.is(DatapackItems.NECRON_PET))necronPets+=stack.getCount();
+   Identifier id=BuiltInRegistries.ITEM.getKey(stack.getItem());
+   if(!id.getNamespace().equals("hypixel"))continue;
+   String name=id.getPath();
+   if(!name.startsWith("roaring_")||!name.endsWith("_dark"))continue;
+   if(name.contains("helmet"))helmet+=stack.getCount();
+   else if(name.contains("chestplate"))chest+=stack.getCount();
+   else if(name.contains("leggings"))legs+=stack.getCount();
+   else if(name.contains("boots"))boots+=stack.getCount();
+  }
+  return helmet>=2&&chest>=2&&legs>=2&&boots>=2&&soulBlades>=5&&necronPets>=10;
  }
  private static boolean wearingFullNecron(ServerPlayer player) {
   return isNecronArmor(player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),"helmet")
@@ -102,7 +169,7 @@ public final class SkyblockAdvancements {
   return id.getNamespace().equals("hypixel")&&(id.getPath().startsWith("necron_")||id.getPath().equals("necrons_scythe"));
  }
 
-   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/first_unique","items/rare_find","items/zombie_slayer_250","items/zombie_slayer_500","items/spider_slayer_250","items/spider_slayer_500","items/reaper_orb_50","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
+   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/first_unique","items/rare_find","auction_house/quick_fingers","auction_house/dirt_cheap","bazaar/good_deal","auction_house/bad_deal","items/zombie_slayer_250","items/zombie_slayer_500","items/spider_slayer_250","items/spider_slayer_500","items/reaper_orb_50","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
   private static final Map<UUID,Integer> STAT_BONUS_COUNTS=new HashMap<>();
   private static void refreshStatBonusCount(ServerPlayer p){int n=0;for(String path:STAT_ADVANCEMENTS){var h=((ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(h!=null&&p.getAdvancements().getOrStartProgress(h).isDone())n++;}STAT_BONUS_COUNTS.put(p.getUUID(),n);}
   public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
@@ -121,7 +188,7 @@ public final class SkyblockAdvancements {
   refreshStatBonusCount(p);
  }
  private static boolean awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));return holder!=null&&p.getAdvancements().award(holder,"unlock");}
- public static void checkOnMenuOpen(ServerPlayer p){if(p.level() instanceof ServerLevel world)scanLavaItems(world);scan(p);}
+ public static void checkOnMenuOpen(ServerPlayer p){if(p.level() instanceof ServerLevel world)scanLavaItems(world);scan(p);checkFullInventory(p);}
   private static void scan(ServerPlayer p){
   boolean armor=false,star=false,three=false,tool=false,drill=false,rare=false;int armorCount=0;Set<String> uniqueCustomItems=new HashSet<>();
   for(ItemStack s:p.getInventory().getNonEquipmentItems()){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){uniqueCustomItems.add(k.toString());String n=k.getPath();if(n.contains("soul")||n.contains("void")||n.contains("necron_core")||n.contains("star_shard"))rare=true;if(n.contains("drill")||n.endsWith("_hoe")||n.contains("pickaxe"))tool=true;if(n.contains("drill"))drill=true;if(STARRED.matcher(n).matches()){star=true;if(n.contains("3star"))three=true;}}}
