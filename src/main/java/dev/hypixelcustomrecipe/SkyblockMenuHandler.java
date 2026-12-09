@@ -443,7 +443,11 @@ public final class SkyblockMenuHandler {
       {"armors","roaring_set","The Knight","Obtain a piece of Roaring Armor."},
       {"auction_house","first_listing","Up for Sale","List an item in the Auction House."},
       {"auction_house","first_bid","First Bid","Place your first Auction House bid."},
+      {"auction_house","quick_fingers","Quick Fingers","Bid on and win an item within 10 seconds of the Auction closing."},
+      {"auction_house","dirt_cheap","Dirt Cheap","List one Dirt and have it sell for at least 5,000 coins."},
+      {"auction_house","bad_deal","Bad Deal","List a rare item for 1 coin and have it sell for no more than 5 coins."},
       {"bazaar","first_trade","First Trade","Complete a Bazaar trade."},
+      {"bazaar","good_deal","Good Deal","Create a sell order for at least 256 Diamonds at 1 coin each and have it bought."},
       {"bazaar","first_order","Order Placed","Create a Bazaar order."},
       {"items","first_unique","Collector","Have 20 different custom items in your inventory at once."},
       {"items","rare_find","Rare Find","Obtain a rare custom item."},
@@ -477,7 +481,17 @@ public final class SkyblockMenuHandler {
       {"items","dumbass","Dumbass","Have all your items burn in lava while wearing full Necron Armor."},
       {"items","golden","Golden","Equip Golden Dragon pet."},
       {"items","shiny","SHINY","Get a Gold Gem."},
-      {"items","midas","Midas","Get the Midas Pick."}
+      {"items","midas","Midas","Get the Midas Pick."},
+      {"auction_house","flash","Flash","Bid on and win an item within 0.5 seconds of the Auction closing."},
+      {"items","dumbass_part_2","Dumbass (Part 2)","Have the Dumbass badge, then repeat the same mistake."},
+      {"items","mew","Mew","Kill a black cat and receive its bad luck."},
+      {"items","mew_part_2","Mew (Part 2)","Receive bad luck again after at least 50 more black cat kills."},
+      {"items","mew_part_3","Mew (Part 3)","Receive bad luck for the third time and gain good luck instead."},
+      {"items","weak","Weak","Die to a non-boss enemy with at least 50,000 maximum Health."},
+      {"items","mentally_challenged","Mentally Challenged","Die in the Void carrying two sets of DARK Roaring Armor, five Soul Blades, and ten Necron Pets."},
+      {"items","deja_vu","Déjà Vu","Buy the same item from the same player three times."},
+      {"items","overqualified","Overqualified","Kill a normal Zombie with a single hit dealing at least 100,000 damage."},
+      {"items","full_inventory","Full Inventory","Fill all 36 inventory slots with Soul Blades."}
     };
     private static final Map<UUID, long[]> HIDDEN_CLICKS = new ConcurrentHashMap<>();
     private static boolean isAdvancementDone(ServerPlayer player, String category, String id) {
@@ -537,6 +551,14 @@ public final class SkyblockMenuHandler {
             case "whyyyyy", "dumbass" -> Items.LAVA_BUCKET;
             case "golden", "shiny" -> Items.GOLD_INGOT;
             case "midas" -> Items.GOLDEN_PICKAXE;
+            case "flash" -> Items.CLOCK;
+            case "dumbass_part_2" -> Items.LAVA_BUCKET;
+            case "mew", "mew_part_2", "mew_part_3" -> Items.BLACK_CAT_SPAWN_EGG;
+            case "weak" -> Items.WOODEN_SWORD;
+            case "mentally_challenged" -> Items.NETHER_STAR;
+            case "deja_vu" -> Items.EMERALD;
+            case "overqualified" -> Items.ZOMBIE_HEAD;
+            case "full_inventory" -> DatapackItems.SOUL_BLADE;
             default -> Items.BOOK;
         };
     }
