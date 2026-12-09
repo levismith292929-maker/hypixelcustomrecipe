@@ -423,6 +423,7 @@ public abstract class LivingEntityMixin {
         hypixelcustomrecipe$combatXpAwarded = true;
         AccessoryBag.onMobKill(killer);
         VengenceHandler.onMobKill(killer);
+        SlayerAccessoryHandler.onMobKill(killer, defeated);
         int xp = hypixelcustomrecipe$combatExperienceFor(defeated)
                 + AccessoryBag.combatXpBonus(killer);
         if (xp > 0) {
