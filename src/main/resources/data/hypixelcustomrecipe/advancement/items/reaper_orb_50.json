@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:wither_skeleton_skull"
     },
-    "title": "Reaper's Streak",
+    "title": "Revenge",
     "description": "Get 50 consecutive kills with Vengence without letting its buffs expire.",
     "frame": "task",
     "show_toast": false,
