@@ -25,10 +25,7 @@ public final class SkyblockAdvancements {
  private static final class PlayerFight { int ironHits; boolean died; }
  private SkyblockAdvancements(){}
  public static void initialize(){
-  ServerTickEvents.END_SERVER_TICK.register(server->{
-   
-   for(ServerLevel world:server.getAllLevels())scanLavaItems(world);
-  });
+  
   ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
    Entity attacker=source.getEntity();
    if(entity instanceof VoidriddenRavager ravager)finishRavagerFight(ravager);
@@ -37,7 +34,7 @@ public final class SkyblockAdvancements {
   });
  }
  private static void scanLavaItems(ServerLevel world) {
-  if(world.getGameTime()%10L!=0L)return;
+  
   var border=world.getWorldBorder();
   AABB area=new AABB(border.getMinX(),world.getMinY(),border.getMinZ(),border.getMaxX(),world.getMaxY(),border.getMaxZ());
   for(ItemEntity dropped:world.getEntitiesOfClass(ItemEntity.class,area)){
@@ -111,7 +108,7 @@ public final class SkyblockAdvancements {
   public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
   public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank()&&awardOne(p,category+"/"+achievement)){String label=achievement.replace('_',' ');label=Character.toUpperCase(label.charAt(0))+label.substring(1);p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement Unlocked: "+label));}refreshStatBonusCount(p);}
  private static boolean awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));return holder!=null&&p.getAdvancements().award(holder,"unlock");}
- public static void checkOnMenuOpen(ServerPlayer p){scan(p);}
+ public static void checkOnMenuOpen(ServerPlayer p){if(p.level() instanceof ServerLevel world)scanLavaItems(world);scan(p);}
   private static void scan(ServerPlayer p){
   boolean armor=false,star=false,three=false,tool=false,drill=false,custom=false,rare=false;int armorCount=0;
   for(ItemStack s:p.getInventory().getNonEquipmentItems()){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){custom=true;String n=k.getPath();if(n.contains("soul")||n.contains("void")||n.contains("necron_core")||n.contains("star_shard"))rare=true;if(n.contains("drill")||n.endsWith("_hoe")||n.contains("pickaxe"))tool=true;if(n.contains("drill"))drill=true;if(STARRED.matcher(n).matches()){star=true;if(n.contains("3star"))three=true;}}}
