@@ -595,6 +595,7 @@ public final class SkyblockMenuHandler {
             open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
             return;
         }
+        c = filled(27);
         page=clampAdvancementPage(page);
         ADVANCEMENT_PAGE.put(player.getUUID(), page);
         populateAdvancementPage(player, c, page);
