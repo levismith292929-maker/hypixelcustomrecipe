@@ -428,42 +428,42 @@ public final class SkyblockMenuHandler {
 
 
     private static final String[][] ADVANCEMENT_LIST = {
-      {"armors","first_set","Dressed for Battle","Obtain a piece of custom armor."},
-      {"armors","full_set","Fully Equipped","Wear four pieces of custom armor."},
-      {"armors","dragon_set","Dragon's Hoard","Obtain a Dragon Armor piece."},
-      {"armors","necron_helmet","Necron's Crown","Obtain Necron's Helmet."},
-      {"armors","necron_chestplate","Necron's Core","Obtain Necron's Chestplate."},
-      {"armors","necron_leggings","Necron's Greaves","Obtain Necron's Leggings."},
-      {"armors","necron_boots","Necron's Striders","Obtain Necron's Boots."},
-      {"armors","necron_full_set","The Wither's Finest","Obtain all four pieces of Necron Armor."},
-      {"armors","necron_scythe","Soul Reaper","Obtain Necron's Scythe."},
-      {"armors","necron_core","A Wither Core","Obtain a Necron Core."},
+      {"armors","first_set","New Threads","Obtain a piece of custom armor."},
+      {"armors","full_set","Full Set","Wear four pieces of custom armor."},
+      {"armors","dragon_set","Dragon Gear","Obtain a Dragon Armor piece."},
+      {"armors","necron_helmet","Meet Necron","Obtain Necron's Helmet."},
+      {"armors","necron_chestplate","Heavy Hitter","Obtain Necron's Chestplate."},
+      {"armors","necron_leggings","Leg Day","Obtain Necron's Leggings."},
+      {"armors","necron_boots","Boots on the Ground","Obtain Necron's Boots."},
+      {"armors","necron_full_set","The Full Set","Obtain all four pieces of Necron Armor."},
+      {"armors","necron_scythe","Scythe's Out","Obtain Necron's Scythe."},
+      {"armors","necron_core","Core Piece","Obtain a Necron Core."},
       {"armors","dark_roaring","Dark Roar","Obtain a piece of DARK Roaring Armor."},
-      {"armors","roaring_set","Hear the Roar","Obtain a piece of Roaring Armor."},
-      {"auction_house","first_listing","First Listing","List an item in the Auction House."},
-      {"auction_house","first_bid","Making Moves","Place your first Auction House bid."},
-      {"bazaar","first_trade","Market Maker","Complete a Bazaar trade."},
-      {"bazaar","first_order","Order Up","Create a Bazaar order."},
-      {"items","first_unique","Collector","Obtain a custom item."},
-      {"items","rare_find","Rare Find","Obtain a rare custom item."},
-      {"items","golden_dragon","A Golden Companion","Obtain a Golden Dragon pet."},
-      {"items","golden_gem","Golden Opportunity","Obtain a Gold Gem."},
-      {"items","zombie_slayer_250","Zombie Hunter","Kill 250 Zombies."},
-      {"items","zombie_slayer_500","Zombie Menace","Kill 500 Zombies."},
-      {"items","spider_slayer_250","Arachnid Hunter","Kill 250 Spiders."},
-      {"items","spider_slayer_500","Arachnid Menace","Kill 500 Spiders."},
-      {"items","reaper_orb_50","Reaper's Streak","Keep Vengence active for 50 kills in a row."},
-      {"levels","level_10","Rising Star","Reach SkyBlock Level 10."},
-      {"levels","level_25","Seasoned Adventurer","Reach SkyBlock Level 25."},
-      {"levels","level_50","Veteran","Reach SkyBlock Level 50."},
-      {"stars","first_star","A Little Brighter","Obtain a starred item."},
-      {"stars","three_stars","Shining Armor","Get a piece of armor to 3 stars."},
-      {"tools","first_tool","Tools of the Trade","Obtain a custom tool."},
-      {"tools","master_miner","Deep Delver","Obtain a drill."},
-      {"voidridden","first_kill","Void Breaker","Kill a Voidridden mob."},
-      {"voidridden","soul_shard","A Piece of the Void","Obtain a Soul Shard."},
-      {"wither_trial","first_trial","Into the Trial","Enter a Wither Trial."},
-      {"wither_trial","trial_victory","Trial Conqueror","Complete a Wither Trial."}
+      {"armors","roaring_set","Hear That?","Obtain a piece of Roaring Armor."},
+      {"auction_house","first_listing","Up for Sale","List an item in the Auction House."},
+      {"auction_house","first_bid","First Bid","Place your first Auction House bid."},
+      {"bazaar","first_trade","First Trade","Complete a Bazaar trade."},
+      {"bazaar","first_order","Order Placed","Create a Bazaar order."},
+      {"items","first_unique","New Addition","Obtain a custom item."},
+      {"items","rare_find","Nice Find","Obtain a rare custom item."},
+      {"items","golden_dragon","Golden Buddy","Obtain a Golden Dragon pet."},
+      {"items","golden_gem","Gold Rush","Obtain a Gold Gem."},
+      {"items","zombie_slayer_250","Zombie Problem","Kill 250 Zombies."},
+      {"items","zombie_slayer_500","Zombie Cleanup","Kill 500 Zombies."},
+      {"items","spider_slayer_250","Web Clearer","Kill 250 Spiders."},
+      {"items","spider_slayer_500","No More Spiders","Kill 500 Spiders."},
+      {"items","reaper_orb_50","On a Roll","Keep Vengence active for 50 kills in a row."},
+      {"levels","level_10","Getting Started","Reach SkyBlock Level 10."},
+      {"levels","level_25","Getting Somewhere","Reach SkyBlock Level 25."},
+      {"levels","level_50","Old Hand","Reach SkyBlock Level 50."},
+      {"stars","first_star","First Star","Obtain a starred item."},
+      {"stars","three_stars","Three-Star Gear","Get a piece of armor to 3 stars."},
+      {"tools","first_tool","New Tool","Obtain a custom tool."},
+      {"tools","master_miner","Big Dig","Obtain a drill."},
+      {"voidridden","first_kill","Not From Around Here","Kill a Voidridden mob."},
+      {"voidridden","soul_shard","Void Keepsake","Obtain a Soul Shard."},
+      {"wither_trial","first_trial","Trial Run","Enter a Wither Trial."},
+      {"wither_trial","trial_victory","Trial Complete","Complete a Wither Trial."}
     };
     private static final String[][] HIDDEN_LIST = {
       {"items","dragon_warrior","Dragon Warrior","Get every 3 Star Dragon Armor piece."},
@@ -553,13 +553,14 @@ public final class SkyblockMenuHandler {
             open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
             return;
         }
-        int pages=(ADVANCEMENT_LIST.length+24)/25;
+        int pages=(ADVANCEMENT_LIST.length+9)/10;
         page=Math.max(0,Math.min(page,pages-1));
-        for(int i=0;i<25;i++){
-            int index=page*25+i;if(index>=ADVANCEMENT_LIST.length)break;
+        int[] advancementSlots={10,11,12,13,14,15,16,19,20,21};
+        for(int i=0;i<10;i++){
+            int index=page*10+i;if(index>=ADVANCEMENT_LIST.length)break;
             String[] e=ADVANCEMENT_LIST[index];boolean done=isAdvancementDone(player,e[0],e[1]);
             Item item = advancementIcon(e[0], e[1]);
-            c.setItem(i, done ? glintIcon(item, e[2], true, e[3]) : icon(item, e[2], e[3]));
+            c.setItem(advancementSlots[i], done ? glintIcon(item, e[2], true, e[3]) : icon(item, e[2], e[3]));
         }
         c.setItem(45,icon(Items.ARROW,"Previous Page","Go to the previous page."));
         c.setItem(49,icon(Items.BARRIER,"Back","Return to the Menu."));
@@ -829,7 +830,7 @@ public final class SkyblockMenuHandler {
         }
         if (title.startsWith("Advancements ")) {
             int page=Integer.parseInt(title.substring("Advancements ".length()));
-            int pages=(ADVANCEMENT_LIST.length+24)/25;
+            int pages=(ADVANCEMENT_LIST.length+9)/10;
             if(slot==45&&page>0)openAdvancements(player,page-1,false);
             else if(slot==49)openMain(player);
             else if(slot==53){
@@ -840,7 +841,7 @@ public final class SkyblockMenuHandler {
                     if(s[1]>=25){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
                     else {HIDDEN_CLICKS.put(player.getUUID(),s);openAdvancements(player,page,false);}
                 }
-            } else if(slot<25)openAdvancements(player,page,false);
+            } else if(slot==10||slot==11||slot==12||slot==13||slot==14||slot==15||slot==16||slot==19||slot==20||slot==21)openAdvancements(player,page,false);
             return true;
         } else if(title.equals("Hidden Advancements")) {
             if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/25,false);
