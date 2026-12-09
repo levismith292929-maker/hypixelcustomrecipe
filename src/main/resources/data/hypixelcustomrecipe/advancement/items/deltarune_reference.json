@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:armors/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond_chestplate"
+    },
+    "title": "Deltarune Reference",
+    "description": "Obtain Roaring Armor.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

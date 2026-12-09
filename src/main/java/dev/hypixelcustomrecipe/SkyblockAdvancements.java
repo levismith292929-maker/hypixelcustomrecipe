@@ -23,5 +23,36 @@ public final class SkyblockAdvancements {
   for(ItemStack s:java.util.List.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET))){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){armor=true;armorCount++;if(STARRED.matcher(k.getPath()).matches()){star=true;if(k.getPath().contains("3star"))three=true;}}}
   if(armor)award(p,"armors","first_set");if(armorCount==4)award(p,"armors","full_set");if(star)award(p,"stars","first_star");if(three)award(p,"stars","three_stars");if(tool)award(p,"tools","first_tool");if(drill)award(p,"tools","master_miner");if(custom)award(p,"items","first_unique");if(rare)award(p,"items","rare_find");
   for(ItemStack s:p.getInventory().getNonEquipmentItems())if(!s.isEmpty()&&BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().equals("soul_shard"))award(p,"voidridden","soul_shard");
+  scanExtra(p);
+ }
+
+ private static void scanExtra(ServerPlayer p) {
+  java.util.List<ItemStack> stacks=new java.util.ArrayList<>(p.getInventory().getNonEquipmentItems());
+  for(net.minecraft.world.entity.EquipmentSlot slot:java.util.List.of(net.minecraft.world.entity.EquipmentSlot.HEAD,net.minecraft.world.entity.EquipmentSlot.CHEST,net.minecraft.world.entity.EquipmentSlot.LEGS,net.minecraft.world.entity.EquipmentSlot.FEET)) stacks.add(p.getItemBySlot(slot));
+  boolean h=false,c=false,l=false,b=false,dragonH=false,dragonC=false,dragonL=false,dragonB=false,roaring=false,dark=false,dragon=false,scythe=false,core=false,midas=false,goldGem=false,goldPet=false,superOre=false;
+  for(ItemStack s:stacks) if(!s.isEmpty()) {
+   Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem()); String n=k.getPath();
+   if(k.getNamespace().equals("hypixel")) {
+    if(n.startsWith("necron_helmet"))h=true; if(n.startsWith("necron_chestplate"))c=true; if(n.startsWith("necron_leggings"))l=true; if(n.startsWith("necron_boots"))b=true;
+    if(n.startsWith("necron_")&&n.endsWith("3star")) award(p,"stars","five_star");
+    if(n.startsWith("roaring_")){roaring=true;if(n.endsWith("_dark"))dark=true;}
+    if(n.contains("dragon_"))dragon=true;
+    if(n.equals("necrons_scythe"))scythe=true;if(n.equals("necron_core"))core=true;
+    if(n.equals("midas_pickaxe"))midas=true;if(n.equals("golden_gem"))goldGem=true;
+    if(n.equals("pet_golden_dragon"))goldPet=true;if(n.equals("super_compact_deepslate_emerald_ore"))superOre=true;
+    if(n.matches("(old|strong|superior|young|wise|unstable|protector)_dragon_helmet_3star"))dragonH=true;
+    if(n.matches("(old|strong|superior|young|wise|unstable|protector)_dragon_chestplate_3star"))dragonC=true;
+    if(n.matches("(old|strong|superior|young|wise|unstable|protector)_dragon_leggings_3star"))dragonL=true;
+    if(n.matches("(old|strong|superior|young|wise|unstable|protector)_dragon_boots_3star"))dragonB=true;
+   }
+  }
+  if(h)award(p,"armors","necron_helmet");if(c)award(p,"armors","necron_chestplate");if(l)award(p,"armors","necron_leggings");if(b)award(p,"armors","necron_boots");
+  if(h&&c&&l&&b)award(p,"armors","necron_full_set");if(scythe)award(p,"armors","necron_scythe");if(core)award(p,"armors","necron_core");
+  if(roaring){award(p,"armors","roaring_set");award(p,"items","deltarune_reference");}if(dark)award(p,"armors","dark_roaring");
+  if(dragon)award(p,"armors","dragon_set");if(dragonH&&dragonC&&dragonL&&dragonB)award(p,"items","dragon_warrior");
+  if(midas){award(p,"tools","midas_pick");award(p,"items","midas");}
+  if(goldGem){award(p,"items","golden_gem");award(p,"items","shiny");}
+  if(goldPet){award(p,"items","golden_dragon");award(p,"items","golden");}
+  if(superOre)award(p,"items","camman18");
  }
 }

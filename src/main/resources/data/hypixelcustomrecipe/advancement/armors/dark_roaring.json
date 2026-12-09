@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:armors/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:netherite_chestplate"
+    },
+    "title": "Beyond the Void",
+    "description": "Obtain a piece of DARK Roaring armor.",
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

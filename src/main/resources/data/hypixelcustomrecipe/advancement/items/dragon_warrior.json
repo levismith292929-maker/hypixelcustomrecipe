@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:armors/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:dragon_head"
+    },
+    "title": "Dragon Warrior",
+    "description": "Obtain every 3-Star Dragon Armor piece.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

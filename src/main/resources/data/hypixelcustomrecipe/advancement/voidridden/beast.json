@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:voidridden/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:iron_block"
+    },
+    "title": "Beast",
+    "description": "Kill a Voidridden Ravager while being hit by falling Iron Blocks no more than twice.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

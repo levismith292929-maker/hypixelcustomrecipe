@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:voidridden/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:ravager_spawn_egg"
+    },
+    "title": "Beast++",
+    "description": "Kill a Voidridden Ravager without dying.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

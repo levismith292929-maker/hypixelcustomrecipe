@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald_ore"
+    },
+    "title": "WHATS THE RAREST BLOCK IN MINECRAFT?! -Camman18",
+    "description": "Obtain Super Compact Deepslate Emerald Ore.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
