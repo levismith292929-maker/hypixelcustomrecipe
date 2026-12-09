@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:diamond_chestplate"
     },
-    "title": "Dressed for Battle",
+    "title": "Blacksmith",
     "description": "Obtain a piece of custom armor.",
     "frame": "task",
     "show_toast": true,
