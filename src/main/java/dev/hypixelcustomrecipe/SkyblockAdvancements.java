@@ -102,11 +102,24 @@ public final class SkyblockAdvancements {
   return id.getNamespace().equals("hypixel")&&(id.getPath().startsWith("necron_")||id.getPath().equals("necrons_scythe"));
  }
 
-   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/first_unique","items/rare_find","items/golden_dragon","items/golden_gem","items/zombie_slayer_250","items/zombie_slayer_500","items/spider_slayer_250","items/spider_slayer_500","items/reaper_orb_50","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","stars/five_star","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
+   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/first_unique","items/rare_find","items/golden_dragon","items/golden_gem","items/zombie_slayer_250","items/zombie_slayer_500","items/spider_slayer_250","items/spider_slayer_500","items/reaper_orb_50","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
   private static final Map<UUID,Integer> STAT_BONUS_COUNTS=new HashMap<>();
   private static void refreshStatBonusCount(ServerPlayer p){int n=0;for(String path:STAT_ADVANCEMENTS){var h=((ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(h!=null&&p.getAdvancements().getOrStartProgress(h).isDone())n++;}STAT_BONUS_COUNTS.put(p.getUUID(),n);}
   public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
-  public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank()&&awardOne(p,category+"/"+achievement)){String label=achievement.replace('_',' ');label=Character.toUpperCase(label.charAt(0))+label.substring(1);p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement Unlocked: "+label));}refreshStatBonusCount(p);}
+  public static void award(ServerPlayer p,String category,String achievement){
+  awardOne(p,category+"/root");
+  if(achievement!=null&&!achievement.isBlank()&&awardOne(p,category+"/"+achievement)){
+   var holder=((ServerLevel)p.level()).getServer().getAdvancements()
+     .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",category+"/"+achievement));
+   String fallback=achievement.replace('_',' ');
+   fallback=Character.toUpperCase(fallback.charAt(0))+fallback.substring(1);
+   String name=holder==null?fallback:holder.value().display().map(d->d.getTitle().getString()).orElse(fallback);
+   p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Earned "+name));
+   p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+     net.minecraft.sounds.SoundSource.PLAYERS,1.0F,1.0F);
+  }
+  refreshStatBonusCount(p);
+ }
  private static boolean awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));return holder!=null&&p.getAdvancements().award(holder,"unlock");}
  public static void checkOnMenuOpen(ServerPlayer p){if(p.level() instanceof ServerLevel world)scanLavaItems(world);scan(p);}
   private static void scan(ServerPlayer p){
@@ -126,8 +139,7 @@ public final class SkyblockAdvancements {
    Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem()); String n=k.getPath();
    if(k.getNamespace().equals("hypixel")) {
     if(n.startsWith("necron_helmet"))h=true; if(n.startsWith("necron_chestplate"))c=true; if(n.startsWith("necron_leggings"))l=true; if(n.startsWith("necron_boots"))b=true;
-    if(n.startsWith("necron_")&&n.endsWith("3star")) award(p,"stars","five_star");
-    if(n.startsWith("roaring_")){roaring=true;if(n.endsWith("_dark"))dark=true;}
+     if(n.startsWith("roaring_")){roaring=true;if(n.endsWith("_dark"))dark=true;}
     if(n.contains("dragon_"))dragon=true;
     if(n.equals("necrons_scythe"))scythe=true;if(n.equals("necron_core"))core=true;
     if(n.equals("midas_pickaxe"))midas=true;if(n.equals("golden_gem"))goldGem=true;
