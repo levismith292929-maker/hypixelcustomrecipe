@@ -46,7 +46,7 @@ public final class SkyblockMenuHandler {
 
     public static void openMain(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
-        SimpleContainer c = container(9);
+        SimpleContainer c = container(18);
         c.setItem(0, icon(Items.EMERALD, "Bazaar", "Trade with other players on this server."));
         c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
         c.setItem(2, icon(Items.BUNDLE, "Accessory Bag", "Open your accessory storage."));
@@ -56,7 +56,8 @@ public final class SkyblockMenuHandler {
         c.setItem(6, toggle(Items.COMMAND_BLOCK, "Keep Inventory", state.keepInventoryEnabled(), "Keeps your inventory when you die.", "All stats are reduced by 5% while enabled."));
         c.setItem(7, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
         c.setItem(8, moneyBagIcon());
-        open(player, c, MenuType.GENERIC_9x1, 1, "Menu");
+        c.setItem(9, icon(Items.ENCHANTED_BOOK, "Advancements", "Browse achievements and hidden challenges."));
+        open(player, c, MenuType.GENERIC_9x2, 2, "Menu");
     }
 
     public static void openSell(ServerPlayer player) {
@@ -425,6 +426,87 @@ public final class SkyblockMenuHandler {
         open(player, c, MenuType.GENERIC_9x6, 6, "Bazaar Orders");
     }
 
+
+    private static final String[][] ADVANCEMENT_LIST = {
+      {"armors","first_set","Dressed for Battle","Obtain a piece of custom armor."},
+      {"armors","full_set","Fully Equipped","Wear four pieces of custom armor."},
+      {"armors","dragon_set","Dragon's Hoard","Obtain a Dragon Armor piece."},
+      {"armors","necron_helmet","Necron's Crown","Obtain Necron's Helmet."},
+      {"armors","necron_chestplate","Necron's Core","Obtain Necron's Chestplate."},
+      {"armors","necron_leggings","Necron's Greaves","Obtain Necron's Leggings."},
+      {"armors","necron_boots","Necron's Striders","Obtain Necron's Boots."},
+      {"armors","necron_full_set","The Wither's Finest","Obtain all four pieces of Necron Armor."},
+      {"armors","necron_scythe","Soul Reaper","Obtain Necron's Scythe."},
+      {"armors","necron_core","A Wither Core","Obtain a Necron Core."},
+      {"armors","dark_roaring","Dark Roar","Obtain a piece of DARK Roaring Armor."},
+      {"armors","roaring_set","Hear the Roar","Obtain a piece of Roaring Armor."},
+      {"auction_house","first_listing","First Listing","List an item in the Auction House."},
+      {"auction_house","first_bid","Making Moves","Place your first Auction House bid."},
+      {"bazaar","first_trade","Market Maker","Complete a Bazaar trade."},
+      {"bazaar","first_order","Order Up","Create a Bazaar order."},
+      {"items","first_unique","Collector","Obtain a custom item."},
+      {"items","rare_find","Rare Find","Obtain a rare custom item."},
+      {"items","golden_dragon","A Golden Companion","Obtain a Golden Dragon pet."},
+      {"items","golden_gem","Golden Opportunity","Obtain a Gold Gem."},
+      {"levels","level_10","Rising Star","Reach SkyBlock Level 10."},
+      {"levels","level_25","Seasoned Adventurer","Reach SkyBlock Level 25."},
+      {"levels","level_50","Veteran","Reach SkyBlock Level 50."},
+      {"stars","first_star","A Little Brighter","Obtain a starred item."},
+      {"stars","three_stars","Shining Armor","Obtain a 3-star item."},
+      {"stars","five_star","Five-Star Masterpiece","Obtain a 5-star Necron item."},
+      {"tools","first_tool","Tools of the Trade","Obtain a custom tool."},
+      {"tools","master_miner","Deep Delver","Obtain a drill."},
+      {"voidridden","first_kill","Void Breaker","Kill a Voidridden mob."},
+      {"voidridden","soul_shard","A Piece of the Void","Obtain a Soul Shard."},
+      {"wither_trial","first_trial","Into the Trial","Enter a Wither Trial."},
+      {"wither_trial","trial_victory","Trial Conqueror","Complete a Wither Trial."}
+    };
+    private static final String[][] HIDDEN_LIST = {
+      {"items","dragon_warrior","Dragon Warrior","Get every 3 Star Dragon Armor piece."},
+      {"items","deltarune_reference","Deltarune Reference","Get Roaring Armor."},
+      {"items","camman18","WHATS THE RAREST BLOCK IN MINECRAFT?! -Camman18","Get Super Compact Deepslate Emerald Ore."},
+      {"items","stuffed","Stuffed","Fill every item in each sack to at least 256 at once."},
+      {"voidridden","beast","Beast","Kill a Voidridden Ravager without getting hit more than twice by falling Iron Blocks."},
+      {"voidridden","beast_plus","Beast+","Kill a Voidridden Ravager without getting hit by falling Iron Blocks."},
+      {"voidridden","beast_plus_plus","Beast++","Kill a Voidridden Ravager without dying once."},
+      {"wither_trial","wither_king","Wither King","Beat the Wither Trials in under 10 minutes."},
+      {"items","whyyyyy","WHYYYYY","Throw a Necron item into lava."},
+      {"items","dumbass","Dumbass","Have all your items burn in lava while wearing full Necron Armor."},
+      {"items","golden","Golden","Equip Golden Dragon pet."},
+      {"items","shiny","SHINY","Get a Gold Gem."},
+      {"items","midas","Midas","Get the Midas Pick."}
+    };
+    private static final Map<UUID, long[]> HIDDEN_CLICKS = new ConcurrentHashMap<>();
+    private static boolean isAdvancementDone(ServerPlayer player, String category, String id) {
+        var holder = ((ServerLevel) player.level()).getServer().getAdvancements()
+                .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe", category + "/" + id));
+        return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
+    }
+    public static void openAdvancements(ServerPlayer player, int page, boolean hidden) {
+        SkyblockAdvancements.checkOnMenuOpen(player);
+        SimpleContainer c = filled(54);
+        if (hidden) {
+            for (int i=0;i<HIDDEN_LIST.length;i++) {
+                String[] e=HIDDEN_LIST[i]; boolean done=isAdvancementDone(player,e[0],e[1]);
+                c.setItem(i, done ? glintIcon(Items.ENCHANTED_BOOK,e[2],true,e[3]) : icon(Items.BOOK,e[2]));
+            }
+            c.setItem(49,icon(Items.ARROW,"Back","Return to visible advancements."));
+            open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
+            return;
+        }
+        int pages=(ADVANCEMENT_LIST.length+24)/25;
+        page=Math.max(0,Math.min(page,pages-1));
+        for(int i=0;i<25;i++){
+            int index=page*25+i;if(index>=ADVANCEMENT_LIST.length)break;
+            String[] e=ADVANCEMENT_LIST[index];boolean done=isAdvancementDone(player,e[0],e[1]);
+            c.setItem(i,done?glintIcon(Items.ENCHANTED_BOOK,e[2],true,e[3]):icon(Items.BOOK,e[2],e[3]));
+        }
+        c.setItem(45,icon(Items.ARROW,"Previous Page","Go to the previous page."));
+        c.setItem(49,icon(Items.BARRIER,"Back","Return to the Menu."));
+        c.setItem(53,icon(Items.ARROW,"Next Page","Go to the next page."));
+        open(player,c,MenuType.GENERIC_9x6,6,"Advancements "+page);
+    }
+
     public static void openStats(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
         SkyblockStats stats = state.applyPetStatBonuses(AccessoryBag.applyAdminRing(player, state.applyCategoryBonuses(
@@ -684,6 +766,25 @@ public final class SkyblockMenuHandler {
             }
             return true;
         }
+        if (title.startsWith("Advancements ")) {
+            int page=Integer.parseInt(title.substring("Advancements ".length()));
+            int pages=(ADVANCEMENT_LIST.length+24)/25;
+            if(slot==45&&page>0)openAdvancements(player,page-1,false);
+            else if(slot==49)openMain(player);
+            else if(slot==53){
+                if(page<pages-1)openAdvancements(player,page+1,false);
+                else {
+                    long now=System.currentTimeMillis();long[] s=HIDDEN_CLICKS.get(player.getUUID());
+                    if(s==null||now-s[0]>5000L)s=new long[]{now,1};else s=new long[]{s[0],s[1]+1};
+                    if(s[1]>=25){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
+                    else {HIDDEN_CLICKS.put(player.getUUID(),s);openAdvancements(player,page,false);}
+                }
+            } else if(slot<25)openAdvancements(player,page,false);
+            return true;
+        } else if(title.equals("Hidden Advancements")) {
+            if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/25,false);
+            return true;
+        }
         if (title.equals("Menu")) {
             switch (slot) {
                 case 0 -> openBazaar(player);
@@ -695,6 +796,7 @@ public final class SkyblockMenuHandler {
                 case 6 -> { SkyblockPlayerState.get(player).toggleKeepInventory(); openMain(player); }
                 case 7 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
                 case 8 -> openSell(player);
+                case 9 -> openAdvancements(player,0,false);
             }
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
