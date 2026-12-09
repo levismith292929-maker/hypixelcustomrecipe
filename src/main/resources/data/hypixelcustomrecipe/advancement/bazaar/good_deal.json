@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:bazaar/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:diamond"
+    },
+    "title": "Good Deal",
+    "description": "Create a sell order for at least 256 Diamonds at 1 coin each and have it bought.",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
