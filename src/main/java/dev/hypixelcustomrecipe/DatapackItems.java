@@ -209,7 +209,7 @@ public final class DatapackItems {
             "Accessory", "Every 10th hit deals +10% damage.", "Crafted using a Spider Ring and Weaver Silk.");
     public static final Item SPIDER_ARTIFACT = register("spider_artifact", "Spider Artifact", Items.COBWEB,
             "Accessory", "-25% damage taken from Arthropods.", "Damage reduction does not affect bosses.");
-    public static final Item RED_CLAW_TALISMAN = register("red_claw_talisman", "Red Claw Talisman", Items.REDSTONE,
+    public static final Item RED_CLAW_TALISMAN = register("red_claw_talisman", "Red Claw", Items.REDSTONE,
             "Accessory", "+1% Crit Damage.");
     public static final Item RED_CLAW_RING = register("red_claw_ring", "Red Claw Ring", Items.REDSTONE,
             "Accessory", "+3% Crit Damage.");
