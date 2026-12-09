@@ -56,11 +56,11 @@ public final class SlayerAccessoryHandler {
 
     private static boolean isZombie(String type) {
         return java.util.Set.of("zombie", "husk", "drowned", "zombie_villager",
-                "zombified_piglin", "zombie_horse").contains(type) || type.endsWith("_voidridden_zombie");
+                "zombified_piglin", "zombie_horse").contains(type) || type.equals("voidridden_zombie");
     }
 
     private static boolean isSpider(String type) {
-        return type.equals("spider") || type.equals("cave_spider") || type.endsWith("_voidridden_spider");
+        return type.equals("spider") || type.equals("cave_spider") || type.equals("voidridden_spider");
     }
 
     private static int lootingLevel(ServerPlayer player) {
