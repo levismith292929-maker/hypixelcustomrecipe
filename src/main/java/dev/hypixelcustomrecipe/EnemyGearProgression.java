@@ -748,17 +748,22 @@ public final class EnemyGearProgression {
      * never consume the guaranteed hit-cancel attempt.
      */
     public static boolean tryDodgeIncomingDamage(Mob mob, DamageSource source) {
-        if (mob == null || source == null || !isEligibleMob(mob)
-                || !(mob.level() instanceof ServerLevel level)) return false;
+        if (mob == null || source == null || !(mob.level() instanceof ServerLevel level)) return false;
         net.minecraft.world.entity.Entity attacker = source.getEntity();
         if (attacker == null || attacker == mob) return false;
+        SkyblockPlayerState attackerState = attacker instanceof ServerPlayer player
+                ? SkyblockPlayerState.get(player) : null;
+        int badLuckStacks = attackerState == null ? 0 : attackerState.mewBadLuckStacks();
+        boolean goodLuck = attackerState != null && attackerState.hasMewGoodLuck();
+        if (!isEligibleMob(mob) && badLuckStacks == 0 && !goodLuck) return false;
         long now = level.getGameTime();
-        if (now - LAST_DAMAGE_DODGE.getOrDefault(mob.getUUID(), -1000L) < 8L) return false;
+        if (badLuckStacks == 0 && now - LAST_DAMAGE_DODGE.getOrDefault(mob.getUUID(), -1000L) < 8L) return false;
+        if (badLuckStacks > 0 && mob.getRandom().nextDouble() >= Math.min(1.0D, 0.90D * badLuckStacks)) return false;
 
         Vec3 direction;
         double distance;
         if (source.getDirectEntity() instanceof Projectile projectile) {
-            if (mob.getRandom().nextInt(4) != 0) return false;
+            if (badLuckStacks == 0 && mob.getRandom().nextDouble() >= (goodLuck ? 0.1875D : 0.25D)) return false;
             Vec3 velocity = projectile.getDeltaMovement();
             direction = new Vec3(-velocity.z, 0.0D, velocity.x);
             if (direction.lengthSqr() < 1.0E-5D) {
@@ -769,7 +774,7 @@ public final class EnemyGearProgression {
         } else if (source.getDirectEntity() == attacker) {
             // Melee hits have the same 25% trigger chance as the combat AI's
             // close-range sidestep, but a successful trigger cancels this hit.
-            if (mob.getRandom().nextInt(4) != 0) return false;
+            if (badLuckStacks == 0 && mob.getRandom().nextDouble() >= (goodLuck ? 0.1875D : 0.25D)) return false;
             Vec3 away = mob.position().subtract(attacker.position());
             direction = new Vec3(-away.z, 0.0D, away.x);
             distance = 2.6D;
