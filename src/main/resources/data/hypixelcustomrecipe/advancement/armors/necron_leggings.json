@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:netherite_leggings"
     },
-    "title": "Necron's Greaves",
+    "title": "Necron's Leggings",
     "description": "Obtain Necron's Leggings.",
     "frame": "task",
     "show_toast": true,
