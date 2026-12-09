@@ -900,6 +900,7 @@ public final class SkyblockPlayerState {
         stripVanillaArmorAttributes(player);
         stats = applyPetStatBonuses(SkyblockLevelBonuses.apply(AccessoryBag.applyGemstoneAccessories(player, AccessoryBag.applyAdminRing(player, applyCategoryBonuses(
                 VanillaWeaponStats.applyHeldWeapon(ModArmorItems.getSkyblockStats(player), player.getMainHandItem())))), skyblockLevel));
+        stats = SkyblockAdvancements.applyStatBonuses(player, stats);
         // DARK Roaring overrides every other mana source while the complete tier is worn.
         if (ModArmorItems.isWearingFullDarkRoaringSet(player)) {
             stats = new SkyblockStats(stats.health(), stats.defense(), stats.strength(),
