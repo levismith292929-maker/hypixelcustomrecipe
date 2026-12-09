@@ -5,7 +5,7 @@
       "id": "minecraft:chest"
     },
     "title": "Collector",
-    "description": "Obtain your first custom item.",
+    "description": "Have 20 different custom items in your inventory at once.",
     "frame": "task",
     "show_toast": true,
     "announce_to_chat": false,
