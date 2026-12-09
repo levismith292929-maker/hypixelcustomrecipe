@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:auction_house/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:dirt"
+    },
+    "title": "Dirt Cheap",
+    "description": "List one Dirt and have it sell for at least 5,000 coins.",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
