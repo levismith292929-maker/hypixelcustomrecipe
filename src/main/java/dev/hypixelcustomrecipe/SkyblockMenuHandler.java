@@ -31,6 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Chest-GUI based SkyBlock menu and stat/level screens. */
 public final class SkyblockMenuHandler {
     private static final Map<UUID, OpenMenu> OPEN_MENUS = new ConcurrentHashMap<>();
+    private static final Map<UUID, Integer> ADVANCEMENT_PAGE = new ConcurrentHashMap<>();
     private record OpenMenu(int containerId, String title, int size) {}
     private static final Map<UUID, Item> BAZAAR_SELECTED = new ConcurrentHashMap<>();
     private static final Map<UUID, String> BAZAAR_CATEGORY = new ConcurrentHashMap<>();
@@ -539,6 +540,49 @@ public final class SkyblockMenuHandler {
             default -> Items.BOOK;
         };
     }
+    private static int clampAdvancementPage(int page) {
+        int pages = Math.max(1, (ADVANCEMENT_LIST.length + 6) / 7);
+        return Math.max(0, Math.min(page, pages - 1));
+    }
+
+    private static void populateAdvancementPage(ServerPlayer player, SimpleContainer container, int page) {
+        int[] slots = {10,11,12,13,14,15,16};
+        for (int i = 0; i < 7; i++) {
+            int index = page * 7 + i;
+            ItemStack stack = ItemStack.EMPTY;
+            if (index < ADVANCEMENT_LIST.length) {
+                String[] entry = ADVANCEMENT_LIST[index];
+                boolean done = isAdvancementDone(player, entry[0], entry[1]);
+                Item item = advancementIcon(entry[0], entry[1]);
+                stack = done ? glintIcon(item, entry[2], true, entry[3]) : icon(item, entry[2], entry[3]);
+            }
+            container.setItem(slots[i], stack);
+        }
+        container.setItem(18, icon(Items.ARROW, "Previous Page", "Go to the previous page."));
+        container.setItem(22, icon(Items.BARRIER, "Back", "Return to the Menu."));
+        container.setItem(26, icon(Items.ARROW, "Next Page", "Go to the next page."));
+    }
+
+    private static void changeAdvancementPage(ServerPlayer player, int page) {
+        int next = clampAdvancementPage(page);
+        ADVANCEMENT_PAGE.put(player.getUUID(), next);
+        for (int slot = 0; slot < 27; slot++) player.containerMenu.getSlot(slot).set(ItemStack.EMPTY);
+        int[] slots = {10,11,12,13,14,15,16};
+        for (int i = 0; i < 7; i++) {
+            int index = next * 7 + i;
+            if (index >= ADVANCEMENT_LIST.length) continue;
+            String[] entry = ADVANCEMENT_LIST[index];
+            boolean done = isAdvancementDone(player, entry[0], entry[1]);
+            Item item = advancementIcon(entry[0], entry[1]);
+            ItemStack stack = done ? glintIcon(item, entry[2], true, entry[3]) : icon(item, entry[2], entry[3]);
+            player.containerMenu.getSlot(slots[i]).set(stack);
+        }
+        player.containerMenu.getSlot(18).set(icon(Items.ARROW, "Previous Page", "Go to the previous page."));
+        player.containerMenu.getSlot(22).set(icon(Items.BARRIER, "Back", "Return to the Menu."));
+        player.containerMenu.getSlot(26).set(icon(Items.ARROW, "Next Page", "Go to the next page."));
+        player.containerMenu.broadcastChanges();
+    }
+
     public static void openAdvancements(ServerPlayer player, int page, boolean hidden) {
         SkyblockAdvancements.checkOnMenuOpen(player);
         SimpleContainer c = filled(54);
@@ -551,19 +595,10 @@ public final class SkyblockMenuHandler {
             open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
             return;
         }
-        int pages=(ADVANCEMENT_LIST.length+6)/7;
-        page=Math.max(0,Math.min(page,pages-1));
-        int[] advancementSlots={10,11,12,13,14,15,16};
-        for(int i=0;i<7;i++){
-            int index=page*7+i;if(index>=ADVANCEMENT_LIST.length)break;
-            String[] e=ADVANCEMENT_LIST[index];boolean done=isAdvancementDone(player,e[0],e[1]);
-            Item item = advancementIcon(e[0], e[1]);
-            c.setItem(advancementSlots[i], done ? glintIcon(item, e[2], true, e[3]) : icon(item, e[2], e[3]));
-        }
-        c.setItem(18,icon(Items.ARROW,"Previous Page","Go to the previous page."));
-        c.setItem(22,icon(Items.BARRIER,"Back","Return to the Menu."));
-        c.setItem(26,icon(Items.ARROW,"Next Page","Go to the next page."));
-        open(player,c,MenuType.GENERIC_9x3,3,"Advancements "+page);
+        page=clampAdvancementPage(page);
+        ADVANCEMENT_PAGE.put(player.getUUID(), page);
+        populateAdvancementPage(player, c, page);
+        open(player,c,MenuType.GENERIC_9x3,3,"Advancements");
     }
 
     public static void openStats(ServerPlayer player) {
@@ -826,18 +861,18 @@ public final class SkyblockMenuHandler {
             }
             return true;
         }
-        if (title.startsWith("Advancements ")) {
-            int page=Integer.parseInt(title.substring("Advancements ".length()));
+        if (title.equals("Advancements")) {
+            int page=ADVANCEMENT_PAGE.getOrDefault(player.getUUID(), 0);
             int pages=(ADVANCEMENT_LIST.length+6)/7;
-            if(slot==18&&page>0)openAdvancements(player,page-1,false);
-            else if(slot==22)openMain(player);
+            if(slot==18&&page>0)changeAdvancementPage(player,page-1);
+            else if(slot==22){ADVANCEMENT_PAGE.remove(player.getUUID());openMain(player);}
             else if(slot==26){
-                if(page<pages-1)openAdvancements(player,page+1,false);
+                if(page<pages-1)changeAdvancementPage(player,page+1);
                 else {
                     long now=System.currentTimeMillis();long[] s=HIDDEN_CLICKS.get(player.getUUID());
                     if(s==null||now-s[0]>10000L)s=new long[]{now,1};else s=new long[]{s[0],s[1]+1};
                     if(s[1]>=10){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
-                    else {HIDDEN_CLICKS.put(player.getUUID(),s);openAdvancements(player,page,false);}
+                    else {HIDDEN_CLICKS.put(player.getUUID(),s);}
                 }
             } else if(slot>=10&&slot<=16)openAdvancements(player,page,false);
             return true;
