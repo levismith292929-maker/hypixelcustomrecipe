@@ -482,13 +482,28 @@ public final class SkyblockMenuHandler {
                 .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe", category + "/" + id));
         return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
     }
+    private static Item hiddenAdvancementIcon(String id) {
+        return switch (id) {
+            case "dragon_warrior" -> Items.DRAGON_HEAD;
+            case "deltarune_reference" -> Items.IRON_CHESTPLATE;
+            case "camman18" -> Items.EMERALD_ORE;
+            case "stuffed" -> Items.BUNDLE;
+            case "beast", "beast_plus" -> Items.IRON_BLOCK;
+            case "beast_plus_plus" -> Items.NETHERITE_SWORD;
+            case "wither_king" -> Items.WITHER_SKELETON_SKULL;
+            case "whyyyyy", "dumbass" -> Items.LAVA_BUCKET;
+            case "golden", "shiny" -> Items.GOLD_INGOT;
+            case "midas" -> Items.GOLDEN_PICKAXE;
+            default -> Items.BOOK;
+        };
+    }
     public static void openAdvancements(ServerPlayer player, int page, boolean hidden) {
         SkyblockAdvancements.checkOnMenuOpen(player);
         SimpleContainer c = filled(54);
         if (hidden) {
             for (int i=0;i<HIDDEN_LIST.length;i++) {
                 String[] e=HIDDEN_LIST[i]; boolean done=isAdvancementDone(player,e[0],e[1]);
-                c.setItem(i, done ? glintIcon(Items.ENCHANTED_BOOK,e[2],true,e[3]) : icon(Items.BOOK,e[2]));
+                c.setItem(i, done ? glintIcon(hiddenAdvancementIcon(e[1]),e[2],true,e[3]) : icon(hiddenAdvancementIcon(e[1]),e[2]));
             }
             c.setItem(49,icon(Items.ARROW,"Back","Return to visible advancements."));
             open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
