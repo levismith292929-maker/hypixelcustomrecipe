@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:wooden_sword"
+    },
+    "title": "Weak",
+    "description": "Die to a non-boss enemy with at least 50,000 maximum Health.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
