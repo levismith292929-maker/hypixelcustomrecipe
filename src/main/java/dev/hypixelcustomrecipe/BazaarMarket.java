@@ -150,7 +150,7 @@ public final class BazaarMarket extends SavedData {
             filled += count;
             remaining -= count;
         }
-        if (remaining > 0 && !isGemstone(item)) {
+        if (remaining > 0 && !requiresPlayerSellOffer(item)) {
             long fallback = emptyMarketBuyPrice(item);
             total = addSaturated(total, multiply(fallback, remaining));
             filled += remaining;
@@ -217,7 +217,7 @@ public final class BazaarMarket extends SavedData {
             remaining -= count;
             bought += count;
         }
-        if (remaining > 0 && !isGemstone(item)) {
+        if (remaining > 0 && !requiresPlayerSellOffer(item)) {
             long fallbackPrice = emptyMarketBuyPrice(item);
             int count = remaining;
             long total = multiply(fallbackPrice, count);
@@ -279,10 +279,13 @@ public final class BazaarMarket extends SavedData {
         return base > Long.MAX_VALUE / 5L ? Long.MAX_VALUE : base * 5L;
     }
 
-    /** Gemstones may only be bought from actual player sell offers. */
-    private static boolean isGemstone(Item item) {
+    /** Rare products require a real player sell offer; no empty-market NPC fallback. */
+    public static boolean requiresPlayerSellOffer(Item item) {
         String id = itemId(item);
-        return id.contains("_gemstone") || id.endsWith(":rainbow_gem");
+        String path = BuiltInRegistries.ITEM.getKey(item).getPath();
+        return id.contains("_gemstone") || id.endsWith(":rainbow_gem")
+                || path.contains("netherite")
+                || path.startsWith("compact_") || path.startsWith("super_compact_");
     }
 
     public boolean createBuyOrder(ServerPlayer player, Item item, int amount, long price) {
