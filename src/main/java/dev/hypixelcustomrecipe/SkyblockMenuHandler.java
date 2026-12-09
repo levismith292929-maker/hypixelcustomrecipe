@@ -331,7 +331,7 @@ public final class SkyblockMenuHandler {
         c.setItem(4, styledIcon(item, new ItemStack(item).getHoverName().getString(), ChatFormatting.YELLOW,
                 "BAZAAR PRODUCT",
                 "----------------",
-                "Buy price: " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) + " coins" : String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketBuyPrice(item)) + " coins (empty market)"),
+                "Buy price: " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) + " coins" : (isGemstone(item) ? "No player sell offers" : String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketBuyPrice(item)) + " coins (empty market)")),
                 "Sell price: " + (buy > 0 ? String.format(java.util.Locale.ROOT, "%,d", buy) + " coins" : String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketSellPrice(item)) + " coins (empty market)"),
                 "NPC sell value: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                 "Selected quantity: " + BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1),
@@ -344,7 +344,7 @@ public final class SkyblockMenuHandler {
                 "Estimated total: " + String.format(java.util.Locale.ROOT, "%,d", buyQuote.total()) + " coins",
                 "Average: " + String.format(java.util.Locale.ROOT, "%,.2f", buyQuote.averagePrice()) + " coins/item",
                 "Unfilled: " + buyQuote.unfilled() + " items",
-                "Empty market uses a higher NPC-backed price.", "Left-click to buy."));
+                (isGemstone(item) ? "Requires an active player sell offer." : "Empty market uses a higher NPC-backed price."), "Left-click to buy."));
         c.setItem(12, styledIcon(Items.GOLD_INGOT, "Sell Instantly", ChatFormatting.RED,
                 "Available: " + sellQuote.filled() + "/" + sellQuote.requested(),
                 "Estimated total: " + String.format(java.util.Locale.ROOT, "%,d", sellQuote.total()) + " coins",
@@ -353,7 +353,7 @@ public final class SkyblockMenuHandler {
                 "Empty market uses a lower NPC-backed price.", "Left-click to sell."));
         c.setItem(13, styledIcon(item, new ItemStack(item).getHoverName().getString(), ChatFormatting.YELLOW,
                 "Bazaar Product",
-                "Buy price (top sell offer): " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketBuyPrice(item)) + " (empty market)"),
+                "Buy price (top sell offer): " + (sell > 0 ? String.format(java.util.Locale.ROOT, "%,d", sell) : (isGemstone(item) ? "No player sell offers" : String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketBuyPrice(item)) + " (empty market)")),
                 "Sell price (top buy order): " + (buy > 0 ? String.format(java.util.Locale.ROOT, "%,d", buy) : String.format(java.util.Locale.ROOT, "%,d", BazaarMarket.emptyMarketSellPrice(item)) + " (empty market)"),
                 "NPC value: " + String.format(java.util.Locale.ROOT, "%,d", reference) + " coins",
                 "Selected amount: " + BAZAAR_AMOUNT.getOrDefault(player.getUUID(), 1)));
