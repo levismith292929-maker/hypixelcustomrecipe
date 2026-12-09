@@ -49,6 +49,25 @@ public final class SkyblockAdvancements {
    if(nearest!=null){LAVA_HANDLED_ITEMS.add(dropped.getUUID());award(nearest,"items","whyyyyy");}
   }
  }
+ public static void beginRavagerFight(VoidriddenRavager ravager, ServerPlayer player) {
+  RavagerFight fight=RAVAGER_FIGHTS.computeIfAbsent(ravager.getUUID(),id->new RavagerFight());
+  fight.players.computeIfAbsent(player.getUUID(),id->new PlayerFight());
+ }
+ public static void recordRavagerIronHit(ServerPlayer player) {
+  if(!(player.level() instanceof ServerLevel world))return;
+  VoidriddenRavager closest=null;double distance=64.0D*64.0D;
+  for(var entry:RAVAGER_FIGHTS.entrySet()){
+   Entity entity=world.getEntity(entry.getKey());
+   if(entity instanceof VoidriddenRavager ravager){
+    double d=ravager.distanceToSqr(player);
+    if(d<distance){distance=d;closest=ravager;}
+   }
+  }
+  if(closest!=null){
+   PlayerFight state=RAVAGER_FIGHTS.get(closest.getUUID()).players.computeIfAbsent(player.getUUID(),id->new PlayerFight());
+   state.ironHits++;
+  }
+ }
  private static void markRavagerPlayerDeath(ServerPlayer player) {
   for(RavagerFight fight:RAVAGER_FIGHTS.values()){
    PlayerFight state=fight.players.get(player.getUUID());if(state!=null)state.died=true;
