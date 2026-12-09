@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.animal.Cat;
+import net.minecraft.world.entity.animal.feline.Cat;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import java.util.regex.Pattern;
@@ -42,9 +42,7 @@ public final class SkyblockAdvancements {
   });
  }
  private static boolean isBlackCat(Cat cat){
-  var key=BuiltInRegistries.CAT_VARIANT.getKey(cat.getVariant().value());
-  if(key==null)return false;
-  String path=key.getPath();
+  String path=cat.getVariant().unwrapKey().map(key->key.location().getPath()).orElse("");
   return path.equals("black")||path.equals("all_black");
  }
  private static void checkFullInventory(ServerPlayer player){
