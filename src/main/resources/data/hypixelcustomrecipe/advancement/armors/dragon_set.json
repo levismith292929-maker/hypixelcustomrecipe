@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:diamond_chestplate"
     },
-    "title": "Dragon's Legacy",
+    "title": "Dragon Follower",
     "description": "Obtain a complete Dragon armor set.",
     "frame": "task",
     "show_toast": true,
