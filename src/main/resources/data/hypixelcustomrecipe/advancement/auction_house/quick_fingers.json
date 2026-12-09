@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:auction_house/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:clock"
+    },
+    "title": "Quick Fingers",
+    "description": "Bid on and win an item within 10 seconds of the Auction closing.",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
