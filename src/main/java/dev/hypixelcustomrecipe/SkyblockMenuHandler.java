@@ -875,7 +875,7 @@ public final class SkyblockMenuHandler {
                     if(s[1]>=10){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
                     else {HIDDEN_CLICKS.put(player.getUUID(),s);}
                 }
-            } else if(slot>=10&&slot<=16)openAdvancements(player,page,false);
+            } else if(slot>=10&&slot<=16) { /* Advancement entries are display-only. */ }
             return true;
         } else if(title.equals("Hidden Advancements")) {
             if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/7,false);
