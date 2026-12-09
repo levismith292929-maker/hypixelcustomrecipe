@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:cat_spawn_egg"
+    },
+    "title": "Mew",
+    "description": "Kill a black cat and receive its bad luck.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
