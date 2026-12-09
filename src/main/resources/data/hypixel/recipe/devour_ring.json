@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "FFF",
+    "FRF",
+    "FFF"
+  ],
+  "key": {
+    "F": [
+      "hypixel:extra_rotten_flesh"
+    ],
+    "R": [
+      "hypixel:zombie_ring"
+    ]
+  },
+  "result": {
+    "id": "hypixel:devour_ring",
+    "count": 1
+  }
+}
