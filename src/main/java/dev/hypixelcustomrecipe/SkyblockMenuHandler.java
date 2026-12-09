@@ -458,7 +458,6 @@ public final class SkyblockMenuHandler {
       {"levels","level_50","Veteran","Reach SkyBlock Level 50."},
       {"stars","first_star","A Little Brighter","Obtain a starred item."},
       {"stars","three_stars","Shining Armor","Obtain a 3-star item."},
-      {"stars","five_star","Five-Star Masterpiece","Obtain a 5-star Necron item."},
       {"tools","first_tool","Tools of the Trade","Obtain a custom tool."},
       {"tools","master_miner","Deep Delver","Obtain a drill."},
       {"voidridden","first_kill","Void Breaker","Kill a Voidridden mob."},
@@ -486,6 +485,46 @@ public final class SkyblockMenuHandler {
         var holder = ((ServerLevel) player.level()).getServer().getAdvancements()
                 .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe", category + "/" + id));
         return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
+    }
+    private static Item advancementIcon(String category, String id) {
+        String itemId = switch (category + "/" + id) {
+            case "armors/necron_helmet" -> "necron_helmet";
+            case "armors/necron_chestplate", "armors/necron_full_set" -> "necron_chestplate";
+            case "armors/necron_leggings" -> "necron_leggings";
+            case "armors/necron_boots" -> "necron_boots";
+            case "armors/necron_scythe" -> "necrons_scythe";
+            case "armors/necron_core" -> "necron_core";
+            case "armors/dark_roaring", "armors/roaring_set" -> "roaring_chestplate";
+            case "items/golden_dragon" -> "pet_golden_dragon";
+            case "items/golden_gem" -> "golden_gem";
+            case "items/zombie_slayer_250", "items/zombie_slayer_500" -> "extra_rotten_flesh";
+            case "items/spider_slayer_250", "items/spider_slayer_500" -> "weaver_silk";
+            case "items/reaper_orb_50" -> "reaper_orb";
+            case "tools/master_miner" -> "admin_drill";
+            default -> "";
+        };
+        if (!itemId.isEmpty()) {
+            Item custom = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hypixel", itemId));
+            if (custom != Items.AIR) return custom;
+        }
+        return switch (category + "/" + id) {
+            case "armors/first_set" -> Items.IRON_CHESTPLATE;
+            case "armors/full_set" -> Items.DIAMOND_CHESTPLATE;
+            case "armors/dragon_set" -> Items.DRAGON_HEAD;
+            case "auction_house/first_listing", "auction_house/first_bid" -> Items.GOLD_INGOT;
+            case "bazaar/first_trade", "bazaar/first_order" -> Items.EMERALD;
+            case "items/first_unique" -> Items.BUNDLE;
+            case "items/rare_find" -> Items.DIAMOND;
+            case "levels/level_10", "levels/level_25", "levels/level_50" -> Items.EXPERIENCE_BOTTLE;
+            case "stars/first_star" -> Items.NETHERITE_SWORD;
+            case "stars/three_stars" -> Items.NETHERITE_CHESTPLATE;
+            case "tools/first_tool" -> Items.IRON_PICKAXE;
+            case "tools/master_miner" -> Items.DIAMOND_PICKAXE;
+            case "voidridden/first_kill" -> Items.WITHER_SKELETON_SKULL;
+            case "voidridden/soul_shard" -> Items.AMETHYST_SHARD;
+            case "wither_trial/first_trial", "wither_trial/trial_victory" -> Items.WITHER_SKELETON_SKULL;
+            default -> Items.PAPER;
+        };
     }
     private static Item hiddenAdvancementIcon(String id) {
         return switch (id) {
@@ -519,7 +558,8 @@ public final class SkyblockMenuHandler {
         for(int i=0;i<25;i++){
             int index=page*25+i;if(index>=ADVANCEMENT_LIST.length)break;
             String[] e=ADVANCEMENT_LIST[index];boolean done=isAdvancementDone(player,e[0],e[1]);
-            c.setItem(i,done?glintIcon(Items.ENCHANTED_BOOK,e[2],true,e[3]):icon(Items.BOOK,e[2],e[3]));
+            Item item = advancementIcon(e[0], e[1]);
+            c.setItem(i, done ? glintIcon(item, e[2], true, e[3]) : icon(item, e[2], e[3]));
         }
         c.setItem(45,icon(Items.ARROW,"Previous Page","Go to the previous page."));
         c.setItem(49,icon(Items.BARRIER,"Back","Return to the Menu."));
