@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:player_head"
     },
-    "title": "Necron's Crown",
+    "title": "Necron's Helmet",
     "description": "Obtain Necron's Helmet.",
     "frame": "task",
     "show_toast": true,
