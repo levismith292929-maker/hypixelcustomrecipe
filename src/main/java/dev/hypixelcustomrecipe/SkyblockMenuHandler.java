@@ -428,42 +428,40 @@ public final class SkyblockMenuHandler {
 
 
     private static final String[][] ADVANCEMENT_LIST = {
-      {"armors","first_set","New Threads","Obtain a piece of custom armor."},
-      {"armors","full_set","Full Set","Wear four pieces of custom armor."},
-      {"armors","dragon_set","Dragon Gear","Obtain a Dragon Armor piece."},
-      {"armors","necron_helmet","Meet Necron","Obtain Necron's Helmet."},
-      {"armors","necron_chestplate","Heavy Hitter","Obtain Necron's Chestplate."},
-      {"armors","necron_leggings","Leg Day","Obtain Necron's Leggings."},
-      {"armors","necron_boots","Boots on the Ground","Obtain Necron's Boots."},
-      {"armors","necron_full_set","The Full Set","Obtain all four pieces of Necron Armor."},
-      {"armors","necron_scythe","Scythe's Out","Obtain Necron's Scythe."},
-      {"armors","necron_core","Core Piece","Obtain a Necron Core."},
-      {"armors","dark_roaring","Dark Roar","Obtain a piece of DARK Roaring Armor."},
-      {"armors","roaring_set","Hear That?","Obtain a piece of Roaring Armor."},
+      {"armors","first_set","Blacksmith","Obtain a piece of custom armor."},
+      {"armors","full_set","Full Suit","Wear four pieces of custom armor."},
+      {"armors","dragon_set","Dragon Follower","Obtain a Dragon Armor piece."},
+      {"armors","necron_helmet","Necron's Helmet","Obtain Necron's Helmet."},
+      {"armors","necron_chestplate","Necron's Chestplate","Obtain Necron's Chestplate."},
+      {"armors","necron_leggings","Necron's Leggings","Obtain Necron's Leggings."},
+      {"armors","necron_boots","Necron's Boots","Obtain Necron's Boots."},
+      {"armors","necron_full_set","Necron Follower","Obtain all four pieces of Necron Armor."},
+      {"armors","necron_scythe","Necron's Scythe","Obtain Necron's Scythe."},
+      {"armors","necron_core","Necron Core","Obtain a Necron Core."},
+      {"armors","dark_roaring","The Roaring","Obtain a piece of DARK Roaring Armor."},
+      {"armors","roaring_set","The Knight","Obtain a piece of Roaring Armor."},
       {"auction_house","first_listing","Up for Sale","List an item in the Auction House."},
       {"auction_house","first_bid","First Bid","Place your first Auction House bid."},
       {"bazaar","first_trade","First Trade","Complete a Bazaar trade."},
       {"bazaar","first_order","Order Placed","Create a Bazaar order."},
-      {"items","first_unique","New Addition","Obtain a custom item."},
-      {"items","rare_find","Nice Find","Obtain a rare custom item."},
-      {"items","golden_dragon","Golden Buddy","Obtain a Golden Dragon pet."},
-      {"items","golden_gem","Gold Rush","Obtain a Gold Gem."},
-      {"items","zombie_slayer_250","Zombie Problem","Kill 250 Zombies."},
-      {"items","zombie_slayer_500","Zombie Cleanup","Kill 500 Zombies."},
-      {"items","spider_slayer_250","Web Clearer","Kill 250 Spiders."},
-      {"items","spider_slayer_500","No More Spiders","Kill 500 Spiders."},
-      {"items","reaper_orb_50","On a Roll","Keep Vengence active for 50 kills in a row."},
-      {"levels","level_10","Getting Started","Reach SkyBlock Level 10."},
+      {"items","first_unique","Collector","Have 20 different custom items in your inventory at once."},
+      {"items","rare_find","Rare Find","Obtain a rare custom item."},
+      {"items","zombie_slayer_250","Zombie Hunter","Kill 250 Zombies."},
+      {"items","zombie_slayer_500","Zombie Murderer","Kill 500 Zombies."},
+      {"items","spider_slayer_250","Spider Hunter","Kill 250 Spiders."},
+      {"items","spider_slayer_500","Spider Murderer","Kill 500 Spiders."},
+      {"items","reaper_orb_50","Revenge","Keep Vengence active for 50 kills in a row."},
+      {"levels","level_10","Newbie","Reach SkyBlock Level 10."},
       {"levels","level_25","Getting Somewhere","Reach SkyBlock Level 25."},
       {"levels","level_50","Old Hand","Reach SkyBlock Level 50."},
-      {"stars","first_star","First Star","Obtain a starred item."},
-      {"stars","three_stars","Three-Star Gear","Get a piece of armor to 3 stars."},
-      {"tools","first_tool","New Tool","Obtain a custom tool."},
-      {"tools","master_miner","Big Dig","Obtain a drill."},
-      {"voidridden","first_kill","Not From Around Here","Kill a Voidridden mob."},
-      {"voidridden","soul_shard","Void Keepsake","Obtain a Soul Shard."},
-      {"wither_trial","first_trial","Trial Run","Enter a Wither Trial."},
-      {"wither_trial","trial_victory","Trial Complete","Complete a Wither Trial."}
+      {"stars","first_star","A Little Brighter","Obtain a starred item."},
+      {"stars","three_stars","Shining Armor","Get a piece of armor to 3 stars."},
+      {"tools","first_tool","Tools of the Trade","Obtain a custom tool."},
+      {"tools","master_miner","Deep Diver","Obtain a drill."},
+      {"voidridden","first_kill","Emptiness","Kill a Voidridden mob."},
+      {"voidridden","soul_shard","Void","Obtain a Soul Shard."},
+      {"wither_trial","first_trial","Necron","Enter a Wither Trial."},
+      {"wither_trial","trial_victory","Necron Champ","Complete a Wither Trial."}
     };
     private static final String[][] HIDDEN_LIST = {
       {"items","dragon_warrior","Dragon Warrior","Get every 3 Star Dragon Armor piece."},
@@ -837,8 +835,8 @@ public final class SkyblockMenuHandler {
                 if(page<pages-1)openAdvancements(player,page+1,false);
                 else {
                     long now=System.currentTimeMillis();long[] s=HIDDEN_CLICKS.get(player.getUUID());
-                    if(s==null||now-s[0]>5000L)s=new long[]{now,1};else s=new long[]{s[0],s[1]+1};
-                    if(s[1]>=25){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
+                    if(s==null||now-s[0]>10000L)s=new long[]{now,1};else s=new long[]{s[0],s[1]+1};
+                    if(s[1]>=10){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
                     else {HIDDEN_CLICKS.put(player.getUUID(),s);openAdvancements(player,page,false);}
                 }
             } else if(slot==10||slot==11||slot==12||slot==13||slot==14||slot==15||slot==16||slot==19||slot==20||slot==21)openAdvancements(player,page,false);
