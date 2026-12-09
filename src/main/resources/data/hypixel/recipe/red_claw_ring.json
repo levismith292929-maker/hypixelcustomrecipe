@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "show_notification": true,
+  "category": "equipment",
+  "ingredients": [
+    "hypixel:red_claw_talisman",
+    "hypixel:combat_essence",
+    "hypixel:combat_essence",
+    "hypixel:combat_essence"
+  ],
+  "result": {
+    "id": "hypixel:red_claw_ring",
+    "count": 1
+  }
+}
