@@ -4,7 +4,7 @@
     "icon": {
       "id": "minecraft:experience_bottle"
     },
-    "title": "Rising Star",
+    "title": "Newbie",
     "description": "Reach SkyBlock Level 10.",
     "frame": "task",
     "show_toast": true,
