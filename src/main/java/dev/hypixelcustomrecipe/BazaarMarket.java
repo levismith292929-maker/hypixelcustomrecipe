@@ -150,7 +150,7 @@ public final class BazaarMarket extends SavedData {
             filled += count;
             remaining -= count;
         }
-        if (remaining > 0) {
+        if (remaining > 0 && !isGemstone(item)) {
             long fallback = emptyMarketBuyPrice(item);
             total = addSaturated(total, multiply(fallback, remaining));
             filled += remaining;
@@ -217,7 +217,7 @@ public final class BazaarMarket extends SavedData {
             remaining -= count;
             bought += count;
         }
-        if (remaining > 0) {
+        if (remaining > 0 && !isGemstone(item)) {
             long fallbackPrice = emptyMarketBuyPrice(item);
             int count = remaining;
             long total = multiply(fallbackPrice, count);
@@ -273,9 +273,16 @@ public final class BazaarMarket extends SavedData {
         return base > Long.MAX_VALUE / 2L ? Long.MAX_VALUE : base * 2L;
     }
 
-    /** Empty-market sell price: deliberately below the NPC sell value. */
+    /** Empty-market sell price: ten times the previous NPC-backed buy price. */
     public static long emptyMarketSellPrice(Item item) {
-        return Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)) / 2L);
+        long base = Math.max(1L, CoinEconomy.sellPrice(new ItemStack(item)));
+        return base > Long.MAX_VALUE / 5L ? Long.MAX_VALUE : base * 5L;
+    }
+
+    /** Gemstones may only be bought from actual player sell offers. */
+    private static boolean isGemstone(Item item) {
+        String id = itemId(item);
+        return id.contains("_gemstone") || id.endsWith(":rainbow_gem");
     }
 
     public boolean createBuyOrder(ServerPlayer player, Item item, int amount, long price) {
