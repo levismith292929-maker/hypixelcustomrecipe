@@ -844,7 +844,7 @@ public final class SkyblockMenuHandler {
             } else if(slot==10||slot==11||slot==12||slot==13||slot==14||slot==15||slot==16||slot==19||slot==20||slot==21)openAdvancements(player,page,false);
             return true;
         } else if(title.equals("Hidden Advancements")) {
-            if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/25,false);
+            if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/10,false);
             return true;
         }
         if (title.equals("Menu")) {
