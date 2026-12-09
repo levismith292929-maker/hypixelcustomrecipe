@@ -30,6 +30,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
         MidasPickaxeHandler.initialize();
         FarmingHandler.initialize();
         IronAlloyDropHandler.initialize();
+        SlayerAccessoryHandler.initialize();
         dev.hypixelcustomrecipe.entity.holy.HolyWarEntities.initialize();
         dev.hypixelcustomrecipe.entity.playernpc.PlayerNpcEntities.initialize();
         dev.hypixelcustomrecipe.entity.playernpc.PlayerNpcCommand.initialize();
