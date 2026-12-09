@@ -109,8 +109,8 @@ public final class SkyblockAdvancements {
   private static final Map<UUID,Integer> STAT_BONUS_COUNTS=new HashMap<>();
   private static void refreshStatBonusCount(ServerPlayer p){int n=0;for(String path:STAT_ADVANCEMENTS){var h=((ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(h!=null&&p.getAdvancements().getOrStartProgress(h).isDone())n++;}STAT_BONUS_COUNTS.put(p.getUUID(),n);}
   public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
-  public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank())awardOne(p,category+"/"+achievement);refreshStatBonusCount(p);}
- private static void awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(holder!=null)p.getAdvancements().award(holder,"unlock");}
+  public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank()&&awardOne(p,category+"/"+achievement)){String label=achievement.replace('_',' ');label=Character.toUpperCase(label.charAt(0))+label.substring(1);p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Achievement Unlocked: "+label));}refreshStatBonusCount(p);}
+ private static boolean awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));return holder!=null&&p.getAdvancements().award(holder,"unlock");}
  public static void checkOnMenuOpen(ServerPlayer p){scan(p);}
   private static void scan(ServerPlayer p){
   boolean armor=false,star=false,three=false,tool=false,drill=false,custom=false,rare=false;int armorCount=0;
