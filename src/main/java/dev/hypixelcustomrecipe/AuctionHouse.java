@@ -48,6 +48,9 @@ public final class AuctionHouse extends SavedData {
     private record Open(int menuId, boolean managing, boolean creating, List<UUID> slots) {}
     private static final Map<UUID, Open> OPEN = new ConcurrentHashMap<>();
     private static final Map<UUID, UUID> SELECTED = new ConcurrentHashMap<>();
+    private record BidTiming(UUID bidder, long remainingMillis) {}
+    private static final Map<UUID, BidTiming> BID_TIMINGS = new ConcurrentHashMap<>();
+    private static final Map<UUID, List<String>> PENDING_ADVANCEMENTS = new ConcurrentHashMap<>();
     private final List<Auction> auctions = new ArrayList<>();
     private final Map<UUID, Long> pendingCoins = new HashMap<>();
     private final Map<UUID, List<String>> pendingItems = new HashMap<>();
@@ -334,6 +337,8 @@ public final class AuctionHouse extends SavedData {
         Auction updated = new Auction(auction.id(), auction.customId(), auction.owner(), auction.startPrice(),
                 amount, player.getUUID(), auction.expiresAt(), auction.stackData());
         replace(auction, updated);
+        BID_TIMINGS.put(auction.id(), new BidTiming(player.getUUID(),
+                Math.max(0L, auction.expiresAt() - System.currentTimeMillis())));
         setDirty();
         SkyblockAdvancements.award(player, "auction_house", "first_bid");
         player.sendSystemMessage(Component.literal("Your bid of " + format(amount) + " coins was placed.").withStyle(ChatFormatting.GREEN));
@@ -377,6 +382,44 @@ public final class AuctionHouse extends SavedData {
         if (!online.getInventory().add(stack)) online.drop(stack, false);
     }
 
+    private static void awardOrQueue(MinecraftServer server, UUID playerId, String category, String advancement) {
+        ServerPlayer online = server.getPlayerList().getPlayer(playerId);
+        if (online != null) SkyblockAdvancements.award(online, category, advancement);
+        else PENDING_ADVANCEMENTS.computeIfAbsent(playerId, ignored -> new ArrayList<>())
+                .add(category + "/" + advancement);
+    }
+
+    private static String auctionItemId(String stackData) {
+        try {
+            String json = new String(Base64.getDecoder().decode(stackData), StandardCharsets.UTF_8);
+            return JsonParser.parseString(json).getAsJsonObject().get("id").getAsString();
+        } catch (RuntimeException exception) { return ""; }
+    }
+
+    private static int auctionItemCount(String stackData) {
+        try {
+            String json = new String(Base64.getDecoder().decode(stackData), StandardCharsets.UTF_8);
+            JsonElement count = JsonParser.parseString(json).getAsJsonObject().get("count");
+            return count == null ? 1 : count.getAsInt();
+        } catch (RuntimeException exception) { return 0; }
+    }
+
+    private static boolean isRareAuctionItem(String id) {
+        if (id == null || id.isBlank()) return false;
+        if (id.startsWith("hypixel:")) {
+            String path = id.substring("hypixel:".length());
+            return path.contains("necron") || path.contains("dragon") || path.contains("roaring")
+                    || path.contains("gemstone") || path.contains("scythe") || path.contains("soul_blade")
+                    || path.startsWith("pet_") || path.contains("core") || path.contains("midas");
+        }
+        return switch (id) {
+            case "minecraft:nether_star", "minecraft:elytra", "minecraft:heavy_core",
+                    "minecraft:dragon_egg", "minecraft:enchanted_golden_apple",
+                    "minecraft:netherite_upgrade_smithing_template" -> true;
+            default -> false;
+        };
+    }
+
     private void settleExpired(MinecraftServer server) {
         long now = System.currentTimeMillis();
         List<Auction> expired = auctions.stream().filter(a -> a.expiresAt() <= now).toList();
@@ -385,10 +428,24 @@ public final class AuctionHouse extends SavedData {
             auctions.remove(auction);
             if (auction.bidder() != null) {
                 ServerPlayer seller = server.getPlayerList().getPlayer(auction.owner());
+                ServerPlayer winner = server.getPlayerList().getPlayer(auction.bidder());
                 if (seller != null) SkyblockPlayerState.get(seller).addCoins(seller, auction.highestBid());
                 else queueCoins(auction.owner(), auction.highestBid());
                 giveOrQueue(server, auction.bidder(), auction.stackData());
+
+                BidTiming timing = BID_TIMINGS.remove(auction.id());
+                if (timing != null && timing.bidder().equals(auction.bidder())) {
+                    if (timing.remainingMillis() <= 10_000L) awardOrQueue(server, auction.bidder(), "auction_house", "quick_fingers");
+                    if (timing.remainingMillis() <= 500L) awardOrQueue(server, auction.bidder(), "auction_house", "flash");
+                }
+                String itemId = auctionItemId(auction.stackData());
+                int itemCount = auctionItemCount(auction.stackData());
+                if ("minecraft:dirt".equals(itemId) && itemCount == 1 && auction.highestBid() >= 5000L)
+                    awardOrQueue(server, auction.owner(), "auction_house", "dirt_cheap");
+                if (auction.startPrice() == 1L && auction.highestBid() <= 5L && isRareAuctionItem(itemId))
+                    awardOrQueue(server, auction.bidder(), "auction_house", "bad_deal");
             } else {
+                BID_TIMINGS.remove(auction.id());
                 giveOrQueue(server, auction.owner(), auction.stackData());
             }
         }
@@ -397,6 +454,11 @@ public final class AuctionHouse extends SavedData {
 
     private void claimPending(ServerPlayer player) {
         UUID owner = player.getUUID();
+        List<String> pendingAdvancements = PENDING_ADVANCEMENTS.remove(owner);
+        if (pendingAdvancements != null) for (String entry : pendingAdvancements) {
+            String[] parts = entry.split("/", 2);
+            if (parts.length == 2) SkyblockAdvancements.award(player, parts[0], parts[1]);
+        }
         Long coins = pendingCoins.remove(owner);
         List<String> items = pendingItems.remove(owner);
         if (coins != null && coins > 0) SkyblockPlayerState.get(player).addCoins(player, coins);
