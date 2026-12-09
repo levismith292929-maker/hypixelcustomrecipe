@@ -85,7 +85,7 @@ public final class SkyblockAdvancements {
  }
  public static void onPlayerDeath(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
   markRavagerPlayerDeath(player);
-  if(!"lava".equals(source.getMsgId())||!wearingFullNecron(player))return;
+  if(!"lava".equals(source.getMsgId())||!wearingFullNecron(player)||SkyblockPlayerState.get(player).keepInventoryEnabled())return;
   boolean hasOtherItems=false;
   for(ItemStack stack:player.getInventory().getNonEquipmentItems())if(!stack.isEmpty()){hasOtherItems=true;break;}
   if(hasOtherItems)award(player,"items","dumbass");
