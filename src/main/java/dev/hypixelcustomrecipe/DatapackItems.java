@@ -187,20 +187,28 @@ public final class DatapackItems {
             "Range: 60 blocks", "Veins are marked with colored beams.", "Can be enchanted with Tunneler.", "Mana Cost: 100", "Cooldown: 30 seconds");
     public static final Item STAT_VIEWER = register("stat_viewer", "Menu", Items.NETHER_STAR, "RIGHT CLICK to open the Menu.",
             " ");
+    public static final Item EXTRA_ROTTEN_FLESH = register("extra_rotten_flesh", "Extra Rotten Flesh", Items.ZOMBIE_HEAD,
+            "A rare 5% drop from Zombies.", "Used to craft Zombie Slayer accessories.");
+    public static final Item WEAVER_SILK = register("weaver_silk", "Weaver Silk", Items.STRING,
+            "A rare 5% drop from Spiders.", "Used to craft Spider Slayer accessories.");
     public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,
-            "Accessory", "-10% damage taken from Undead.");
+            "Accessory", "-15% damage taken from Undead.", "Earned by killing 250 Zombies.");
+    public static final Item ZOMBIE_RING_2 = register("zombie_ring_2", "Zombie Ring", Items.ROTTEN_FLESH,
+            "Accessory", "-15% damage taken from Undead.", "Earned by killing 500 Zombies.");
     public static final Item DEVOUR_RING = register("devour_ring", "Devour Ring", Items.GOLDEN_APPLE,
-            "Accessory", "Heal 5 Health on kill.");
+            "Accessory", "Heal 2% of your maximum Health on kill.", "Crafted using a Zombie Ring and Extra Rotten Flesh.");
     public static final Item ZOMBIE_ARTIFACT = register("zombie_artifact", "Zombie Artifact", Items.ZOMBIE_HEAD,
-            "Accessory", "-15% damage taken from Undead.");
+            "Accessory", "-25% damage taken from Undead.", "Damage reduction does not affect bosses.");
     public static final Item REAPER_ORB = register("reaper_orb", "Reaper Orb", Items.WITHER_SKELETON_SKULL,
-            "Accessory", "+2 Strength per kill in the last 5 seconds.");
+            "Accessory", "+2 Strength per kill in the last 5 seconds.", "Earned by getting 50 consecutive kills with Vengence without letting its buffs expire.");
     public static final Item SPIDER_RING = register("spider_ring", "Spider Ring", Items.SPIDER_EYE,
-            "Accessory", "-10% damage taken from Arthropods.");
+            "Accessory", "-15% damage taken from Arthropods.", "Earned by killing 250 Spiders.");
+    public static final Item SPIDER_RING_2 = register("spider_ring_2", "Spider Ring", Items.SPIDER_EYE,
+            "Accessory", "-15% damage taken from Arthropods.", "Earned by killing 500 Spiders.");
     public static final Item TARANTULA_TALISMAN = register("tarantula_talisman", "Tarantula Talisman", Items.FERMENTED_SPIDER_EYE,
-            "Accessory", "Every 10th hit deals +10% damage.");
+            "Accessory", "Every 10th hit deals +10% damage.", "Crafted using a Spider Ring and Weaver Silk.");
     public static final Item SPIDER_ARTIFACT = register("spider_artifact", "Spider Artifact", Items.COBWEB,
-            "Accessory", "-15% damage taken from Arthropods.");
+            "Accessory", "-25% damage taken from Arthropods.", "Damage reduction does not affect bosses.");
     public static final Item RED_CLAW_TALISMAN = register("red_claw_talisman", "Red Claw Talisman", Items.REDSTONE,
             "Accessory", "+1% Crit Damage.");
     public static final Item RED_CLAW_RING = register("red_claw_ring", "Red Claw Ring", Items.REDSTONE,
@@ -208,9 +216,9 @@ public final class DatapackItems {
     public static final Item RED_CLAW_ARTIFACT = register("red_claw_artifact", "Red Claw Artifact", Items.REDSTONE_BLOCK,
             "Accessory", "+5% Crit Damage.");
     public static final Item HUNTER_TALISMAN = register("hunter_talisman", "Hunter Talisman", Items.BONE,
-            "Accessory", "+2 Combat XP per kill.");
+            "Accessory", "+2 Combat XP per kill.", "Granted at Combat Level 10.");
     public static final Item HUNTER_RING = register("hunter_ring", "Hunter Ring", Items.BONE_BLOCK,
-            "Accessory", "+5 Combat XP per kill.");
+            "Accessory", "+5 Combat XP per kill.", "Granted at Combat Level 25.");
     public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
             "Ability Mana Cost: x8 (reduced by cost digit count for costs of 100+).");
