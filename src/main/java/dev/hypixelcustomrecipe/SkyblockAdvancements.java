@@ -26,7 +26,7 @@ public final class SkyblockAdvancements {
  private SkyblockAdvancements(){}
  public static void initialize(){
   ServerTickEvents.END_SERVER_TICK.register(server->{
-   for(ServerPlayer p:server.getPlayerList().getPlayers())scan(p);
+   
    for(ServerLevel world:server.getAllLevels())scanLavaItems(world);
   });
   ServerLivingEntityEvents.AFTER_DEATH.register((entity,source)->{
@@ -105,9 +105,14 @@ public final class SkyblockAdvancements {
   return id.getNamespace().equals("hypixel")&&(id.getPath().startsWith("necron_")||id.getPath().equals("necrons_scythe"));
  }
 
- public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank())awardOne(p,category+"/"+achievement);}
+   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/first_unique","items/rare_find","items/golden_dragon","items/golden_gem","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","stars/five_star","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
+  private static final Map<UUID,Integer> STAT_BONUS_COUNTS=new HashMap<>();
+  private static void refreshStatBonusCount(ServerPlayer p){int n=0;for(String path:STAT_ADVANCEMENTS){var h=((ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(h!=null&&p.getAdvancements().getOrStartProgress(h).isDone())n++;}STAT_BONUS_COUNTS.put(p.getUUID(),n);}
+  public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
+  public static void award(ServerPlayer p,String category,String achievement){awardOne(p,category+"/root");if(achievement!=null&&!achievement.isBlank())awardOne(p,category+"/"+achievement);refreshStatBonusCount(p);}
  private static void awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(holder!=null)p.getAdvancements().award(holder,"unlock");}
- private static void scan(ServerPlayer p){
+ public static void checkOnMenuOpen(ServerPlayer p){scan(p);}
+  private static void scan(ServerPlayer p){
   boolean armor=false,star=false,three=false,tool=false,drill=false,custom=false,rare=false;int armorCount=0;
   for(ItemStack s:p.getInventory().getNonEquipmentItems()){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){custom=true;String n=k.getPath();if(n.contains("soul")||n.contains("void")||n.contains("necron_core")||n.contains("star_shard"))rare=true;if(n.contains("drill")||n.endsWith("_hoe")||n.contains("pickaxe"))tool=true;if(n.contains("drill"))drill=true;if(STARRED.matcher(n).matches()){star=true;if(n.contains("3star"))three=true;}}}
   for(ItemStack s:java.util.List.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET))){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){armor=true;armorCount++;if(STARRED.matcher(k.getPath()).matches()){star=true;if(k.getPath().contains("3star"))three=true;}}}
