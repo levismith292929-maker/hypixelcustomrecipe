@@ -1,0 +1,19 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": {
+      "id": "minecraft:emerald"
+    },
+    "title": "Déjà Vu",
+    "description": "Buy the same item from the same player three times.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "unlock": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
