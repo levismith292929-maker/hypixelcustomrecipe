@@ -23,9 +23,11 @@ public final class VengenceHandler {
         int stacks = previous != null && now < previous.expiresAt() ? previous.stacks() + 1 : 1;
         int streak = previous != null && now < previous.expiresAt() ? previous.streakKills() + 1 : 1;
         BUFFS.put(player.getUUID(), new Buff(stacks, now + 60L, streak));
-        if (streak >= 50 && !ownsReaperOrb(player)) {
-            ItemStack orb = new ItemStack(DatapackItems.REAPER_ORB);
-            if (!player.getInventory().add(orb)) player.drop(orb, false);
+        if (streak == 50) {
+            if (!ownsReaperOrb(player)) {
+                ItemStack orb = new ItemStack(DatapackItems.REAPER_ORB);
+                if (!player.getInventory().add(orb)) player.drop(orb, false);
+            }
             SkyblockAdvancements.award(player, "items", "reaper_orb_50");
         }
     }
