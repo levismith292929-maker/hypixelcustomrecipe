@@ -497,7 +497,7 @@ public final class SkyblockMenuHandler {
       {"items","rarest_block","The Rarest Block In Minecraft","Craft a Compact Deepslate Emerald Ore."}
     };
     private static final String[][] SUPER_HIDDEN_LIST = {
-      {"super_hidden","mafia","Mafia","Set the Bazaar amount to 1, then set a price you cannot afford 25 times in a row."},
+      {"super_hidden","mafia","Mafia","Set the Bazaar amount to 1 once, then enter a price above your coin balance 25 times in a row without other commands or chat."},
       {"super_hidden","not_gonna_work_bud","Not Gonna Work Bud",""}
     };
     private static final Map<UUID, long[]> HIDDEN_CLICKS = new ConcurrentHashMap<>();
@@ -586,6 +586,7 @@ public final class SkyblockMenuHandler {
             case "deja_vu" -> Items.EMERALD;
             case "overqualified" -> Items.ZOMBIE_HEAD;
             case "full_inventory" -> DatapackItems.SOUL_BLADE;
+            case "hidden" -> Items.GLASS_PANE;
             default -> Items.BOOK;
         };
     }
