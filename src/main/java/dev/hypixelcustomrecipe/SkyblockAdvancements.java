@@ -172,18 +172,35 @@ public final class SkyblockAdvancements {
   private static void refreshStatBonusCount(ServerPlayer p){int n=0;for(String path:STAT_ADVANCEMENTS){var h=((ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(h!=null&&p.getAdvancements().getOrStartProgress(h).isDone())n++;}STAT_BONUS_COUNTS.put(p.getUUID(),n);}
   public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
   public static void award(ServerPlayer p,String category,String achievement){
-  awardOne(p,category+"/root");
-  if(achievement!=null&&!achievement.isBlank()&&awardOne(p,category+"/"+achievement)){
-   var holder=((ServerLevel)p.level()).getServer().getAdvancements()
-     .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",category+"/"+achievement));
-   String fallback=achievement.replace('_',' ');
-   fallback=Character.toUpperCase(fallback.charAt(0))+fallback.substring(1);
-   String name=holder==null?fallback:holder.value().display().map(d->d.getTitle().getString()).orElse(fallback);
-   p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Earned "+name));
-   p.level().playSound(null,p.blockPosition(),net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
-     net.minecraft.sounds.SoundSource.PLAYERS,1.0F,1.0F);
+  if (achievement == null || achievement.isBlank()) return;
+  var holder = ((ServerLevel)p.level()).getServer().getAdvancements()
+      .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe", category + "/" + achievement));
+  if (holder == null || p.getAdvancements().getOrStartProgress(holder).isDone()) return;
+  SkyblockPlayerState.get(p).queueAdvancement(category, achievement);
+ }
+ public static boolean isPending(ServerPlayer p, String category, String achievement) {
+  return SkyblockPlayerState.get(p).hasPendingAdvancement(category, achievement);
+ }
+ public static boolean claim(ServerPlayer p, String category, String achievement) {
+  SkyblockPlayerState state = SkyblockPlayerState.get(p);
+  if (!state.hasPendingAdvancement(category, achievement)) return false;
+  var advancements = ((ServerLevel)p.level()).getServer().getAdvancements();
+  var holder = advancements.get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe", category + "/" + achievement));
+  if (holder == null || p.getAdvancements().getOrStartProgress(holder).isDone()) {
+   state.consumePendingAdvancement(category, achievement);
+   return false;
   }
+  awardOne(p, category + "/root");
+  if (!awardOne(p, category + "/" + achievement)) return false;
+  state.consumePendingAdvancement(category, achievement);
+  String fallback = achievement.replace('_', ' ');
+  fallback = Character.toUpperCase(fallback.charAt(0)) + fallback.substring(1);
+  String name = holder.value().display().map(d -> d.getTitle().getString()).orElse(fallback);
+  p.sendSystemMessage(net.minecraft.network.chat.Component.literal("Claimed " + name));
+  p.level().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE,
+      net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
   refreshStatBonusCount(p);
+  return true;
  }
  private static boolean awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));return holder!=null&&p.getAdvancements().award(holder,"unlock");}
  public static void checkOnMenuOpen(ServerPlayer p){if(p.level() instanceof ServerLevel world)scanLavaItems(world);scan(p);checkFullInventory(p);}
