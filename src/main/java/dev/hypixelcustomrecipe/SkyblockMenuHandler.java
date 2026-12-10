@@ -588,7 +588,6 @@ public final class SkyblockMenuHandler {
             case "overqualified" -> Items.ZOMBIE_HEAD;
             case "full_inventory" -> DatapackItems.SOUL_BLADE;
             case "hidden" -> Items.GLASS_PANE;
-            case "hidden" -> Items.GLASS_PANE;
             default -> Items.BOOK;
         };
     }
