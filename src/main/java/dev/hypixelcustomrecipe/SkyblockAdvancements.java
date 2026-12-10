@@ -181,6 +181,7 @@ public final class SkyblockAdvancements {
  public static String rewardText(String category, String achievement) {
   String key = category + "/" + achievement;
   return switch (key) {
+   case "items/hidden", "items/rarest_block", "super_hidden/mafia", "super_hidden/not_gonna_work_bud" -> "No reward";
    case "items/zombie_slayer_250", "items/spider_slayer_250", "voidridden/first_kill",
         "wither_trial/first_trial" -> "1,500 Combat XP";
    case "items/zombie_slayer_500", "items/spider_slayer_500" -> "2,500 Combat XP";
