@@ -194,16 +194,14 @@ public final class SkyblockAdvancements {
    case "levels/level_25" -> "3,000 SkyBlock XP";
    case "levels/level_50" -> "7,500 SkyBlock XP";
    case "tools/master_miner" -> "3,000 Mining XP";
-   case "items/camman18" -> "10,000 Mining XP";
+   case "items/camman18", "items/midas" -> "10,000 Mining XP";
    case "items/shiny" -> "5,000 Mining XP";
-   case "items/midas" -> "10,000 Mining XP";
    case "items/dragon_warrior" -> "10,000 Coins";
-   case "items/deltarune_reference" -> "15,000 Coins";
+   case "items/deltarune_reference" -> "5,000 Coins";
    case "items/stuffed" -> "10,000 Coins";
    case "items/whyyyyy" -> "5,000 Coins";
    case "items/dumbass" -> "10,000 Coins";
-   case "items/golden" -> "15,000 Coins";
-   case "auction_house/flash" -> "15,000 Coins";
+   case "items/golden", "auction_house/flash" -> "15,000 Coins";
    case "items/dumbass_part_2" -> "20,000 Coins";
    case "items/mew" -> "5,000 Coins";
    case "items/mew_part_2" -> "10,000 Coins";
@@ -212,14 +210,14 @@ public final class SkyblockAdvancements {
    case "items/deja_vu" -> "10,000 Coins";
    case "items/full_inventory" -> "25,000 Combat XP";
    case "armors/first_set", "auction_house/first_listing", "auction_house/first_bid",
-        "bazaar/first_trade", "bazaar/first_order", "tools/first_tool" -> "4,000 Coins";
+        "bazaar/first_trade", "bazaar/first_order", "tools/first_tool" -> "1,000 Coins";
    case "armors/full_set", "items/first_unique", "stars/first_star" -> "2,000 Coins";
-   case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> "1,000 Coins";
+   case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> "4,000 Coins";
    case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
         "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
-        "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find", "voidridden/soul_shard" -> "25,000 Coins";
-   case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core" -> "5,000 Coins";
-   case "armors/dark_roaring" -> "7,500 Coins";
+        "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find", "voidridden/soul_shard" -> "7,500 Coins";
+   case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core" -> "15,000 Coins";
+   case "armors/dark_roaring" -> "25,000 Coins";
    default -> "1,000 Coins";
   };
  }
@@ -252,14 +250,16 @@ public final class SkyblockAdvancements {
      case "items/dumbass_part_2" -> 20000L;
      case "items/mew_part_3" -> 25000L;
      case "items/mentally_challenged" -> 50000L;
-     case "armors/dark_roaring" -> 7500L;
-     case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core" -> 5000L;
+     case "armors/first_set", "auction_house/first_listing", "auction_house/first_bid",
+          "bazaar/first_trade", "bazaar/first_order", "tools/first_tool" -> 1000L;
+     case "armors/full_set", "items/first_unique", "stars/first_star" -> 2000L;
+     case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> 4000L;
      case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
           "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
           "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find",
-          "voidridden/soul_shard" -> 2500L;
-     case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> 1000L;
-     case "armors/full_set", "items/first_unique", "stars/first_star" -> 500L;
+          "voidridden/soul_shard" -> 7500L;
+     case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core" -> 15000L;
+     case "armors/dark_roaring" -> 25000L;
      default -> 1000L;
     };
     state.addCoins(player, coins);
