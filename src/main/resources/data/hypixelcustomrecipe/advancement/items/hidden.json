@@ -1,0 +1,13 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": { "id": "minecraft:glass_pane" },
+    "title": "Hidden",
+    "description": "Find the odd glass pane in a menu.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": { "unlock": { "trigger": "minecraft:impossible" } }
+}
