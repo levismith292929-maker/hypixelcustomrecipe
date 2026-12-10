@@ -179,56 +179,45 @@ public final class SkyblockAdvancements {
   SkyblockPlayerState.get(p).queueAdvancement(category, achievement);
  }
  public static String rewardText(String category, String achievement) {
-  return switch (category + "/" + achievement) {
-   case "armors/first_set" -> "250 Coins";
-   case "armors/full_set" -> "500 Coins";
-   case "armors/dragon_set" -> "750 Coins";
-   case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings", "armors/necron_boots" -> "1,000 Coins";
-   case "armors/necron_full_set" -> "2,500 Coins";
-   case "armors/necron_scythe" -> "2,000 Coins";
-   case "armors/necron_core" -> "2,000 Coins";
-   case "armors/dark_roaring" -> "3,000 Coins";
-   case "armors/roaring_set" -> "1,500 Coins";
-   case "auction_house/first_listing", "auction_house/first_bid", "bazaar/first_trade", "bazaar/first_order" -> "250 Coins";
-   case "auction_house/quick_fingers" -> "1,000 Coins";
-   case "auction_house/dirt_cheap", "auction_house/bad_deal", "bazaar/good_deal" -> "1,500 Coins";
-   case "items/first_unique" -> "500 Coins";
-   case "items/rare_find" -> "1,000 Coins";
-   case "items/zombie_slayer_250", "items/overqualified" -> "500 Combat XP";
-   case "items/zombie_slayer_500" -> "1,000 Combat XP";
-   case "items/spider_slayer_250" -> "500 Combat XP";
-   case "items/spider_slayer_500" -> "1,000 Combat XP";
-   case "items/reaper_orb_50" -> "1,500 Combat XP";
+  String key = category + "/" + achievement;
+  return switch (key) {
+   case "items/zombie_slayer_250", "items/spider_slayer_250", "voidridden/first_kill",
+        "wither_trial/first_trial" -> "500 Combat XP";
+   case "items/zombie_slayer_500", "items/spider_slayer_500", "items/overqualified",
+        "items/weak", "voidridden/beast" -> "1,000 Combat XP";
+   case "items/reaper_orb_50", "voidridden/beast_plus" -> "2,500 Combat XP";
+   case "voidridden/beast_plus_plus", "wither_trial/trial_victory" -> "5,000 Combat XP";
+   case "wither_trial/wither_king" -> "25,000 Combat XP";
    case "levels/level_10" -> "500 SkyBlock XP";
    case "levels/level_25" -> "1,000 SkyBlock XP";
    case "levels/level_50" -> "2,500 SkyBlock XP";
-   case "stars/first_star" -> "500 Coins";
-   case "stars/three_stars" -> "1,000 Coins";
-   case "tools/first_tool" -> "250 Coins";
    case "tools/master_miner" -> "1,000 Mining XP";
-   case "voidridden/first_kill" -> "500 Combat XP";
-   case "voidridden/soul_shard" -> "500 Coins";
-   case "wither_trial/first_trial" -> "500 Combat XP";
-   case "wither_trial/trial_victory" -> "2,000 Combat XP";
-   case "items/dragon_warrior" -> "2,500 Coins";
-   case "items/deltarune_reference" -> "1,000 Coins";
-   case "items/camman18" -> "2,500 Mining XP";
-   case "items/stuffed" -> "1,500 Coins";
-   case "voidridden/beast" -> "1,000 Combat XP";
-   case "voidridden/beast_plus" -> "1,500 Combat XP";
-   case "voidridden/beast_plus_plus" -> "2,500 Combat XP";
-   case "wither_trial/wither_king" -> "5,000 Combat XP";
-   case "items/whyyyyy", "items/dumbass", "items/dumbass_part_2" -> "1,000 Coins";
-   case "items/golden" -> "2,000 Coins";
-   case "items/shiny" -> "1,500 Mining XP";
-   case "items/midas" -> "2,000 Mining XP";
-   case "auction_house/flash" -> "2,500 Coins";
-   case "items/mew", "items/mew_part_2" -> "1,000 Coins";
-   case "items/mew_part_3" -> "2,500 Coins";
-   case "items/weak" -> "1,000 Combat XP";
-   case "items/mentally_challenged" -> "5,000 Coins";
-   case "items/deja_vu" -> "1,500 Coins";
-   case "items/full_inventory" -> "2,500 Combat XP";
+   case "items/camman18" -> "10,000 Mining XP";
+   case "items/shiny" -> "5,000 Mining XP";
+   case "items/midas" -> "10,000 Mining XP";
+   case "items/dragon_warrior" -> "10,000 Coins";
+   case "items/deltarune_reference" -> "5,000 Coins";
+   case "items/stuffed" -> "10,000 Coins";
+   case "items/whyyyyy" -> "5,000 Coins";
+   case "items/dumbass" -> "10,000 Coins";
+   case "items/golden" -> "15,000 Coins";
+   case "auction_house/flash" -> "15,000 Coins";
+   case "items/dumbass_part_2" -> "20,000 Coins";
+   case "items/mew" -> "5,000 Coins";
+   case "items/mew_part_2" -> "10,000 Coins";
+   case "items/mew_part_3" -> "25,000 Coins";
+   case "items/mentally_challenged" -> "50,000 Coins";
+   case "items/deja_vu" -> "10,000 Coins";
+   case "items/full_inventory" -> "25,000 Combat XP";
+   case "armors/first_set", "auction_house/first_listing", "auction_house/first_bid",
+        "bazaar/first_trade", "bazaar/first_order", "tools/first_tool" -> "250 Coins";
+   case "armors/full_set", "items/first_unique", "stars/first_star" -> "500 Coins";
+   case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> "1,000 Coins";
+   case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
+        "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
+        "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find", "voidridden/soul_shard" -> "2,500 Coins";
+   case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core" -> "5,000 Coins";
+   case "armors/dark_roaring" -> "7,500 Coins";
    default -> "250 Coins";
   };
  }
@@ -236,40 +225,41 @@ public final class SkyblockAdvancements {
   SkyblockPlayerState state = SkyblockPlayerState.get(player);
   String key = category + "/" + achievement;
   switch (key) {
-   case "items/zombie_slayer_250", "items/overqualified", "voidridden/first_kill", "wither_trial/first_trial",
-        "items/weak", "voidridden/beast", "items/zombie_slayer_500", "items/spider_slayer_250",
-        "items/spider_slayer_500", "items/reaper_orb_50", "voidridden/beast_plus", "voidridden/beast_plus_plus",
-        "wither_trial/trial_victory", "wither_trial/wither_king", "items/full_inventory" -> {
-     int amount = switch (key) {
-      case "items/zombie_slayer_250", "items/overqualified", "voidridden/first_kill", "wither_trial/first_trial", "items/weak", "voidridden/beast" -> 500;
-      case "items/zombie_slayer_500", "items/spider_slayer_250", "voidridden/beast_plus", "items/reaper_orb_50" -> 1000;
-      case "items/spider_slayer_500", "voidridden/beast_plus_plus", "wither_trial/trial_victory" -> 2000;
-      case "items/full_inventory" -> 2500;
-      default -> 5000;
-     };
-     state.addCombatExperience(player, amount);
-    }
-   case "tools/master_miner", "items/camman18", "items/shiny", "items/midas" ->
-     state.addMiningExperience(player, key.equals("items/camman18") ? 2500 : key.equals("items/midas") ? 2000 : key.equals("items/shiny") ? 1500 : 1000);
-   case "levels/level_10", "levels/level_25", "levels/level_50" ->
-     state.addLevelExperience(player, key.endsWith("level_10") ? 500 : key.endsWith("level_25") ? 1000 : 2500);
+   case "items/zombie_slayer_250", "items/spider_slayer_250", "voidridden/first_kill",
+        "wither_trial/first_trial" -> state.addCombatExperience(player, 500);
+   case "items/zombie_slayer_500", "items/spider_slayer_500", "items/overqualified",
+        "items/weak", "voidridden/beast" -> state.addCombatExperience(player, 1000);
+   case "items/reaper_orb_50", "voidridden/beast_plus" -> state.addCombatExperience(player, 2500);
+   case "voidridden/beast_plus_plus", "wither_trial/trial_victory" -> state.addCombatExperience(player, 5000);
+   case "wither_trial/wither_king" -> state.addCombatExperience(player, 25000);
+   case "items/full_inventory" -> state.addCombatExperience(player, 25000);
+   case "levels/level_10" -> state.addLevelExperience(player, 500);
+   case "levels/level_25" -> state.addLevelExperience(player, 1000);
+   case "levels/level_50" -> state.addLevelExperience(player, 2500);
+   case "tools/master_miner" -> state.addMiningExperience(player, 1000);
+   case "items/camman18", "items/midas" -> state.addMiningExperience(player, 10000);
+   case "items/shiny" -> state.addMiningExperience(player, 5000);
    default -> {
-     long amount = switch (key) {
-      case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core",
-           "armors/dark_roaring", "items/dragon_warrior", "items/mentally_challenged",
-           "auction_house/flash", "items/full_inventory" -> 2500L;
-      case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
-           "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
-           "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find",
-           "items/mew", "items/mew_part_2", "items/deja_vu", "items/stuffed", "items/deltarune_reference",
-           "items/whyyyyy", "items/dumbass", "items/dumbass_part_2" -> 1000L;
-      case "items/golden" -> 2000L;
-      case "items/mew_part_3" -> 2500L;
-      case "items/mentally_challenged" -> 5000L;
-      default -> 250L;
-     };
-     state.addCoins(player, amount);
-    }
+    long coins = switch (key) {
+     case "items/dragon_warrior", "items/stuffed" -> 10000L;
+     case "items/deltarune_reference", "items/whyyyyy", "items/mew" -> 5000L;
+     case "items/dumbass", "items/deja_vu", "items/mew_part_2" -> 10000L;
+     case "items/golden", "auction_house/flash" -> 15000L;
+     case "items/dumbass_part_2" -> 20000L;
+     case "items/mew_part_3" -> 25000L;
+     case "items/mentally_challenged" -> 50000L;
+     case "armors/dark_roaring" -> 7500L;
+     case "armors/necron_full_set", "armors/necron_scythe", "armors/necron_core" -> 5000L;
+     case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
+          "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
+          "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find",
+          "voidridden/soul_shard" -> 2500L;
+     case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> 1000L;
+     case "armors/full_set", "items/first_unique", "stars/first_star" -> 500L;
+     default -> 250L;
+    };
+    state.addCoins(player, coins);
+   }
   }
  }
  public static boolean isPending(ServerPlayer p, String category, String achievement) {
