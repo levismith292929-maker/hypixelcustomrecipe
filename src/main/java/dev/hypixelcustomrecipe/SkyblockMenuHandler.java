@@ -31,6 +31,8 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Chest-GUI based SkyBlock menu and stat/level screens. */
 public final class SkyblockMenuHandler {
     private static final Map<UUID, OpenMenu> OPEN_MENUS = new ConcurrentHashMap<>();
+    private record AnomalousPane(int containerId, int slot) {}
+    private static final Map<UUID, AnomalousPane> ANOMALOUS_PANES = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> ADVANCEMENT_PAGE = new ConcurrentHashMap<>();
     private record OpenMenu(int containerId, String title, int size) {}
     private static final Map<UUID, Item> BAZAAR_SELECTED = new ConcurrentHashMap<>();
@@ -749,6 +751,14 @@ public final class SkyblockMenuHandler {
         if (clickType != ContainerInput.PICKUP) return true;
         if (button != 0 && button != 1) return true;
 
+        AnomalousPane anomaly = ANOMALOUS_PANES.get(player.getUUID());
+        if (anomaly != null && anomaly.containerId() == open.containerId() && anomaly.slot() == slot) {
+            ANOMALOUS_PANES.remove(player.getUUID());
+            SkyblockAdvancements.award(player, "items", "hidden");
+            SkyblockAdvancements.claim(player, "items", "hidden");
+            return true;
+        }
+
         if (title.equals("Bazaar Mining Groups")) {
             if (handleBazaarSidebarClick(player, slot)) return true;
             if (slot == 10) openBazaarItems(player, "Mining", "All");
@@ -1052,6 +1062,7 @@ public final class SkyblockMenuHandler {
     }
     private static void open(ServerPlayer player, SimpleContainer c, MenuType<? extends ChestMenu> type, int rows, String title) {
         // One pane in 25 menu openings is deliberately inconsistent with the other panes.
+        int anomalousSlot = -1;
         if (player.getRandom().nextInt(25) == 0) {
             List<Integer> panes = new ArrayList<>();
             for (int i = 0; i < c.getContainerSize(); i++) {
@@ -1061,17 +1072,21 @@ public final class SkyblockMenuHandler {
                     panes.add(i);
             }
             if (!panes.isEmpty()) {
-                int slot = panes.get(player.getRandom().nextInt(panes.size()));
-                ItemStack pane = c.getItem(slot).copy();
+                anomalousSlot = panes.get(player.getRandom().nextInt(panes.size()));
+                ItemStack pane = c.getItem(anomalousSlot).copy();
                 boolean glint = pane.getOrDefault(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
                 pane.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !glint);
-                c.setItem(slot, pane);
-                SkyblockAdvancements.award(player, "items", "hidden");
+                c.setItem(anomalousSlot, pane);
             }
         }
         int menuId = player.openMenu(new SimpleMenuProvider(
                 (id, inventory, owner) -> new ChestMenu(type, id, inventory, c, rows),
                 Component.literal(title))).orElse(-1);
         OPEN_MENUS.put(player.getUUID(), new OpenMenu(menuId, title, c.getContainerSize()));
+        if (anomalousSlot >= 0 && menuId >= 0) {
+            ANOMALOUS_PANES.put(player.getUUID(), new AnomalousPane(menuId, anomalousSlot));
+        } else {
+            ANOMALOUS_PANES.remove(player.getUUID());
+        }
     }
 }
