@@ -48,6 +48,8 @@ import net.minecraft.sounds.SoundSource;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -88,6 +90,7 @@ public final class SkyblockPlayerState {
 
     private static final Map<UUID, SkyblockPlayerState> PLAYERS = new ConcurrentHashMap<>();
     private final SkyblockManaState mana = new SkyblockManaState();
+    private final Set<String> pendingAdvancements = new HashSet<>();
     private final ServerBossEvent manaBossBar = new ServerBossEvent(
             UUID.randomUUID(),
             Component.literal("Mana: 500 / 500"),
@@ -425,6 +428,10 @@ public final class SkyblockPlayerState {
                 .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
     }
 
+    public boolean hasPendingAdvancement(String category, String id) { return pendingAdvancements.contains(category + "/" + id); }
+    public boolean queueAdvancement(String category, String id) { return pendingAdvancements.add(category + "/" + id); }
+    public boolean consumePendingAdvancement(String category, String id) { return pendingAdvancements.remove(category + "/" + id); }
+
     public boolean autoPickupEnabled() { return autoPickupEnabled; }
     public void toggleAutoPickup() { autoPickupEnabled = !autoPickupEnabled; }
     public boolean keepInventoryEnabled() { return keepInventoryEnabled; }
@@ -651,6 +658,7 @@ public final class SkyblockPlayerState {
         output.putBoolean("hypixel_guide_book_received", guideBookReceived);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
+        output.putString("hypixel_pending_advancements", String.join(";", pendingAdvancements));
         mana.savePersistentData(output);
         AccessoryBag.save(player, output);
         GemTankMenu.save(player, output);
@@ -715,6 +723,9 @@ public final class SkyblockPlayerState {
         guideBookReceived = input.getBooleanOr("hypixel_guide_book_received", false);
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
+        pendingAdvancements.clear();
+        String pending = input.getStringOr("hypixel_pending_advancements", "");
+        if (!pending.isBlank()) for (String key : pending.split(";")) if (key.contains("/")) pendingAdvancements.add(key);
         int petIndex = input.getIntOr("hypixel_pet", 0);
         Pet[] pets = Pet.values();
         if (petIndex >= 0 && petIndex < pets.length) {
