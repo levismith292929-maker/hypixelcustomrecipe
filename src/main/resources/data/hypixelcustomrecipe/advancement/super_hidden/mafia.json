@@ -3,7 +3,7 @@
   "display": {
     "icon": { "id": "minecraft:gold_ingot" },
     "title": "Mafia",
-    "description": "Set the Bazaar amount to 1, then set a price you cannot afford 25 times in a row.",
+    "description": "Set the Bazaar amount to 1 once, then enter a price above your coin balance 25 times in a row without other commands or chat.",
     "frame": "challenge",
     "show_toast": false,
     "announce_to_chat": false,
