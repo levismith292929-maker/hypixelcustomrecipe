@@ -501,11 +501,21 @@ public final class SkyblockMenuHandler {
     }
     private static ItemStack advancementDisplay(ServerPlayer player, String category, String id,
             String name, String description, Item item) {
-        if (isAdvancementDone(player, category, id))
-            return glintIcon(item, name, true, description, "Claimed");
-        if (SkyblockAdvancements.isPending(player, category, id))
-            return glintIcon(item, name, true, description, " ", "Click to claim!");
-        return icon(item, name, description);
+        boolean hidden = isHiddenAdvancement(category, id);
+        boolean unlocked = SkyblockAdvancements.isPending(player, category, id) || isAdvancementDone(player, category, id);
+        boolean claimed = isAdvancementDone(player, category, id);
+        List<String> lore = new ArrayList<>();
+        if (!hidden || unlocked) lore.add(description);
+        lore.add("Reward: " + (hidden && !claimed ? "???" : SkyblockAdvancements.rewardText(category, id)));
+        if (claimed) lore.add("Claimed");
+        else if (SkyblockAdvancements.isPending(player, category, id)) lore.add("Click to claim!");
+        return (claimed || SkyblockAdvancements.isPending(player, category, id))
+                ? glintIcon(item, name, true, lore.toArray(new String[0]))
+                : icon(item, name, lore.toArray(new String[0]));
+    }
+    private static boolean isHiddenAdvancement(String category, String id) {
+        for (String[] entry : HIDDEN_LIST) if (entry[0].equals(category) && entry[1].equals(id)) return true;
+        return false;
     }
     private static Item advancementIcon(String category, String id) {
         String itemId = switch (category + "/" + id) {
