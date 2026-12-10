@@ -206,7 +206,7 @@ public final class SkyblockAdvancements {
    case "items/mew" -> "5,000 Coins";
    case "items/mew_part_2" -> "10,000 Coins";
    case "items/mew_part_3" -> "25,000 Coins";
-   case "items/mentally_challenged" -> "50,000 Coins";
+   case "items/mentally_challenged" -> "−50,000 Coins, −50 to every level; everyone else online: +5,000 Coins and +5 to every level";
    case "items/deja_vu" -> "10,000 Coins";
    case "items/full_inventory" -> "25,000 Combat XP";
    case "armors/first_set", "auction_house/first_listing", "auction_house/first_bid",
@@ -280,7 +280,18 @@ public final class SkyblockAdvancements {
   }
   awardOne(p, category + "/root");
   if (!awardOne(p, category + "/" + achievement)) return false;
-  grantReward(p, category, achievement);
+  if ("items/mentally_challenged".equals(category + "/" + achievement)) {
+   // The unlucky claimant pays; every other player currently online gets the consolation prize.
+   state.applyMentallyChallengedLevels(p, -50);
+   for (ServerPlayer online : ((ServerLevel)p.level()).getServer().getPlayerList().getPlayers()) {
+    if (online == p) continue;
+    SkyblockPlayerState.get(online).applyMentallyChallengedLevels(online, 5);
+   }
+   p.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+       "Mentally Challenged: −50,000 Coins and −50 levels in every category. Everyone else gets +5 levels and 5,000 Coins."));
+  } else {
+   grantReward(p, category, achievement);
+  }
   state.consumePendingAdvancement(category, achievement);
   String fallback = achievement.replace('_', ' ');
   fallback = Character.toUpperCase(fallback.charAt(0)) + fallback.substring(1);
