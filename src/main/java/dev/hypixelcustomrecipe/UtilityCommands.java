@@ -28,6 +28,10 @@ public final class UtilityCommands {
             dispatcher.register(Commands.literal("ab").executes(ctx -> {
                 AccessoryBag.open(ctx.getSource().getPlayerOrException()); return 1;
             }));
+            dispatcher.register(Commands.literal("adv").executes(ctx -> {
+                SkyblockMenuHandler.openAdvancements(ctx.getSource().getPlayerOrException(), 0, false);
+                return 1;
+            }));
             dispatcher.register(Commands.literal("tutorial").executes(ctx -> {
                 SkyblockPlayerState.get(ctx.getSource().getPlayerOrException()).sendTutorial(
                         ctx.getSource().getPlayerOrException());
