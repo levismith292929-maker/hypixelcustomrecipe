@@ -499,6 +499,14 @@ public final class SkyblockMenuHandler {
                 .get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe", category + "/" + id));
         return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
     }
+    private static ItemStack advancementDisplay(ServerPlayer player, String category, String id,
+            String name, String description, Item item) {
+        if (isAdvancementDone(player, category, id))
+            return glintIcon(item, name, true, description, "Claimed");
+        if (SkyblockAdvancements.isPending(player, category, id))
+            return glintIcon(item, name, true, description, " ", "Click to claim!");
+        return icon(item, name, description);
+    }
     private static Item advancementIcon(String category, String id) {
         String itemId = switch (category + "/" + id) {
             case "armors/necron_helmet" -> "necron_helmet";
@@ -574,9 +582,8 @@ public final class SkyblockMenuHandler {
             ItemStack stack = ItemStack.EMPTY;
             if (index < ADVANCEMENT_LIST.length) {
                 String[] entry = ADVANCEMENT_LIST[index];
-                boolean done = isAdvancementDone(player, entry[0], entry[1]);
                 Item item = advancementIcon(entry[0], entry[1]);
-                stack = done ? glintIcon(item, entry[2], true, entry[3]) : icon(item, entry[2], entry[3]);
+                stack = advancementDisplay(player, entry[0], entry[1], entry[2], entry[3], item);
             }
             container.setItem(slots[i], stack);
         }
@@ -594,9 +601,8 @@ public final class SkyblockMenuHandler {
             int index = next * 7 + i;
             if (index >= ADVANCEMENT_LIST.length) continue;
             String[] entry = ADVANCEMENT_LIST[index];
-            boolean done = isAdvancementDone(player, entry[0], entry[1]);
             Item item = advancementIcon(entry[0], entry[1]);
-            ItemStack stack = done ? glintIcon(item, entry[2], true, entry[3]) : icon(item, entry[2], entry[3]);
+            ItemStack stack = advancementDisplay(player, entry[0], entry[1], entry[2], entry[3], item);
             player.containerMenu.getSlot(slots[i]).set(stack);
         }
         player.containerMenu.getSlot(18).set(icon(Items.ARROW, "Previous Page", "Go to the previous page."));
@@ -610,8 +616,8 @@ public final class SkyblockMenuHandler {
         SimpleContainer c = filled(54);
         if (hidden) {
             for (int i=0;i<HIDDEN_LIST.length;i++) {
-                String[] e=HIDDEN_LIST[i]; boolean done=isAdvancementDone(player,e[0],e[1]);
-                c.setItem(i, done ? glintIcon(hiddenAdvancementIcon(e[1]),e[2],true,e[3]) : icon(hiddenAdvancementIcon(e[1]),e[2]));
+                String[] e=HIDDEN_LIST[i];
+                c.setItem(i, advancementDisplay(player,e[0],e[1],e[2],e[3],hiddenAdvancementIcon(e[1])));
             }
             c.setItem(49,icon(Items.ARROW,"Back","Return to visible advancements."));
             open(player,c,MenuType.GENERIC_9x6,6,"Hidden Advancements");
@@ -897,10 +903,22 @@ public final class SkyblockMenuHandler {
                     if(s[1]>=10){HIDDEN_CLICKS.remove(player.getUUID());openAdvancements(player,page,true);}
                     else {HIDDEN_CLICKS.put(player.getUUID(),s);}
                 }
-            } else if(slot>=10&&slot<=16) { /* Advancement entries are display-only. */ }
+            } else if(slot>=10&&slot<=16) {
+                int index = page * 7 + slot - 10;
+                if (index >= 0 && index < ADVANCEMENT_LIST.length) {
+                    String[] entry = ADVANCEMENT_LIST[index];
+                    if (SkyblockAdvancements.claim(player, entry[0], entry[1]))
+                        openAdvancements(player, page, false);
+                }
+            }
             return true;
         } else if(title.equals("Hidden Advancements")) {
             if(slot==49)openAdvancements(player,(ADVANCEMENT_LIST.length-1)/7,false);
+            else if(slot>=0&&slot<HIDDEN_LIST.length) {
+                String[] entry = HIDDEN_LIST[slot];
+                if (SkyblockAdvancements.claim(player, entry[0], entry[1]))
+                    openAdvancements(player, 0, true);
+            }
             return true;
         }
         if (title.equals("Menu")) {
