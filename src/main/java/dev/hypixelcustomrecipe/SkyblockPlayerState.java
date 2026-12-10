@@ -368,15 +368,16 @@ public final class SkyblockPlayerState {
         if (amount != 1) mafiaBazaarStreak = 0;
     }
     public void recordMafiaBazaarPrice(ServerPlayer player, long price) {
-        if (!mafiaAmountOneReady || price <= coins) mafiaBazaarStreak = 0;
-        else {
-            mafiaBazaarStreak++;
-            if (mafiaBazaarStreak >= 25) {
-                mafiaBazaarStreak = 25;
-                SkyblockAdvancements.award(player, "super_hidden", "mafia");
-            }
+        if (!mafiaAmountOneReady || price <= coins) {
+            mafiaBazaarStreak = 0;
+            mafiaAmountOneReady = false;
+            return;
         }
-        mafiaAmountOneReady = false;
+        mafiaBazaarStreak++;
+        if (mafiaBazaarStreak >= 25) {
+            mafiaBazaarStreak = 25;
+            SkyblockAdvancements.award(player, "super_hidden", "mafia");
+        }
     }
     public void resetMafiaBazaarStreak() {
         mafiaBazaarStreak = 0;
