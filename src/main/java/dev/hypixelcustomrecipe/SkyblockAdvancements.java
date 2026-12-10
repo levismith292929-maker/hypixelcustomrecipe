@@ -167,7 +167,7 @@ public final class SkyblockAdvancements {
   return id.getNamespace().equals("hypixel")&&(id.getPath().startsWith("necron_")||id.getPath().equals("necrons_scythe"));
  }
 
-   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/first_unique","items/rare_find","auction_house/quick_fingers","auction_house/dirt_cheap","bazaar/good_deal","auction_house/bad_deal","items/zombie_slayer_250","items/zombie_slayer_500","items/spider_slayer_250","items/spider_slayer_500","items/reaper_orb_50","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
+   private static final String[] STAT_ADVANCEMENTS={"armors/first_set","armors/full_set","armors/dragon_set","armors/necron_helmet","armors/necron_chestplate","armors/necron_leggings","armors/necron_boots","armors/necron_full_set","armors/necron_scythe","armors/necron_core","armors/dark_roaring","armors/roaring_set","auction_house/first_listing","auction_house/first_bid","bazaar/first_trade","bazaar/first_order","items/rare_find","auction_house/quick_fingers","auction_house/dirt_cheap","bazaar/good_deal","auction_house/bad_deal","items/zombie_slayer_250","items/zombie_slayer_500","items/spider_slayer_250","items/spider_slayer_500","items/reaper_orb_50","levels/level_10","levels/level_25","levels/level_50","stars/first_star","stars/three_stars","tools/first_tool","tools/master_miner","voidridden/first_kill","voidridden/soul_shard","wither_trial/first_trial","wither_trial/trial_victory"};
   private static final Map<UUID,Integer> STAT_BONUS_COUNTS=new HashMap<>();
   private static void refreshStatBonusCount(ServerPlayer p){int n=0;for(String path:STAT_ADVANCEMENTS){var h=((ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));if(h!=null&&p.getAdvancements().getOrStartProgress(h).isDone())n++;}STAT_BONUS_COUNTS.put(p.getUUID(),n);}
   public static SkyblockStats applyStatBonuses(ServerPlayer p,SkyblockStats base){Integer n=STAT_BONUS_COUNTS.get(p.getUUID());if(n==null){refreshStatBonusCount(p);n=STAT_BONUS_COUNTS.getOrDefault(p.getUUID(),0);}return base.multiplyStats(1.0D+n*0.01D).add(0,0,0,0,0,0,n*5,0,0);}
@@ -211,7 +211,7 @@ public final class SkyblockAdvancements {
    case "items/full_inventory" -> "25,000 Combat XP";
    case "armors/first_set", "auction_house/first_listing", "auction_house/first_bid",
         "bazaar/first_trade", "bazaar/first_order", "tools/first_tool" -> "1,000 Coins";
-   case "armors/full_set", "items/first_unique", "stars/first_star" -> "2,000 Coins";
+   case "armors/full_set", "stars/first_star" -> "2,000 Coins";
    case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> "4,000 Coins";
    case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
         "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
@@ -252,7 +252,7 @@ public final class SkyblockAdvancements {
      case "items/mentally_challenged" -> 50000L;
      case "armors/first_set", "auction_house/first_listing", "auction_house/first_bid",
           "bazaar/first_trade", "bazaar/first_order", "tools/first_tool" -> 1000L;
-     case "armors/full_set", "items/first_unique", "stars/first_star" -> 2000L;
+     case "armors/full_set", "stars/first_star" -> 2000L;
      case "armors/dragon_set", "auction_house/quick_fingers", "stars/three_stars" -> 4000L;
      case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
           "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
@@ -294,10 +294,10 @@ public final class SkyblockAdvancements {
  private static boolean awardOne(ServerPlayer p,String path){var holder=((net.minecraft.server.level.ServerLevel)p.level()).getServer().getAdvancements().get(Identifier.fromNamespaceAndPath("hypixelcustomrecipe",path));return holder!=null&&p.getAdvancements().award(holder,"unlock");}
  public static void checkOnMenuOpen(ServerPlayer p){if(p.level() instanceof ServerLevel world)scanLavaItems(world);scan(p);checkFullInventory(p);}
   private static void scan(ServerPlayer p){
-  boolean armor=false,star=false,three=false,tool=false,drill=false,rare=false;int armorCount=0;Set<String> uniqueCustomItems=new HashSet<>();
-  for(ItemStack s:p.getInventory().getNonEquipmentItems()){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){uniqueCustomItems.add(k.toString());String n=k.getPath();if(n.contains("soul")||n.contains("void")||n.contains("necron_core")||n.contains("star_shard"))rare=true;if(n.contains("drill")||n.endsWith("_hoe")||n.contains("pickaxe"))tool=true;if(n.contains("drill"))drill=true;if(STARRED.matcher(n).matches()){star=true;if(n.contains("3star"))three=true;}}}
+  boolean armor=false,star=false,three=false,tool=false,drill=false,rare=false;int armorCount=0;
+  for(ItemStack s:p.getInventory().getNonEquipmentItems()){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){String n=k.getPath();if(n.contains("soul")||n.contains("void")||n.contains("necron_core")||n.contains("star_shard"))rare=true;if(n.contains("drill")||n.endsWith("_hoe")||n.contains("pickaxe"))tool=true;if(n.contains("drill"))drill=true;if(STARRED.matcher(n).matches()){star=true;if(n.contains("3star"))three=true;}}}
   for(ItemStack s:java.util.List.of(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS),p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET))){if(s.isEmpty())continue;Identifier k=BuiltInRegistries.ITEM.getKey(s.getItem());if(!k.getNamespace().equals("minecraft")){armor=true;armorCount++;if(STARRED.matcher(k.getPath()).matches()){star=true;if(k.getPath().contains("3star"))three=true;}}}
-  if(armor)award(p,"armors","first_set");if(armorCount==4)award(p,"armors","full_set");if(star)award(p,"stars","first_star");if(three)award(p,"stars","three_stars");if(tool)award(p,"tools","first_tool");if(drill)award(p,"tools","master_miner");if(uniqueCustomItems.size()>=20)award(p,"items","first_unique");if(rare)award(p,"items","rare_find");
+  if(armor)award(p,"armors","first_set");if(armorCount==4)award(p,"armors","full_set");if(star)award(p,"stars","first_star");if(three)award(p,"stars","three_stars");if(tool)award(p,"tools","first_tool");if(drill)award(p,"tools","master_miner");if(rare)award(p,"items","rare_find");
   for(ItemStack s:p.getInventory().getNonEquipmentItems())if(!s.isEmpty()&&BuiltInRegistries.ITEM.getKey(s.getItem()).getPath().equals("soul_shard"))award(p,"voidridden","soul_shard");
   scanExtra(p);
  }
