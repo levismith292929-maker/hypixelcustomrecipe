@@ -1,0 +1,13 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:barrier" },
+    "title": "Super Hidden",
+    "description": "A tab that probably should not exist.",
+    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": { "unlock": { "trigger": "minecraft:impossible" } }
+}
