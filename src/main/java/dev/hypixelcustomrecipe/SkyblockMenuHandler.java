@@ -47,6 +47,7 @@ public final class SkyblockMenuHandler {
 
     public static void openMain(ServerPlayer player) {
         SkyblockPlayerState state = SkyblockPlayerState.get(player);
+        state.rollForSuperHiddenTab(player);
         SimpleContainer c = container(18);
         c.setItem(0, icon(Items.EMERALD, "Bazaar", "Trade with other players on this server."));
         c.setItem(1, icon(Items.PLAYER_HEAD, "Stats", "View your current SkyBlock stats."));
@@ -58,6 +59,7 @@ public final class SkyblockMenuHandler {
         c.setItem(7, toggle(Items.HOPPER, "Auto Pickup", state.autoPickupEnabled(), "Automatically collects eligible drops."));
         c.setItem(8, moneyBagIcon());
         c.setItem(9, icon(Items.ENCHANTED_BOOK, "Advancements", "Browse achievements and hidden challenges."));
+        if (state.superHiddenTabUnlocked()) c.setItem(10, icon(Items.BARRIER, "Super Hidden", "A tab that probably should not exist."));
         open(player, c, MenuType.GENERIC_9x2, 2, "Menu");
     }
 
@@ -491,7 +493,13 @@ public final class SkyblockMenuHandler {
       {"items","mentally_challenged","Mentally Challenged","Die in the Void carrying two sets of DARK Roaring Armor, five Soul Blades, and ten Necron Pets."},
       {"items","deja_vu","Déjà Vu","Buy the same item from the same player three times."},
       {"items","overqualified","Overqualified","Kill a normal Zombie with a single hit dealing at least 100,000 damage."},
-      {"items","full_inventory","Full Inventory","Fill all 36 inventory slots with Soul Blades."}
+      {"items","full_inventory","Full Inventory","Fill all 36 inventory slots with Soul Blades."},
+      {"items","hidden","Hidden","Find the odd glass pane in a menu."},
+      {"items","rarest_block","The Rarest Block In Minecraft","Craft a Compact Deepslate Emerald Ore."}
+    };
+    private static final String[][] SUPER_HIDDEN_LIST = {
+      {"super_hidden","mafia","Mafia","Set the Bazaar amount to 1, then set a price you cannot afford 25 times in a row."},
+      {"super_hidden","not_gonna_work_bud","Not Gonna Work Bud",""}
     };
     private static final Map<UUID, long[]> HIDDEN_CLICKS = new ConcurrentHashMap<>();
     private static boolean isAdvancementDone(ServerPlayer player, String category, String id) {
@@ -554,6 +562,8 @@ public final class SkyblockMenuHandler {
             case "voidridden/first_kill" -> Items.WITHER_SKELETON_SKULL;
             case "voidridden/soul_shard" -> Items.AMETHYST_SHARD;
             case "wither_trial/first_trial", "wither_trial/trial_victory" -> Items.WITHER_SKELETON_SKULL;
+            case "items/hidden" -> Items.GLASS_PANE;
+            case "items/rarest_block" -> BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath("hypixel", "compact_deepslate_emerald_ore"));
             default -> Items.PAPER;
         };
     }
@@ -619,6 +629,25 @@ public final class SkyblockMenuHandler {
         player.containerMenu.getSlot(22).set(icon(Items.BARRIER, "Back", "Return to the Menu."));
         player.containerMenu.getSlot(26).set(icon(Items.ARROW, "Next Page", "Go to the next page."));
         player.containerMenu.broadcastChanges();
+    }
+
+    private static void openSuperHidden(ServerPlayer player) {
+        SimpleContainer c = filled(27);
+        for (int i = 0; i < SUPER_HIDDEN_LIST.length; i++) {
+            String[] e = SUPER_HIDDEN_LIST[i];
+            Item icon = e[1].equals("mafia") ? Items.GOLD_INGOT : Items.BARRIER;
+            List<String> lore = new ArrayList<>();
+            if (!e[3].isEmpty()) lore.add(e[3]);
+            lore.add("Reward: No reward");
+            if (isAdvancementDone(player, e[0], e[1])) lore.add("Unlocked");
+            else if (SkyblockAdvancements.isPending(player, e[0], e[1])) lore.add("Click to claim!");
+            ItemStack stack = (isAdvancementDone(player, e[0], e[1]) || SkyblockAdvancements.isPending(player, e[0], e[1]))
+                    ? glintIcon(icon, e[2], true, lore.toArray(new String[0]))
+                    : icon(icon, e[2], lore.toArray(new String[0]));
+            c.setItem(i == 0 ? 11 : 15, stack);
+        }
+        c.setItem(22, icon(Items.ARROW, "Back", "Return to the Menu."));
+        open(player, c, MenuType.GENERIC_9x3, 3, "Super Hidden Advancements");
     }
 
     public static void openAdvancements(ServerPlayer player, int page, boolean hidden) {
@@ -943,6 +972,7 @@ public final class SkyblockMenuHandler {
                 case 7 -> { SkyblockPlayerState.get(player).toggleAutoPickup(); openMain(player); }
                 case 8 -> openSell(player);
                 case 9 -> openAdvancements(player,0,false);
+                case 10 -> { if (SkyblockPlayerState.get(player).superHiddenTabUnlocked()) openSuperHidden(player); }
             }
         } else if ((title.equals("Stats") && slot == 49) || (title.equals("Levels") && slot == 22)) {
             openMain(player);
@@ -1009,6 +1039,23 @@ public final class SkyblockMenuHandler {
         return stack;
     }
     private static void open(ServerPlayer player, SimpleContainer c, MenuType<? extends ChestMenu> type, int rows, String title) {
+        // One pane in 25 menu openings is deliberately inconsistent with the other panes.
+        if (player.getRandom().nextInt(25) == 0) {
+            List<Integer> panes = new ArrayList<>();
+            for (int i = 0; i < c.getContainerSize(); i++) {
+                ItemStack stack = c.getItem(i);
+                if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("stained_glass_pane"))
+                    panes.add(i);
+            }
+            if (!panes.isEmpty()) {
+                int slot = panes.get(player.getRandom().nextInt(panes.size()));
+                ItemStack pane = c.getItem(slot).copy();
+                boolean glint = pane.getOrDefault(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false);
+                pane.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, !glint);
+                c.setItem(slot, pane);
+                SkyblockAdvancements.award(player, "items", "hidden");
+            }
+        }
         int menuId = player.openMenu(new SimpleMenuProvider(
                 (id, inventory, owner) -> new ChestMenu(type, id, inventory, c, rows),
                 Component.literal(title))).orElse(-1);
