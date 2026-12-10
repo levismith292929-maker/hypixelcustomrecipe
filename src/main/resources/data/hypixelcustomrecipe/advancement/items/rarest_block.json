@@ -1,0 +1,20 @@
+{
+  "parent": "hypixelcustomrecipe:items/root",
+  "display": {
+    "icon": { "id": "hypixel:compact_deepslate_emerald_ore" },
+    "title": "The Rarest Block In Minecraft",
+    "description": "Craft a Compact Deepslate Emerald Ore.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "crafted_compact_deepslate_emerald_ore": {
+      "trigger": "minecraft:recipe_crafted",
+      "conditions": {
+        "recipe_id": "hypixel:compact_deepslate_emerald_ore"
+      }
+    }
+  }
+}
