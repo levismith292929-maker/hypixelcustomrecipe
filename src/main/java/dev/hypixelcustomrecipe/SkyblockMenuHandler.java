@@ -638,7 +638,10 @@ public final class SkyblockMenuHandler {
             String[] e = SUPER_HIDDEN_LIST[i];
             Item icon = e[1].equals("mafia") ? Items.GOLD_INGOT : Items.BARRIER;
             List<String> lore = new ArrayList<>();
-            if (!e[3].isEmpty()) lore.add(e[3]);
+            boolean unlocked = isAdvancementDone(player, e[0], e[1])
+                    || SkyblockAdvancements.isPending(player, e[0], e[1]);
+            // Keep each Super Hidden description concealed until that achievement is unlocked.
+            if (unlocked && !e[3].isEmpty()) lore.add(e[3]);
             lore.add("Reward: No reward");
             if (isAdvancementDone(player, e[0], e[1])) lore.add("Unlocked");
             else if (SkyblockAdvancements.isPending(player, e[0], e[1])) lore.add("Click to claim!");
@@ -958,6 +961,14 @@ public final class SkyblockMenuHandler {
                 String[] entry = HIDDEN_LIST[slot];
                 if (SkyblockAdvancements.claim(player, entry[0], entry[1]))
                     openAdvancements(player, 0, true);
+            }
+            return true;
+        } else if (title.equals("Super Hidden Advancements")) {
+            if (slot == 22) {
+                openMain(player);
+            } else if (slot == 15) {
+                SkyblockPlayerState.get(player).recordNotGonnaWorkBudClick(player);
+                openSuperHidden(player);
             }
             return true;
         }
