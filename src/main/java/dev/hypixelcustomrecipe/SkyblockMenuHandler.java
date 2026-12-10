@@ -468,7 +468,8 @@ public final class SkyblockMenuHandler {
       {"voidridden","first_kill","Emptiness","Kill a Voidridden mob."},
       {"voidridden","soul_shard","Void","Obtain a Soul Shard."},
       {"wither_trial","first_trial","Necron","Enter a Wither Trial."},
-      {"wither_trial","trial_victory","Necron Champ","Complete a Wither Trial."}
+      {"wither_trial","trial_victory","Necron Champ","Complete a Wither Trial."},
+      {"items","rarest_block","The Rarest Block In Minecraft","Craft a Compact Deepslate Emerald Ore."}
     };
     private static final String[][] HIDDEN_LIST = {
       {"items","dragon_warrior","Dragon Warrior","Get every 3 Star Dragon Armor piece."},
@@ -494,7 +495,7 @@ public final class SkyblockMenuHandler {
       {"items","deja_vu","Déjà Vu","Buy the same item from the same player three times."},
       {"items","overqualified","Overqualified","Kill a normal Zombie with a single hit dealing at least 100,000 damage."},
       {"items","full_inventory","Full Inventory","Fill all 36 inventory slots with Soul Blades."},
-      {"items","rarest_block","The Rarest Block In Minecraft","Craft a Compact Deepslate Emerald Ore."}
+      {"items","hidden","Hidden","Find the odd glass pane in a menu."}
     };
     private static final String[][] SUPER_HIDDEN_LIST = {
       {"super_hidden","mafia","Mafia","Set the Bazaar amount to 1 once, then enter a price above your coin balance 25 times in a row without other commands or chat."},
@@ -586,6 +587,7 @@ public final class SkyblockMenuHandler {
             case "deja_vu" -> Items.EMERALD;
             case "overqualified" -> Items.ZOMBIE_HEAD;
             case "full_inventory" -> DatapackItems.SOUL_BLADE;
+            case "hidden" -> Items.GLASS_PANE;
             case "hidden" -> Items.GLASS_PANE;
             default -> Items.BOOK;
         };
