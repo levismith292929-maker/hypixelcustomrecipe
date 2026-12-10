@@ -1,0 +1,13 @@
+{
+  "parent": "hypixelcustomrecipe:super_hidden/root",
+  "display": {
+    "icon": { "id": "minecraft:barrier" },
+    "title": "Not Gonna Work Bud",
+    "description": "",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": { "unlock": { "trigger": "minecraft:impossible" } }
+}
