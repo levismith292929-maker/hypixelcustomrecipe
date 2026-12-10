@@ -21,6 +21,7 @@ public final class BazaarCommand {
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                             int amount = IntegerArgumentType.getInteger(context, "amount");
+                                            SkyblockPlayerState.get(player).recordMafiaBazaarAmount(amount);
                                             SkyblockMenuHandler.setBazaarAmount(player, amount);
                                             player.sendSystemMessage(Component.literal("Bazaar amount set to " + amount + ".")
                                                     .withStyle(ChatFormatting.GREEN));
@@ -31,6 +32,7 @@ public final class BazaarCommand {
                                         .executes(context -> {
                                             ServerPlayer player = context.getSource().getPlayerOrException();
                                             long price = LongArgumentType.getLong(context, "coins");
+                                            SkyblockPlayerState.get(player).recordMafiaBazaarPrice(player, price);
                                             SkyblockMenuHandler.setBazaarPrice(player, price);
                                             player.sendSystemMessage(Component.literal("Bazaar unit price set to "
                                                     + String.format(java.util.Locale.ROOT, "%,d", price) + " coins.")
