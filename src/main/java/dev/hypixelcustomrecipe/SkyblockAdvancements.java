@@ -241,6 +241,7 @@ public final class SkyblockAdvancements {
    case "tools/master_miner" -> state.addMiningExperience(player, 3000);
    case "items/camman18", "items/midas" -> state.addMiningExperience(player, 10000);
    case "items/shiny" -> state.addMiningExperience(player, 5000);
+   case "items/hidden", "items/rarest_block", "super_hidden/mafia", "super_hidden/not_gonna_work_bud" -> { }
    default -> {
     long coins = switch (key) {
      case "items/dragon_warrior", "items/stuffed" -> 10000L;
