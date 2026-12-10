@@ -244,6 +244,7 @@ public final class SkyblockAdvancements {
       case "items/zombie_slayer_250", "items/overqualified", "voidridden/first_kill", "wither_trial/first_trial", "items/weak", "voidridden/beast" -> 500;
       case "items/zombie_slayer_500", "items/spider_slayer_250", "voidridden/beast_plus", "items/reaper_orb_50" -> 1000;
       case "items/spider_slayer_500", "voidridden/beast_plus_plus", "wither_trial/trial_victory" -> 2000;
+      case "items/full_inventory" -> 2500;
       default -> 5000;
      };
      state.addCombatExperience(player, amount);
@@ -259,9 +260,12 @@ public final class SkyblockAdvancements {
            "auction_house/flash", "items/full_inventory" -> 2500L;
       case "armors/necron_helmet", "armors/necron_chestplate", "armors/necron_leggings",
            "armors/necron_boots", "armors/roaring_set", "auction_house/dirt_cheap",
-           "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find", "items/golden",
-           "items/mew_part_3", "items/deja_vu", "items/stuffed", "items/deltarune_reference",
-           "items/midas", "items/shiny", "items/whyyyyy", "items/dumbass", "items/dumbass_part_2" -> 1000L;
+           "auction_house/bad_deal", "bazaar/good_deal", "items/rare_find",
+           "items/mew", "items/mew_part_2", "items/deja_vu", "items/stuffed", "items/deltarune_reference",
+           "items/whyyyyy", "items/dumbass", "items/dumbass_part_2" -> 1000L;
+      case "items/golden" -> 2000L;
+      case "items/mew_part_3" -> 2500L;
+      case "items/mentally_challenged" -> 5000L;
       default -> 250L;
      };
      state.addCoins(player, amount);
