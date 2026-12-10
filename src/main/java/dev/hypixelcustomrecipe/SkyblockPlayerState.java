@@ -364,8 +364,8 @@ public final class SkyblockPlayerState {
         return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
     }
     public void recordMafiaBazaarAmount(int amount) {
+        mafiaBazaarStreak = 0;
         mafiaAmountOneReady = amount == 1;
-        if (amount != 1) mafiaBazaarStreak = 0;
     }
     public void recordMafiaBazaarPrice(ServerPlayer player, long price) {
         if (!mafiaAmountOneReady || price <= coins) {
