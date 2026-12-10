@@ -320,6 +320,22 @@ public final class SkyblockPlayerState {
         if (amount <= 0) return;
         coins = coins > Long.MAX_VALUE - amount ? Long.MAX_VALUE : coins + amount;
     }
+    /** Applies the Mentally Challenged server-wide level penalty/bonus without triggering level-up rewards. */
+    public void applyMentallyChallengedLevels(ServerPlayer player, int amount) {
+        skyblockLevel = Math.max(0, skyblockLevel + amount);
+        combatLevel = Math.max(0, combatLevel + amount);
+        miningLevel = Math.max(0, miningLevel + amount);
+        farmingLevel = Math.max(0, farmingLevel + amount);
+        levelExperience = 0;
+        combatExperience = 0;
+        miningExperience = 0;
+        farmingExperience = 0;
+        if (amount > 0) {
+            addCoins(player, 5000L);
+        } else {
+            coins = Math.max(0L, coins - 50000L);
+        }
+    }
     public int level() { return skyblockLevel; }
     public int levelExperience() { return levelExperience; }
     public int levelExperienceRequired() { return 50; }
