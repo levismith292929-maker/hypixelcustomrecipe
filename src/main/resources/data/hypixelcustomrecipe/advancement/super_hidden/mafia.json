@@ -1,0 +1,13 @@
+{
+  "parent": "hypixelcustomrecipe:super_hidden/root",
+  "display": {
+    "icon": { "id": "minecraft:gold_ingot" },
+    "title": "Mafia",
+    "description": "Set the Bazaar amount to 1, then set a price you cannot afford 25 times in a row.",
+    "frame": "challenge",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": { "unlock": { "trigger": "minecraft:impossible" } }
+}
