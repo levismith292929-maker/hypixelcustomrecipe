@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.world.BossEvent;
@@ -133,7 +134,7 @@ public final class SkyblockPlayerState {
     private boolean mewGoodLuck;
     private final Map<String, Integer> dejaVuPurchaseCounts = new ConcurrentHashMap<>();
     private boolean levelMessagesEnabled = true;
-    private boolean guideBookReceived = false;
+    private String tutorialVersionSent = "";
     private boolean autoPickupEnabled = true;
     private boolean keepInventoryEnabled = false;
     private String recentExperienceActionBar = "";
@@ -151,9 +152,12 @@ public final class SkyblockPlayerState {
             ServerPlayer player = handler.player;
             SkyblockPlayerState state = get(player);
             state.grantCombatLevelAccessories(player);
-            if (!state.guideBookReceived) {
+            String currentVersion = FabricLoader.getInstance().getModContainer(HypixelCustomRecipe.MOD_ID)
+                    .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                    .orElse("unknown");
+            if (!currentVersion.equals(state.tutorialVersionSent)) {
                 state.sendTutorial(player);
-                state.guideBookReceived = true;
+                state.tutorialVersionSent = currentVersion;
             }
         });
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) -> {
@@ -420,7 +424,7 @@ public final class SkyblockPlayerState {
                 .withStyle(ChatFormatting.GRAY));
         player.sendSystemMessage(Component.literal("SETTINGS: The Menu lets you toggle Level Up Messages, Keep Inventory, and Auto Pickup. Keep Inventory preserves your inventory on death but applies a 5% stat penalty.")
                 .withStyle(ChatFormatting.GRAY));
-        player.sendSystemMessage(Component.literal("COMMANDS: /tutorial repeats this guide; /bz opens Bazaar; /ah or /auctionhouse opens the Auction House; /ahp <price> lists your held item for 48 hours with that starting bid; /ahbid <amount> bids on the auction you selected in /ah; /ahcreate opens the auction listing menu; /ahm price <price> sets the draft starting bid; /ahm time <amount> <seconds|minutes|hours> sets its duration; /ahm <id> sets a unique custom auction ID; /ahm manage opens your listings; /ahm cancel <id> cancels an unbid listing; /sell sells items; /wardrobe (/wr) opens Wardrobe; /accessorybag (/ab) opens Accessories; /level is an admin progression command.")
+        player.sendSystemMessage(Component.literal("COMMANDS: /tutorial repeats this guide; /adv opens your Advancements menu; /bz opens Bazaar; /ah or /auctionhouse opens the Auction House; /ahp <price> lists your held item for 48 hours with that starting bid; /ahbid <amount> bids on the auction you selected in /ah; /ahcreate opens the auction listing menu; /ahm price <price> sets the draft starting bid; /ahm time <amount> <seconds|minutes|hours> sets its duration; /ahm <id> sets a unique custom auction ID; /ahm manage opens your listings; /ahm cancel <id> cancels an unbid listing; /sell sells items; /wardrobe (/wr) opens Wardrobe; /accessorybag (/ab) opens Accessories; /level is an admin progression command.")
                 .withStyle(ChatFormatting.GRAY));
         player.sendSystemMessage(Component.literal("Your coins and progression save with your player in this world. Auction House listings stay active for 48 hours while you are offline; bids are refunded when outbid, winning bids settle at expiry, and unsold items are returned. Use /ahcreate or the List Item button in /ah to create an auction. The listing draft and its item remain saved until you remove the item or create the auction. Configure it with /ahm price <price>, /ahm time <amount> <seconds|minutes|hours>, and /ahm <id>; IDs must be unique among active auctions. Use /ahm manage to manage listings and /ahm cancel <id> to cancel an unbid listing. Run /tutorial any time to see this guide again.")
                 .withStyle(ChatFormatting.GREEN));
@@ -655,7 +659,7 @@ public final class SkyblockPlayerState {
                 .map(entry -> entry.getKey() + "=" + entry.getValue())
                 .collect(java.util.stream.Collectors.joining(";")));
         output.putBoolean("hypixel_level_messages_enabled", levelMessagesEnabled);
-        output.putBoolean("hypixel_guide_book_received", guideBookReceived);
+        output.putString("hypixel_tutorial_version", tutorialVersionSent);
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
         output.putString("hypixel_pending_advancements", String.join(";", pendingAdvancements));
@@ -720,7 +724,7 @@ public final class SkyblockPlayerState {
             } catch (NumberFormatException ignored) {}
         }
         levelMessagesEnabled = input.getBooleanOr("hypixel_level_messages_enabled", true);
-        guideBookReceived = input.getBooleanOr("hypixel_guide_book_received", false);
+        tutorialVersionSent = input.getStringOr("hypixel_tutorial_version", "");
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
         pendingAdvancements.clear();
