@@ -494,7 +494,6 @@ public final class SkyblockMenuHandler {
       {"items","deja_vu","Déjà Vu","Buy the same item from the same player three times."},
       {"items","overqualified","Overqualified","Kill a normal Zombie with a single hit dealing at least 100,000 damage."},
       {"items","full_inventory","Full Inventory","Fill all 36 inventory slots with Soul Blades."},
-      {"items","hidden","Hidden","Find the odd glass pane in a menu."},
       {"items","rarest_block","The Rarest Block In Minecraft","Craft a Compact Deepslate Emerald Ore."}
     };
     private static final String[][] SUPER_HIDDEN_LIST = {
@@ -513,7 +512,7 @@ public final class SkyblockMenuHandler {
         boolean unlocked = SkyblockAdvancements.isPending(player, category, id) || isAdvancementDone(player, category, id);
         boolean claimed = isAdvancementDone(player, category, id);
         List<String> lore = new ArrayList<>();
-        if (!hidden || unlocked) lore.add(description);
+        if ((!hidden && !id.equals("rarest_block")) || unlocked) lore.add(description);
         lore.add("Reward: " + (hidden && !claimed ? "???" : SkyblockAdvancements.rewardText(category, id)));
         if (claimed) lore.add("Claimed");
         else if (SkyblockAdvancements.isPending(player, category, id)) lore.add("Click to claim!");
@@ -1044,7 +1043,8 @@ public final class SkyblockMenuHandler {
             List<Integer> panes = new ArrayList<>();
             for (int i = 0; i < c.getContainerSize(); i++) {
                 ItemStack stack = c.getItem(i);
-                if (!stack.isEmpty() && BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("stained_glass_pane"))
+                if (!stack.isEmpty() && (BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().endsWith("stained_glass_pane")
+                        || BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath().equals("glass_pane")))
                     panes.add(i);
             }
             if (!panes.isEmpty()) {
