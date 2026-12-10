@@ -10,11 +10,6 @@
     "hidden": true
   },
   "criteria": {
-    "crafted_compact_deepslate_emerald_ore": {
-      "trigger": "minecraft:recipe_crafted",
-      "conditions": {
-        "recipe_id": "hypixel:compact_deepslate_emerald_ore"
-      }
-    }
+    "unlock": { "trigger": "minecraft:impossible" }
   }
 }
