@@ -137,6 +137,10 @@ public final class SkyblockPlayerState {
     private String tutorialVersionSent = "";
     private boolean autoPickupEnabled = true;
     private boolean keepInventoryEnabled = false;
+    private boolean superHiddenTabUnlocked;
+    private int notGonnaWorkBudClicks;
+    private int mafiaBazaarStreak;
+    private boolean mafiaAmountOneReady;
     private String recentExperienceActionBar = "";
     private int recentExperienceActionBarTicks;
 
@@ -335,6 +339,48 @@ public final class SkyblockPlayerState {
         } else {
             coins = Math.max(0L, coins - 50000L);
         }
+    }
+    public boolean superHiddenTabUnlocked() { return superHiddenTabUnlocked; }
+    public boolean rollForSuperHiddenTab(ServerPlayer player) {
+        if (!superHiddenTabUnlocked && player.getRandom().nextFloat() < 0.01F) {
+            superHiddenTabUnlocked = true;
+            player.sendSystemMessage(Component.literal("A strange new tab has appeared in your Menu...")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
+        return superHiddenTabUnlocked;
+    }
+    public void recordNotGonnaWorkBudClick(ServerPlayer player) {
+        if (player == null || isAdvancementComplete(player, "super_hidden/not_gonna_work_bud")) return;
+        notGonnaWorkBudClicks++;
+        if (notGonnaWorkBudClicks >= 100) {
+            notGonnaWorkBudClicks = 100;
+            SkyblockAdvancements.award(player, "super_hidden", "not_gonna_work_bud");
+            SkyblockAdvancements.claim(player, "super_hidden", "not_gonna_work_bud");
+        }
+    }
+    private static boolean isAdvancementComplete(ServerPlayer player, String id) {
+        var holder = ((net.minecraft.server.level.ServerLevel) player.level()).getServer().getAdvancements()
+                .get(net.minecraft.resources.Identifier.fromNamespaceAndPath("hypixelcustomrecipe", id));
+        return holder != null && player.getAdvancements().getOrStartProgress(holder).isDone();
+    }
+    public void recordMafiaBazaarAmount(int amount) {
+        mafiaAmountOneReady = amount == 1;
+        if (amount != 1) mafiaBazaarStreak = 0;
+    }
+    public void recordMafiaBazaarPrice(ServerPlayer player, long price) {
+        if (!mafiaAmountOneReady || price <= coins) mafiaBazaarStreak = 0;
+        else {
+            mafiaBazaarStreak++;
+            if (mafiaBazaarStreak >= 25) {
+                mafiaBazaarStreak = 25;
+                SkyblockAdvancements.award(player, "super_hidden", "mafia");
+            }
+        }
+        mafiaAmountOneReady = false;
+    }
+    public void resetMafiaBazaarStreak() {
+        mafiaBazaarStreak = 0;
+        mafiaAmountOneReady = false;
     }
     public int level() { return skyblockLevel; }
     public int levelExperience() { return levelExperience; }
@@ -679,6 +725,8 @@ public final class SkyblockPlayerState {
         output.putBoolean("hypixel_auto_pickup_enabled", autoPickupEnabled);
         output.putBoolean("hypixel_keep_inventory_enabled", keepInventoryEnabled);
         output.putString("hypixel_pending_advancements", String.join(";", pendingAdvancements));
+        output.putBoolean("hypixel_super_hidden_tab_unlocked", superHiddenTabUnlocked);
+        output.putInt("hypixel_not_gonna_work_bud_clicks", notGonnaWorkBudClicks);
         mana.savePersistentData(output);
         AccessoryBag.save(player, output);
         GemTankMenu.save(player, output);
@@ -743,6 +791,10 @@ public final class SkyblockPlayerState {
         tutorialVersionSent = input.getStringOr("hypixel_tutorial_version", "");
         autoPickupEnabled = input.getBooleanOr("hypixel_auto_pickup_enabled", true);
         keepInventoryEnabled = input.getBooleanOr("hypixel_keep_inventory_enabled", false);
+        superHiddenTabUnlocked = input.getBooleanOr("hypixel_super_hidden_tab_unlocked", false);
+        notGonnaWorkBudClicks = Math.max(0, Math.min(100, input.getIntOr("hypixel_not_gonna_work_bud_clicks", 0)));
+        mafiaBazaarStreak = 0;
+        mafiaAmountOneReady = false;
         pendingAdvancements.clear();
         String pending = input.getStringOr("hypixel_pending_advancements", "");
         if (!pending.isBlank()) for (String key : pending.split(";")) if (key.contains("/")) pendingAdvancements.add(key);
