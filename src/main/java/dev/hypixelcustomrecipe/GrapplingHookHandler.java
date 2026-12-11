@@ -149,8 +149,6 @@ public final class GrapplingHookHandler {
             display.setNoGravity(true);
             display.setInvulnerable(true);
             display.setViewRange(4.0F);
-            display.setInterpolationDuration(1);
-            display.setTeleportDuration(1);
             display.setSilent(true);
             if (grapple.level.addFreshEntity(display)) grapple.chain.add(display);
             else display.discard();
