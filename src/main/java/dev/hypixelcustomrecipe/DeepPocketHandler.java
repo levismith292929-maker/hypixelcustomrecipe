@@ -25,11 +25,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** One shared, persistent 72-slot pocket for each player UUID. */
+/** Two shared, persistent 45-slot storage pages for each player UUID. */
 public final class DeepPocketHandler {
-    private static final int STORAGE_SIZE = 72;
-    private static final int FIRST_PAGE_SLOTS = 44;
-    private static final int SECOND_PAGE_SLOTS = STORAGE_SIZE - FIRST_PAGE_SLOTS;
+    private static final int SLOTS_PER_PAGE = 45;
+    private static final int STORAGE_SIZE = SLOTS_PER_PAGE * 2;
+    private static final int ROWS = 6;
+    private static final int PREVIOUS_PAGE_SLOT = 45; // First slot of the bottom row.
+    private static final int NEXT_PAGE_SLOT = 53;     // Last slot of the bottom row.
     private static final Map<UUID, NonNullList<ItemStack>> CONTENTS = new ConcurrentHashMap<>();
 
     private DeepPocketHandler() {}
@@ -40,16 +42,14 @@ public final class DeepPocketHandler {
 
     private static void openPage(ServerPlayer player, int page) {
         NonNullList<ItemStack> saved = contents(player);
-        int rows = page == 0 ? 5 : 4;
-        int storageSlots = page == 0 ? FIRST_PAGE_SLOTS : SECOND_PAGE_SLOTS;
-        int startIndex = page == 0 ? 0 : FIRST_PAGE_SLOTS;
-        int navigationSlot = storageSlots;
+        int startIndex = page * SLOTS_PER_PAGE;
+        int navigationSlot = page == 0 ? NEXT_PAGE_SLOT : PREVIOUS_PAGE_SLOT;
         boolean[] loading = {true};
 
-        SimpleContainer container = new SimpleContainer(rows * 9) {
+        SimpleContainer container = new SimpleContainer(ROWS * 9) {
             @Override
             public boolean canPlaceItem(int slot, ItemStack stack) {
-                return slot >= 0 && slot < storageSlots
+                return slot >= 0 && slot < SLOTS_PER_PAGE
                         && !stack.isEmpty() && !stack.is(ModItems.DEEP_POCKET);
             }
 
@@ -62,7 +62,7 @@ public final class DeepPocketHandler {
                 for (int i = 0; i < STORAGE_SIZE; i++) {
                     if (!current.get(i).isEmpty()) updated.set(i, current.get(i).copy());
                 }
-                for (int i = 0; i < storageSlots; i++) {
+                for (int i = 0; i < SLOTS_PER_PAGE; i++) {
                     ItemStack stack = getItem(i);
                     updated.set(startIndex + i, stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
                 }
@@ -70,18 +70,18 @@ public final class DeepPocketHandler {
             }
         };
 
-        for (int i = 0; i < storageSlots; i++) {
+        for (int i = 0; i < SLOTS_PER_PAGE; i++) {
             ItemStack stack = saved.get(startIndex + i);
             if (!stack.isEmpty()) container.setItem(i, stack.copy());
         }
         ItemStack navigation = new ItemStack(Items.ARROW);
-        navigation.set(DataComponents.CUSTOM_NAME, Component.literal(page == 0 ? "Next Page" : "Previous Page"));
+        navigation.set(DataComponents.CUSTOM_NAME,
+                Component.literal(page == 0 ? "Next Page" : "Previous Page"));
         container.setItem(navigationSlot, navigation);
         loading[0] = false;
 
         player.openMenu(new SimpleMenuProvider((id, inventory, owner) ->
-                new ChestMenu(page == 0 ? MenuType.GENERIC_9x5 : MenuType.GENERIC_9x4,
-                        id, inventory, container, rows) {
+                new ChestMenu(MenuType.GENERIC_9x6, id, inventory, container, ROWS) {
                     @Override
                     public void clicked(int slotId, int button, ContainerInput clickType, Player clicker) {
                         if (slotId == navigationSlot && clickType != ContainerInput.QUICK_CRAFT
@@ -91,7 +91,7 @@ public final class DeepPocketHandler {
                             }
                             return;
                         }
-                        if (slotId >= 0 && slotId < storageSlots
+                        if (slotId >= 0 && slotId < SLOTS_PER_PAGE
                                 && clickType == ContainerInput.PICKUP
                                 && button == 1 && !getSlot(slotId).hasItem()) {
                             super.clicked(slotId, button, clickType, clicker);
@@ -107,14 +107,14 @@ public final class DeepPocketHandler {
                         if (!slot.hasItem()) return ItemStack.EMPTY;
                         ItemStack stack = slot.getItem();
                         ItemStack original = stack.copy();
-                        int containerSize = rows * 9;
+                        int containerSize = ROWS * 9;
 
-                        if (slotIndex < storageSlots) {
+                        if (slotIndex < SLOTS_PER_PAGE) {
                             if (!this.moveItemStackTo(stack, containerSize, this.slots.size(), true)) {
                                 return ItemStack.EMPTY;
                             }
                         } else if (slotIndex >= containerSize) {
-                            if (!this.moveItemStackTo(stack, 0, storageSlots, false)) {
+                            if (!this.moveItemStackTo(stack, 0, SLOTS_PER_PAGE, false)) {
                                 return ItemStack.EMPTY;
                             }
                         } else {
@@ -147,7 +147,7 @@ public final class DeepPocketHandler {
                 slot.add("stack", ItemStack.CODEC.encodeStart(ops, items.get(i)).getOrThrow());
                 array.add(slot);
             }
-            output.putString("hypixel_deep_pocket", array.toString());
+            output.putString("hypixel_deep_pocket_v2", array.toString());
         } catch (Exception e) {
             HypixelCustomRecipe.LOGGER.error("Could not save Deep Pocket for {}", player.getGameProfile().name(), e);
         }
@@ -155,7 +155,9 @@ public final class DeepPocketHandler {
 
     public static void load(ServerPlayer player, ValueInput input) {
         NonNullList<ItemStack> items = NonNullList.withSize(STORAGE_SIZE, ItemStack.EMPTY);
-        String json = input.getStringOr("hypixel_deep_pocket", "");
+        String json = input.getStringOr("hypixel_deep_pocket_v2", "");
+        boolean migrateOldLayout = json.isBlank();
+        if (migrateOldLayout) json = input.getStringOr("hypixel_deep_pocket", "");
         if (!json.isBlank()) {
             try {
                 JsonArray array = JsonParser.parseString(json).getAsJsonArray();
@@ -163,6 +165,7 @@ public final class DeepPocketHandler {
                 for (JsonElement element : array) {
                     JsonObject slot = element.getAsJsonObject();
                     int index = slot.get("slot").getAsInt();
+                    if (migrateOldLayout && index >= 44) index++;
                     if (index < 0 || index >= STORAGE_SIZE) continue;
                     ItemStack stack = ItemStack.CODEC.parse(ops, slot.get("stack")).resultOrPartial(
                             message -> HypixelCustomRecipe.LOGGER.warn("Skipping invalid Deep Pocket item: {}", message)
