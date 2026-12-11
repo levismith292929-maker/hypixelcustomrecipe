@@ -31,8 +31,8 @@ public final class GrapplingHookHandler {
     private static final int MANA_COST = 100;
     private static final int COOLDOWN_TICKS = 15;
     private static final int MAX_PULL_TICKS = 60;
-    private static final double CHAIN_SPACING = 0.45D;
-    private static final int MAX_CHAIN_DISPLAYS = 48;
+    private static final double CHAIN_SPACING = 0.18D;
+    private static final int MAX_CHAIN_DISPLAYS = 120;
     private static final Map<UUID, GrappleState> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> COOLDOWNS = new ConcurrentHashMap<>();
 
