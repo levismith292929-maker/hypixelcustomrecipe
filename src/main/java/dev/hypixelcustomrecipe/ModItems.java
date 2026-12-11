@@ -92,6 +92,7 @@ public final class ModItems {
 
     public static final Item NECRON_CORE = registerNecronCore();
     public static final Item WITHER_ALTAR = register("wither_altar", "Wither Altar", Items.WITHER_SKELETON_SKULL, 1);
+    public static final Item GRAPPLING_HOOK = registerGrapplingHook();
 
     // Star-upgrade materials. Each shard is used for its matching anvil upgrade.
     public static final Item STAR_SHARD_1 = registerTexturedHeadFromValue(
@@ -124,6 +125,25 @@ public final class ModItems {
     public static final Item DEEP_POCKET = registerDeepPocket();
 
     private ModItems() {
+    }
+
+    private static Item registerGrapplingHook() {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM,
+                Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, "grappling_hook"));
+        Identifier model = Identifier.fromNamespaceAndPath(ITEM_NAMESPACE, "grappling_hook");
+        Item.Properties properties = new Item.Properties()
+                .setId(key)
+                .stacksTo(1)
+                .component(DataComponents.CUSTOM_NAME,
+                        ItemFormatting.name("Grappling Hook", ItemFormatting.rarityColor("grappling_hook")))
+                .component(DataComponents.ITEM_MODEL, model)
+                .component(DataComponents.LORE, new ItemLore(java.util.List.of(
+                        ItemFormatting.lore("Right-click to launch a grappling hook."),
+                        ItemFormatting.lore("Pulls you toward the block it catches."),
+                        ItemFormatting.lore("Range: 32 blocks"),
+                        ItemFormatting.lore("Cooldown: 0.75 seconds"))));
+        return Registry.register(BuiltInRegistries.ITEM, key,
+                new TexturedPolymerItem(properties, Items.FISHING_ROD, model));
     }
 
     private static Item registerDeepPocket() {
