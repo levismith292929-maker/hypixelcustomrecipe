@@ -4,15 +4,16 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -122,7 +123,11 @@ public final class GrapplingHookHandler {
         double distance = offset.length();
         int count = Math.max(1, Math.min(MAX_CHAIN_DISPLAYS, (int) Math.ceil(distance / CHAIN_SPACING)));
         Direction.Axis axis = dominantAxis(offset);
-        var chainState = Blocks.CHAIN.defaultBlockState().setValue(BlockStateProperties.AXIS, axis);
+        var chainBlock = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("chain"));
+        var chainState = chainBlock.defaultBlockState();
+        if (chainState.hasProperty(BlockStateProperties.AXIS)) {
+            chainState = chainState.setValue(BlockStateProperties.AXIS, axis);
+        }
         for (int i = 1; i <= count; i++) {
             Display.BlockDisplay display = EntityTypes.BLOCK_DISPLAY.create(
                     grapple.level, EntitySpawnReason.TRIGGERED);
