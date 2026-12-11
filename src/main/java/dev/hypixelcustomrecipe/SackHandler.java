@@ -320,12 +320,12 @@ public final class SackHandler {
             "oxeye_daisy", "cornflower", "lily_of_the_valley",
             "sunflower", "lilac", "rose_bush", "peony",
             "fern", "large_fern", "short_grass", "tall_grass",
-            "vine", "lily_pad", "sea_pickle", "kelp", "dried_kelp"
+            "vine", "lily_pad", "sea_pickle", "kelp", "dried_kelp", "leather"
     );
     private static final java.util.Set<String> COMBAT_ITEMS = java.util.Set.of(
             "rotten_flesh", "bone", "string", "gunpowder", "spider_eye",
             "fermented_spider_eye", "ender_pearl", "blaze_rod", "ghast_tear",
-            "slime_ball", "magma_cream", "leather", "feather", "arrow",
+            "slime_ball", "magma_cream", "feather", "arrow",
             "spectral_arrow", "prismarine_shard", "prismarine_crystals",
             "phantom_membrane", "shulker_shell", "rabbit_hide", "rabbit_foot",
             "rabbit", "cooked_rabbit", "porkchop", "cooked_porkchop",
