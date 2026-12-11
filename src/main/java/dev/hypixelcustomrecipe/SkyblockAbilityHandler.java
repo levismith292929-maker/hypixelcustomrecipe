@@ -233,7 +233,7 @@ public final class SkyblockAbilityHandler {
     public static boolean showCooldownMessage(ServerPlayer player, String itemName, int remainingTicks) {
         if (remainingTicks <= 0) return false;
         String remaining = String.format(java.util.Locale.ROOT, "%.1fs", remainingTicks / 20.0D);
-        player.displayClientMessage(Component.literal(itemName + " cooldown: " + remaining + " remaining")
+        player.sendSystemMessage(Component.literal(itemName + " cooldown: " + remaining + " remaining")
                 .withStyle(style -> style.withColor(0x55AAFF)), true);
         return true;
     }
