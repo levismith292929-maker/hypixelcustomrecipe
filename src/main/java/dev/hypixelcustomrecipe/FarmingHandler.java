@@ -101,10 +101,6 @@ public final class FarmingHandler {
 
             if (isCrop(state)) {
                 applyFarmingFortune(level, sp, pos, state, before == null ? Set.of() : before);
-                int droppedItems = countFreshFarmingDrops(level, pos, state, before == null ? Set.of() : before);
-                if (droppedItems > 0 && shouldAwardFarmingExperience(level, pos, state)) {
-                    SkyblockPlayerState.get(sp).addFarmingExperience(sp, droppedItems);
-                }
                 autoPlant(level, sp, pos, state);
                 if (!EXTRA_BREAKS.contains(sp.getUUID())) harvestNearby(level, sp, pos);
             }
@@ -159,7 +155,7 @@ public final class FarmingHandler {
                 || state.is(Blocks.DIRT_PATH);
     }
 
-    private static boolean isCrop(BlockState state) {
+    public static boolean isCrop(BlockState state) {
         return state.getBlock() instanceof CropBlock || state.is(Blocks.NETHER_WART)
                 || state.is(Blocks.COCOA) || state.is(Blocks.SWEET_BERRY_BUSH)
                 || state.is(Blocks.MELON) || state.is(Blocks.PUMPKIN)
@@ -167,7 +163,7 @@ public final class FarmingHandler {
     }
 
     /** Sugar cane only grants Farming XP when harvesting an upper segment. */
-    private static boolean shouldAwardFarmingExperience(ServerLevel level, BlockPos pos, BlockState state) {
+    public static boolean shouldAwardFarmingExperience(ServerLevel level, BlockPos pos, BlockState state) {
         return !state.is(Blocks.SUGAR_CANE) || level.getBlockState(pos.below()).is(Blocks.SUGAR_CANE);
     }
 
