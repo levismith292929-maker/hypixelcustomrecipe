@@ -61,7 +61,13 @@ public final class GrapplingHookHandler {
 
     public static void use(ServerPlayer player) {
         UUID id = player.getUUID();
-        if (COOLDOWNS.getOrDefault(id, 0) > 0 || ACTIVE.containsKey(id)) return;
+        int remainingCooldown = COOLDOWNS.getOrDefault(id, 0);
+        if (SkyblockAbilityHandler.showCooldownMessage(player, "Grappling Hook", remainingCooldown)) return;
+        if (ACTIVE.containsKey(id)) {
+            player.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                    "Grappling Hook is already attached.").withStyle(style -> style.withColor(0x55AAFF)), true);
+            return;
+        }
 
         ServerLevel level = (ServerLevel) player.level();
         Vec3 start = player.getEyePosition();
