@@ -58,14 +58,15 @@ base {
 // Generate the hollow-log block models, item models, blockstates, and recipes
 // from the single Blockbench model template. This keeps all wood variants in sync.
 def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
+def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json")
 sourceSets.main.resources.srcDir(hollowLogResourcesDir)
 
 tasks.register("generateHollowLogResources") {
-    inputs.file("src/main/templates/hollow_log_model.json")
+    inputs.file(hollowLogTemplateFile)
     outputs.dir(hollowLogResourcesDir)
     doLast {
         def root = hollowLogResourcesDir.get().asFile
-        def template = new groovy.json.JsonSlurper().parse(file("src/main/templates/hollow_log_model.json"))
+        def template = new groovy.json.JsonSlurper().parse(hollowLogTemplateFile.asFile)
         def woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "crimson", "warped"]
         woods.each { wood ->
             ["", "stripped_"].each { strippedPrefix ->
@@ -106,3 +107,4 @@ tasks.register("generateHollowLogResources") {
     }
 }
 processResources.dependsOn(tasks.named("generateHollowLogResources"))
+tasks.named("sourcesJar") { dependsOn(tasks.named("generateHollowLogResources")) }
