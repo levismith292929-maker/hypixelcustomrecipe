@@ -1,16 +1,4 @@
 {
-  "display": {
-    "icon": {
-      "id": "minecraft:nether_star"
-    },
-    "title": "Stars",
-    "description": "Upgrade armor with stars.",
-    "background": "minecraft:textures/gui/advancements/backgrounds/adventure.png",
-    "frame": "task",
-    "show_toast": false,
-    "announce_to_chat": false,
-    "hidden": true
-  },
   "criteria": {
     "unlock": {
       "trigger": "minecraft:impossible"
