@@ -3,25 +3,35 @@ package dev.hypixelcustomrecipe;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Server-authoritative block grappling for the custom Grappling Hook. */
 public final class GrapplingHookHandler {
-    private static final double RANGE = 32.0D;
+    private static final double RANGE = 20.0D;
+    private static final int MANA_COST = 100;
     private static final int COOLDOWN_TICKS = 15;
     private static final int MAX_PULL_TICKS = 60;
+    private static final double CHAIN_SPACING = 0.45D;
+    private static final int MAX_CHAIN_DISPLAYS = 48;
     private static final Map<UUID, GrappleState> ACTIVE = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> COOLDOWNS = new ConcurrentHashMap<>();
 
@@ -42,6 +52,7 @@ public final class GrapplingHookHandler {
             COOLDOWNS.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            for (GrappleState state : ACTIVE.values()) removeChain(state);
             ACTIVE.clear();
             COOLDOWNS.clear();
         });
@@ -49,7 +60,7 @@ public final class GrapplingHookHandler {
 
     public static void use(ServerPlayer player) {
         UUID id = player.getUUID();
-        if (COOLDOWNS.getOrDefault(id, 0) > 0) return;
+        if (COOLDOWNS.getOrDefault(id, 0) > 0 || ACTIVE.containsKey(id)) return;
 
         ServerLevel level = (ServerLevel) player.level();
         Vec3 start = player.getEyePosition();
@@ -61,8 +72,19 @@ public final class GrapplingHookHandler {
         Vec3 target = hit.getLocation();
         if (target.distanceToSqr(player.position()) < 4.0D) return;
 
-        ACTIVE.put(id, new GrappleState(level, hit.getBlockPos(), target));
+        SkyblockManaState mana = SkyblockPlayerState.get(player).mana();
+        if (!mana.spend(MANA_COST)) {
+            player.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                    "You need 100 Mana to use the Grappling Hook.")
+                    .withStyle(style -> style.withColor(0x55AAFF)));
+            return;
+        }
+        mana.setRegenerationDelay(40);
+
+        GrappleState grapple = new GrappleState(level, hit.getBlockPos(), target);
+        ACTIVE.put(id, grapple);
         COOLDOWNS.put(id, COOLDOWN_TICKS);
+        createChain(grapple, player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D));
         level.playSound(null, player.blockPosition(), SoundEvents.FISHING_BOBBER_THROW,
                 SoundSource.PLAYERS, 0.9F, 1.15F);
     }
@@ -72,15 +94,16 @@ public final class GrapplingHookHandler {
                 || grapple.level.getBlockState(grapple.blockPos)
                 .getCollisionShape(grapple.level, grapple.blockPos).isEmpty()
                 || grapple.remainingTicks-- <= 0) {
-            ACTIVE.remove(player.getUUID());
+            stop(player, grapple);
             return;
         }
 
         Vec3 pullFrom = player.position().add(0.0D, player.getBbHeight() * 0.5D, 0.0D);
+        updateChain(grapple, pullFrom);
         Vec3 offset = grapple.target.subtract(pullFrom);
         double distance = offset.length();
         if (distance <= 1.6D) {
-            ACTIVE.remove(player.getUUID());
+            stop(player, grapple);
             grapple.level.playSound(null, player.blockPosition(), SoundEvents.FISHING_BOBBER_RETRIEVE,
                     SoundSource.PLAYERS, 0.55F, 1.25F);
             return;
@@ -92,20 +115,69 @@ public final class GrapplingHookHandler {
         player.setDeltaMovement(velocity);
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(player));
         player.fallDistance = 0.0F;
+    }
 
-        // A few small hook sparks make the tether's endpoint easy to track without
-        // creating a dense particle beam.
-        if ((grapple.remainingTicks & 1) == 0) {
-            grapple.level.sendParticles(ParticleTypes.CRIT,
-                    grapple.target.x, grapple.target.y, grapple.target.z,
-                    1, 0.03D, 0.03D, 0.03D, 0.0D);
+    private static void createChain(GrappleState grapple, Vec3 start) {
+        Vec3 offset = grapple.target.subtract(start);
+        double distance = offset.length();
+        int count = Math.max(1, Math.min(MAX_CHAIN_DISPLAYS, (int) Math.ceil(distance / CHAIN_SPACING)));
+        Direction.Axis axis = dominantAxis(offset);
+        var chainState = Blocks.CHAIN.defaultBlockState().setValue(BlockStateProperties.AXIS, axis);
+        for (int i = 1; i <= count; i++) {
+            Display.BlockDisplay display = EntityTypes.BLOCK_DISPLAY.create(
+                    grapple.level, EntitySpawnReason.TRIGGERED);
+            if (display == null) continue;
+            display.setBlockState(chainState);
+            display.setPos(start.x + offset.x * (i / (double) (count + 1)),
+                    start.y + offset.y * (i / (double) (count + 1)),
+                    start.z + offset.z * (i / (double) (count + 1)));
+            display.setNoGravity(true);
+            display.setInvulnerable(true);
+            display.setSilent(true);
+            if (grapple.level.addFreshEntity(display)) grapple.chain.add(display);
+            else display.discard();
         }
+    }
+
+    private static void updateChain(GrappleState grapple, Vec3 start) {
+        int count = grapple.chain.size();
+        if (count == 0) return;
+        Vec3 offset = grapple.target.subtract(start);
+        for (int i = 0; i < count; i++) {
+            Display.BlockDisplay display = grapple.chain.get(i);
+            if (!display.isRemoved()) {
+                double fraction = (i + 1.0D) / (count + 1.0D);
+                display.setPos(start.x + offset.x * fraction,
+                        start.y + offset.y * fraction,
+                        start.z + offset.z * fraction);
+            }
+        }
+    }
+
+    private static Direction.Axis dominantAxis(Vec3 direction) {
+        double x = Math.abs(direction.x);
+        double y = Math.abs(direction.y);
+        double z = Math.abs(direction.z);
+        if (x >= y && x >= z) return Direction.Axis.X;
+        if (z >= x && z >= y) return Direction.Axis.Z;
+        return Direction.Axis.Y;
+    }
+
+    private static void stop(ServerPlayer player, GrappleState grapple) {
+        ACTIVE.remove(player.getUUID(), grapple);
+        removeChain(grapple);
+    }
+
+    private static void removeChain(GrappleState grapple) {
+        for (Display.BlockDisplay display : grapple.chain) display.discard();
+        grapple.chain.clear();
     }
 
     private static final class GrappleState {
         private final ServerLevel level;
         private final BlockPos blockPos;
         private final Vec3 target;
+        private final List<Display.BlockDisplay> chain = new ArrayList<>();
         private int remainingTicks = MAX_PULL_TICKS;
 
         private GrappleState(ServerLevel level, BlockPos blockPos, Vec3 target) {
