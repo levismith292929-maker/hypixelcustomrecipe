@@ -47,7 +47,7 @@ public final class DatapackItems {
             "Damage: 225", "Strength: 100",
             "Ability: Dragon Rage  RIGHT CLICK",
             "Breathe fire up to 15 blocks in a wide cone in the direction you look.",
-            "Deals 100 base ability damage. Scales with Strength and Intelligence.",
+            "Deals 600 base ability damage. Scales with Strength and Intelligence.",
             "Mana Cost: 80",
             "Cooldown: 12 ticks", "Supports Auto-Smelt.");
     public static final Item ASTRAEA = registerColored("astraea", "Astraea", Items.NETHERITE_SWORD, 0xFF55FF,
@@ -59,7 +59,7 @@ public final class DatapackItems {
     public static final Item HYPERION = registerColored("hyperion", "Hyperion", Items.NETHERITE_SWORD, 0xFFAA00,
             "Damage: 260", "Strength: 150", "Intelligence: 350",
             "Ability: Implosion  RIGHT CLICK",
-            "Deals 200 base ability damage to enemies within 5 blocks.",
+            "Deals 600 base ability damage to enemies within 5 blocks.",
             "Scales with Strength and Intelligence.",
             "Mana Cost: 150",
             "Cooldown: 5 seconds", "Supports Auto-Smelt.");
