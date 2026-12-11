@@ -89,6 +89,11 @@ tasks.register("generateHollowLogResources") {
                     "axis=z": [model:"hypixel:block/" + blockName]
                 ]]
                 new File(stateDir, blockName + ".json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(state))
+                def lootDir = new File(root, "data/hypixel/loot_table/blocks")
+                lootDir.mkdirs()
+                def loot = [type:"minecraft:block", pools:[[rolls:1, entries:[[type:"minecraft:item", name:"hypixel:" + blockName]], conditions:[[condition:"minecraft:survives_explosion"]]]]]
+                new File(lootDir, blockName + ".json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(loot))
+
                 def itemDir = new File(root, "assets/hypixel/items")
                 itemDir.mkdirs()
                 def item = [model:[type:"minecraft:model", model:"hypixel:block/" + blockName]]
