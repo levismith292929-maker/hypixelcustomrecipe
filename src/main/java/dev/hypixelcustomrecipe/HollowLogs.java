@@ -62,7 +62,7 @@ public final class HollowLogs {
         ResourceKey<Block> blockKey = ResourceKey.create(Registries.BLOCK, id);
         ResourceKey<Item> itemKey = ResourceKey.create(Registries.ITEM, id);
         Block block = new HollowLogBlock(BlockBehaviour.Properties.of()
-                .setId(blockKey).strength(2.0F).noOcclusion());
+                .setId(blockKey).strength(2.0F, 3.0F).sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion());
         Registry.register(BuiltInRegistries.BLOCK, blockKey, block);
         BlockItem item = new BlockItem(block, new Item.Properties().setId(itemKey)
                 .component(net.minecraft.core.component.DataComponents.ITEM_MODEL, id));
@@ -149,7 +149,7 @@ public final class HollowLogs {
         }
 
         private static VoxelShape tubeX() {
-            return Shapes.or(Shapes.box(0,0,0,1,0.125,1), Shapes.box(0,0.875,0,1,1,1), Shapes.box(0,0.125,0,0.125,0.875,1), Shapes.box(0.875,0.125,0,1,0.875,1));
+            return Shapes.or(Shapes.box(0,0,0,1,0.125,1), Shapes.box(0,0.875,0,1,1,1), Shapes.box(0,0.125,0,1,0.875,0.125), Shapes.box(0,0.125,0.875,1,0.875,1));
         }
         private static VoxelShape tubeY() {
             return Shapes.or(Shapes.box(0,0,0.0,1,1,0.125), Shapes.box(0,0,0.875,1,1,1), Shapes.box(0,0,0.125,0.125,1,0.875), Shapes.box(0.875,0,0.125,1,1,0.875));
