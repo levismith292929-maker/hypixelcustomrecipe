@@ -53,3 +53,56 @@ java {
 base {
     archivesName = "hypixelcustomrecipe"
 }
+
+
+// Generate the hollow-log block models, item models, blockstates, and recipes
+// from the single Blockbench model template. This keeps all wood variants in sync.
+def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
+sourceSets.main.resources.srcDir(hollowLogResourcesDir)
+
+tasks.register("generateHollowLogResources") {
+    inputs.file("src/main/templates/hollow_log_model.json")
+    outputs.dir(hollowLogResourcesDir)
+    doLast {
+        def root = hollowLogResourcesDir.get().asFile
+        def template = new groovy.json.JsonSlurper().parse(file("src/main/templates/hollow_log_model.json"))
+        def woods = ["oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "pale_oak", "crimson", "warped"]
+        woods.each { wood ->
+            ["", "stripped_"].each { strippedPrefix ->
+                def base = strippedPrefix + wood
+                def blockName = "hollow_" + base + "_log"
+                def side = strippedPrefix ? "stripped_" + wood + "_log" : wood + "_log"
+                def model = new groovy.json.JsonSlurper().parseText(groovy.json.JsonOutput.toJson(template))
+                model.textures["0"] = "minecraft:block/" + wood + "_planks"
+                model.textures["1"] = "minecraft:block/" + side + "_top"
+                model.textures["2"] = "minecraft:block/" + side
+                model.textures["particle"] = "minecraft:block/" + wood + "_planks"
+                def modelDir = new File(root, "assets/hypixel/models/block")
+                modelDir.mkdirs()
+                new File(modelDir, blockName + ".json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
+                def stateDir = new File(root, "assets/hypixel/blockstates")
+                stateDir.mkdirs()
+                def state = [variants: [
+                    "axis=x": [model:"hypixel:block/" + blockName, y:90],
+                    "axis=y": [model:"hypixel:block/" + blockName, x:90],
+                    "axis=z": [model:"hypixel:block/" + blockName]
+                ]]
+                new File(stateDir, blockName + ".json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(state))
+                def itemDir = new File(root, "assets/hypixel/items")
+                itemDir.mkdirs()
+                def item = [model:[type:"minecraft:model", model:"hypixel:block/" + blockName]]
+                new File(itemDir, blockName + ".json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(item))
+
+                def recipeDir = new File(root, "data/hypixel/recipe")
+                recipeDir.mkdirs()
+                def plank = "minecraft:" + wood + "_planks"
+                def hollowRecipe = [type:"minecraft:crafting_shapeless", category:"misc", ingredients:["hypixel:" + blockName], result:[id:plank, count:1]]
+                new File(recipeDir, blockName + "_to_plank.json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(hollowRecipe))
+                def originalLog = "minecraft:" + (strippedPrefix ? "stripped_" + wood + "_log" : wood + "_log")
+                def restoreRecipe = [type:"minecraft:crafting_shapeless", category:"building", ingredients:["hypixel:" + blockName, plank, plank, plank], result:[id:originalLog, count:1]]
+                new File(recipeDir, blockName + "_restore.json").text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(restoreRecipe))
+            }
+        }
+    }
+}
+processResources.dependsOn(tasks.named("generateHollowLogResources"))
