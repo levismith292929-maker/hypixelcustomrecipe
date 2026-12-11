@@ -948,23 +948,30 @@ public final class SkyblockPlayerState {
     }
 
     private String abilityCooldownHud(ServerPlayer player) {
-        ItemStack held = player.getMainHandItem();
-        String ability = null;
-        String label = null;
-        if (held.is(ModItems.AOTE)) { ability = "aote"; label = "AOTE"; }
-        else if (held.is(DatapackItems.AOTV)) { ability = "aotv"; label = "AOTV"; }
-        else if (held.is(DatapackItems.HYPERION)) { ability = "hyperion"; label = "Hyperion"; }
-        else if (held.is(DatapackItems.ASTRAEA)) { ability = "astraea"; label = "Astraea"; }
-        else if (held.is(DatapackItems.AOTD)) { ability = "aotd"; label = "AOTD"; }
-        else if (held.is(DatapackItems.NECRONS_SCYTHE)) { ability = "necrons_scythe"; label = "Necron's Scythe"; }
-        else if (held.is(DatapackItems.ZOMBIE_SWORD)) { ability = "zombie_sword"; label = "Zombie Sword"; }
-        else if (held.is(DatapackItems.ORNATE_ZOMBIE_SWORD)) { ability = "ornate_zombie_sword"; label = "Ornate Zombie Sword"; }
-        else if (held.is(DatapackItems.EMBELLISHED_ZOMBIE_SWORD)) { ability = "embellished_zombie_sword"; label = "Embellished Zombie Sword"; }
-        else if (held.is(DatapackItems.ORE_TRACKER)) { ability = "ore_tracker"; label = "Ore Tracker"; }
+        StringBuilder cooldowns = new StringBuilder();
+        appendCooldown(cooldowns, "AOTE", mana.cooldownTicks("aote"));
+        appendCooldown(cooldowns, "AOTV", mana.cooldownTicks("aotv"));
+        appendCooldown(cooldowns, "Hyperion", mana.cooldownTicks("hyperion"));
+        appendCooldown(cooldowns, "Astraea", mana.cooldownTicks("astraea"));
+        appendCooldown(cooldowns, "AOTD", mana.cooldownTicks("aotd"));
+        appendCooldown(cooldowns, "Necron's Scythe", mana.cooldownTicks("necrons_scythe"));
+        appendCooldown(cooldowns, "Soul Blade", mana.cooldownTicks("soul_blade"));
+        appendCooldown(cooldowns, "Zombie Sword", mana.cooldownTicks("zombie_sword"));
+        appendCooldown(cooldowns, "Ornate Zombie Sword", mana.cooldownTicks("ornate_zombie_sword"));
+        appendCooldown(cooldowns, "Embellished Zombie Sword", mana.cooldownTicks("embellished_zombie_sword"));
+        appendCooldown(cooldowns, "Ore Tracker", mana.cooldownTicks("ore_tracker"));
+        appendCooldown(cooldowns, "Dash Armor", mana.cooldownTicks("dash_armor"));
+        appendCooldown(cooldowns, "Speed Talisman", mana.cooldownTicks("speed_talisman"));
+        appendCooldown(cooldowns, "Grappling Hook", GrapplingHookHandler.cooldownTicks(player));
+        return cooldowns.toString();
+    }
 
-        if (ability == null) return "";
-        int remaining = mana.cooldownTicks(ability);
-        return " | " + label + ": " + (remaining > 0 ? remaining + " ticks" : "READY");
+    private static void appendCooldown(StringBuilder hud, String label, int remainingTicks) {
+        if (remainingTicks <= 0) return;
+        if (hud.length() == 0) hud.append(" | Cooldowns: ");
+        else hud.append(" | ");
+        hud.append(label).append(' ')
+                .append(String.format(java.util.Locale.ROOT, "%.1fs", remainingTicks / 20.0D));
     }
 
     private static void stripVanillaArmorAttributes(ServerPlayer player) {
