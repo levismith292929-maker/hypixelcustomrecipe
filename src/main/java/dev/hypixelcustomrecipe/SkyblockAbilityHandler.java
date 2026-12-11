@@ -997,8 +997,8 @@ public final class SkyblockAbilityHandler {
         if (player.getOffhandItem().is(DatapackItems.HYPERION)) hasHyperion = true;
         if (player.getOffhandItem().is(DatapackItems.AOTD)) hasAotd = true;
         double best = 0.0D;
-        if (hasAotd) best = Math.max(best, estimateAbilityDamage(player, 100.0D));
-        if (hasHyperion) best = Math.max(best, estimateAbilityDamage(player, 200.0D));
+        if (hasAotd) best = Math.max(best, estimateAbilityDamage(player, 600.0D));
+        if (hasHyperion) best = Math.max(best, estimateAbilityDamage(player, 600.0D));
         return best;
     }
 
