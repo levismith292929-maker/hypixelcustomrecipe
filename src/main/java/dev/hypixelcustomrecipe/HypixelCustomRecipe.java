@@ -16,6 +16,7 @@ public final class HypixelCustomRecipe implements ModInitializer {
     public void onInitialize() {
         PolymerResourcePackUtils.addModAssets("hypixel");
         ModItems.initialize();
+        HollowLogs.initialize();
         DatapackItems.initialize();
         GemstoneItems.initialize();
         GemstoneCoreItems.initialize();
