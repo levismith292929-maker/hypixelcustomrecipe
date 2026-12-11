@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "EEE",
+    "ERE",
+    "EEE"
+  ],
+  "key": {
+    "E": [
+      "hypixel:combat_essence"
+    ],
+    "R": [
+      "hypixel:red_claw_ring"
+    ]
+  },
+  "result": {
+    "id": "hypixel:red_claw_artifact",
+    "count": 1
+  }
+}
