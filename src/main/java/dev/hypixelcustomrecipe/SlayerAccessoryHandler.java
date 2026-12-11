@@ -26,10 +26,8 @@ public final class SlayerAccessoryHandler {
         if (isZombie(type)) {
             int kills = SkyblockPlayerState.get(killer).recordZombieKill();
             if (kills == 250) {
-                give(killer, DatapackItems.ZOMBIE_RING);
                 SkyblockAdvancements.award(killer, "items", "zombie_slayer_250");
             } else if (kills == 500) {
-                give(killer, DatapackItems.ZOMBIE_RING_2);
                 SkyblockAdvancements.award(killer, "items", "zombie_slayer_500");
             }
             if (killer.getRandom().nextFloat() < 0.05F) drop(level, defeated, DatapackItems.EXTRA_ROTTEN_FLESH);
@@ -38,10 +36,8 @@ public final class SlayerAccessoryHandler {
         if (isSpider(type)) {
             int kills = SkyblockPlayerState.get(killer).recordSpiderKill();
             if (kills == 250) {
-                give(killer, DatapackItems.SPIDER_RING);
                 SkyblockAdvancements.award(killer, "items", "spider_slayer_250");
             } else if (kills == 500) {
-                give(killer, DatapackItems.SPIDER_RING_2);
                 SkyblockAdvancements.award(killer, "items", "spider_slayer_500");
             }
             if (killer.getRandom().nextFloat() < 0.05F) drop(level, defeated, DatapackItems.WEAVER_SILK);
