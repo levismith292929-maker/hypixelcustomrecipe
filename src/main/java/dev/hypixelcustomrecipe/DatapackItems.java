@@ -191,33 +191,46 @@ public final class DatapackItems {
             "A rare 5% drop from Zombies.", "Used to craft Zombie Slayer accessories.");
     public static final Item WEAVER_SILK = register("weaver_silk", "Weaver Silk", Items.STRING,
             "A rare 5% drop from Spiders.", "Used to craft Spider Slayer accessories.");
-    public static final Item ZOMBIE_RING = register("zombie_ring", "Zombie Ring", Items.ROTTEN_FLESH,
+    public static final Item ZOMBIE_RING = registerProfileHead("zombie_ring", "Zombie Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTVkOTk2Y2I1YThlNWE3MWEyNzQyNzVmNDY5NDRiOTQ0ZWVlYWNkMmUxY2FkZWY5MThiMDViODc5YTAzMzM2ZiJ9fX0=",
             "Accessory", "-15% damage taken from Undead.", "Earned by killing 250 Zombies.");
-    public static final Item ZOMBIE_RING_2 = register("zombie_ring_2", "Zombie Ring", Items.ROTTEN_FLESH,
+    public static final Item ZOMBIE_RING_2 = registerProfileHead("zombie_ring_2", "Zombie Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNTVkOTk2Y2I1YThlNWE3MWEyNzQyNzVmNDY5NDRiOTQ0ZWVlYWNkMmUxY2FkZWY5MThiMDViODc5YTAzMzM2ZiJ9fX0=",
             "Accessory", "-15% damage taken from Undead.", "Earned by killing 500 Zombies.");
-    public static final Item DEVOUR_RING = register("devour_ring", "Devour Ring", Items.GOLDEN_APPLE,
+    public static final Item DEVOUR_RING = registerProfileHead("devour_ring", "Devour Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/OGE3ZDFhNTJlOGM4ZGRhYWYwYzQyOGUxZmU0OTAxZWYzM2VmZjI1MWYyODlkZTI3MTYzOTVjYWQyMGJmMzA5YiJ9fX0=",
             "Accessory", "Heal 2% of your maximum Health on kill.", "Crafted using a Zombie Ring and Extra Rotten Flesh.");
-    public static final Item ZOMBIE_ARTIFACT = register("zombie_artifact", "Zombie Artifact", Items.ZOMBIE_HEAD,
+    public static final Item ZOMBIE_ARTIFACT = registerProfileHead("zombie_artifact", "Zombie Artifact", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDM3MTJkOWEzZTRiYjAyZDg0NzczZjliNWUxMDg2YjljMjg0NTQ2MTg2OGU3ZmFkYmVhYTkzNWMyZWJhNThmYiJ9fX0=",
             "Accessory", "-25% damage taken from Undead.", "Damage reduction does not affect bosses.");
     public static final Item REAPER_ORB = register("reaper_orb", "Reaper Orb", Items.WITHER_SKELETON_SKULL,
             "Accessory", "+2 Strength per kill in the last 5 seconds.", "Earned by getting 50 consecutive kills with Vengence without letting its buffs expire.");
-    public static final Item SPIDER_RING = register("spider_ring", "Spider Ring", Items.SPIDER_EYE,
+    public static final Item SPIDER_RING = registerProfileHead("spider_ring", "Spider Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjA5N2QwOGFkYThiZGU2OTIyODM0NWI2ZDEwNTY1Yzg1NGY3YWU5ZDI0NGExMjg5ZjFiZjlmMmU4NDk0NTU4MCJ9fX0=",
             "Accessory", "-15% damage taken from Arthropods.", "Earned by killing 250 Spiders.");
-    public static final Item SPIDER_RING_2 = register("spider_ring_2", "Spider Ring", Items.SPIDER_EYE,
+    public static final Item SPIDER_RING_2 = registerProfileHead("spider_ring_2", "Spider Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/YjA5N2QwOGFkYThiZGU2OTIyODM0NWI2ZDEwNTY1Yzg1NGY3YWU5ZDI0NGExMjg5ZjFiZjlmMmU4NDk0NTU4MCJ9fX0=",
             "Accessory", "-15% damage taken from Arthropods.", "Earned by killing 500 Spiders.");
-    public static final Item TARANTULA_TALISMAN = register("tarantula_talisman", "Tarantula Talisman", Items.FERMENTED_SPIDER_EYE,
+    public static final Item TARANTULA_TALISMAN = registerProfileHead("tarantula_talisman", "Tarantula Talisman", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/NGJkNjYxN2MxM2U5MDQ5OWQxYzhkMTU2NGNkYWU3YTk4NjU1OTRmMzNiZjBiYTA0Yzk0MWIyNDlhYTNmMzBkNCJ9fX0=",
             "Accessory", "Every 10th hit deals +10% damage.", "Crafted using a Spider Ring and Weaver Silk.");
-    public static final Item SPIDER_ARTIFACT = register("spider_artifact", "Spider Artifact", Items.COBWEB,
+    public static final Item SPIDER_ARTIFACT = registerProfileHead("spider_artifact", "Spider Artifact", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/NDQyY2Y4Y2U0ODdiNzhmYTIwM2Q1NmNmMDE0OTE0MzRiNGMzM2U1ZDIzNjgwMmM2ZDY5MTQ2YTUxNDM1YjAzZCJ9fX0=",
             "Accessory", "-25% damage taken from Arthropods.", "Damage reduction does not affect bosses.");
-    public static final Item RED_CLAW_TALISMAN = register("red_claw_talisman", "Red Claw", Items.REDSTONE,
+    public static final Item RED_CLAW_TALISMAN = registerProfileHead("red_claw_talisman", "Red Claw", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/NTlkOWIzMjdmZjgyZjZlMTA5Yjg3NDZjNDhiZmI3ZjY0MWUxNTUyODU1NDkzZGQ0MTE4YmUyNGQ1YjAyYmMwYSJ9fX0=",
             "Accessory", "+1% Crit Damage.");
-    public static final Item RED_CLAW_RING = register("red_claw_ring", "Red Claw Ring", Items.REDSTONE,
+    public static final Item RED_CLAW_RING = registerProfileHead("red_claw_ring", "Red Claw Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/MzE3YjUxZTA4NmYyMDE0NDhhNGI0NWIwYjkxZTk3ZmFmNGQxNzM5MDcxNDgwYmU2ZDVjYWIwYTA1NDUxMjE2NCJ9fX0=",
             "Accessory", "+3% Crit Damage.");
-    public static final Item RED_CLAW_ARTIFACT = register("red_claw_artifact", "Red Claw Artifact", Items.REDSTONE_BLOCK,
+    public static final Item RED_CLAW_ARTIFACT = registerProfileHead("red_claw_artifact", "Red Claw Artifact", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/Y2FmNTliOGFhMGY4MzU0NmVmMGQxNzhjY2Y4N2U3ZWQ4OGNmNzg1OGNhYWU3OWIzNjMzY2JkNzViNjUwNTI1ZiJ9fX0=",
             "Accessory", "+5% Crit Damage.");
-    public static final Item HUNTER_TALISMAN = register("hunter_talisman", "Hunter Talisman", Items.BONE,
+    public static final Item HUNTER_TALISMAN = registerProfileHead("hunter_talisman", "Hunter Talisman", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/NWM1NzdlN2QzMWU1ZTA0YzJjZTcxZTEzZTM5NjIxOTJkODBiZDU0YjU1ZWZhYWNhYWVhMTI5NjZmZTI3YmY5In19fQ==",
             "Accessory", "+2 Combat XP per kill.", "Granted at Combat Level 10.");
-    public static final Item HUNTER_RING = register("hunter_ring", "Hunter Ring", Items.BONE_BLOCK,
+    public static final Item HUNTER_RING = registerProfileHead("hunter_ring", "Hunter Ring", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5minecraft.net/texture/NWM1NzdlN2QzMWU1ZTA0YzJjZTcxZTEzZTM5NjIxOTJkODBiZDU0YjU1ZWZhYWNhYWVhMTI5NjZmZTI3YmY5In19fQ==",
             "Accessory", "+5 Combat XP per kill.", "Granted at Combat Level 25.");
     public static final Item MANA_AMPLIFIER = register("mana_amplifier", "Mana Syphon", Items.BARRIER,
             "Accessory", "Maximum Mana: x7",
