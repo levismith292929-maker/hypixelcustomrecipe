@@ -452,14 +452,13 @@ public final class ModArmorItems {
             if (set.id.equals("dash")) {
                 lore.add(ItemFormatting.lore("Passive Ability: DASH"));
                 lore.add(ItemFormatting.lore("Right Click with an empty hand to dash."));
-                lore.add(ItemFormatting.lore("Cooldown: 5 ticks"));
+                lore.add(ItemFormatting.lore("Cooldown: 4 ticks (0.2 seconds)"));
                 lore.add(ItemFormatting.lore("1 Piece: 3 block dash - 1% Max Mana"));
                 lore.add(ItemFormatting.lore("2 Pieces: 6 block dash - 3% Max Mana"));
                 lore.add(ItemFormatting.lore("3 Pieces: 9 block dash - 5% Max Mana"));
                 lore.add(ItemFormatting.lore("4 Pieces: 12 block dash - 6% Max Mana"));
                 lore.add(ItemFormatting.lore("Speed Talisman alone: 10 block dash - 5% Max Mana"));
                 lore.add(ItemFormatting.lore("With Speed Talisman: +5 blocks and +4 percentage points to Mana cost."));
-                lore.add(ItemFormatting.lore("Cooldown: 5 ticks"));
             }
             if (set.id.equals("knight")) {
                 lore.add(ItemFormatting.lore("Full Set Bonus: Knight's Resolve"));
