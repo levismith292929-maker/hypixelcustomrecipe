@@ -229,9 +229,33 @@ public final class SkyblockAbilityHandler {
         return SkyblockPlayerState.get(player).mana();
     }
 
+    /** Shows the remaining cooldown in the action bar when an ability is attempted early. */
+    public static boolean showCooldownMessage(ServerPlayer player, String itemName, int remainingTicks) {
+        if (remainingTicks <= 0) return false;
+        String remaining = String.format(java.util.Locale.ROOT, "%.1fs", remainingTicks / 20.0D);
+        player.displayClientMessage(Component.literal(itemName + " cooldown: " + remaining + " remaining")
+                .withStyle(style -> style.withColor(0x55AAFF)), true);
+        return true;
+    }
+
+    private static String abilityDisplayName(String id) {
+        return switch (id) {
+            case "aote" -> "Aspect of the End";
+            case "aotv" -> "Aspect of the Void";
+            case "hyperion" -> "Hyperion";
+            case "astraea" -> "Astraea";
+            case "aotd" -> "Aspect of the Dragon";
+            case "soul_blade" -> "Soul Blade";
+            case "zombie_sword" -> "Zombie Sword";
+            case "ornate_zombie_sword" -> "Ornate Zombie Sword";
+            case "embellished_zombie_sword" -> "Embellished Zombie Sword";
+            default -> id.replace('_', ' ');
+        };
+    }
+
     private static boolean beginAbility(ServerPlayer player, String id, int cost, int cooldown) {
         SkyblockManaState mana = mana(player);
-        if (mana.isOnCooldown(id)) return false;
+        if (showCooldownMessage(player, abilityDisplayName(id), mana.cooldownTicks(id))) return false;
         int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, cost);
         if (!mana.spend(adjustedCost)) {
             player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
@@ -285,10 +309,7 @@ public final class SkyblockAbilityHandler {
 
     private static void dash(ServerPlayer player, String abilityId, int cost, int distance) {
         SkyblockManaState mana = mana(player);
-        if (mana.isOnCooldown(abilityId)) {
-            player.sendSystemMessage(Component.literal("Dash is on cooldown!"));
-            return;
-        }
+        if (showCooldownMessage(player, "Dash", mana.cooldownTicks(abilityId))) return;
         int adjustedCost = AccessoryBag.adjustAbilityManaCost(player, cost);
         if (!mana.spend(adjustedCost)) {
             player.sendSystemMessage(Component.literal("Not enough mana! (" + adjustedCost + " required)"));
@@ -375,7 +396,7 @@ public final class SkyblockAbilityHandler {
     private static void useHyperion(ServerPlayer player) {
         if (!beginAbility(player, "hyperion", 150, 20)) return;
         ServerLevel level = (ServerLevel) player.level();
-        double baseDamage = 200.0;
+        double baseDamage = 600.0;
         DamageSource source = level.damageSources().explosion(null, player);
         for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(5.0), entity -> isValidCombatTarget(entity, player)
@@ -401,7 +422,7 @@ public final class SkyblockAbilityHandler {
         if (!beginAbility(player, "aotd", 80, 12)) return;
         Vec3 direction = player.getLookAngle().normalize();
         Vec3 origin = player.getEyePosition().add(direction.scale(0.3)).add(0.0, -0.1, 0.0);
-        double baseDamage = 100.0;
+        double baseDamage = 600.0;
         ACTIVE_BREATHS.put(player.getUUID(), new BreathState(origin, direction, baseDamage));
         playSound(player, net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, 1.0F, 1.0F);
     }
@@ -528,10 +549,7 @@ public final class SkyblockAbilityHandler {
                 && SkyblockPlayerState.get(player).activePet() == SkyblockPlayerState.Pet.NECRON;
         if (soulBlade) {
             SkyblockManaState soulMana = mana(player);
-            if (soulMana.isOnCooldown(abilityId)) {
-                player.sendSystemMessage(Component.literal("Soul Blade is recharging!"));
-                return;
-            }
+            if (showCooldownMessage(player, "Soul Blade", soulMana.cooldownTicks(abilityId))) return;
             // Deduct a literal 100 Mana. Do not pass this through accessory,
             // intelligence, percentage, or maximum-mana cost scaling.
             if (soulMana.currentMana() < 100) {
