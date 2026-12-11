@@ -31,7 +31,7 @@ public final class AutoPickupHandler {
     private AutoPickupHandler() {}
 
     private record PendingDrops(ServerLevel level, ServerPlayer player, AABB area,
-                                Set<UUID> existingEntities, int ticksRemaining) {}
+                                Set<UUID> existingEntities, int ticksRemaining, boolean awardFarmingXp) {}
 
     private static final ConcurrentHashMap<UUID, Set<UUID>> BREAK_SNAPSHOTS =
             new ConcurrentHashMap<>();
@@ -52,7 +52,9 @@ public final class AutoPickupHandler {
             if (!(world instanceof ServerLevel level) || !(player instanceof ServerPlayer serverPlayer)) return;
             Set<UUID> existing = BREAK_SNAPSHOTS.remove(serverPlayer.getUUID());
             if (existing == null) existing = Set.of();
-            schedule(level, serverPlayer, blockDropArea(pos, state), existing);
+            boolean awardFarmingXp = FarmingHandler.isCrop(state)
+                    && FarmingHandler.shouldAwardFarmingExperience(level, pos, state);
+            schedule(level, serverPlayer, blockDropArea(pos, state), existing, awardFarmingXp);
         });
 
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
@@ -69,7 +71,7 @@ public final class AutoPickupHandler {
                     || !(damageSource.getEntity() instanceof ServerPlayer player)) return;
             Set<UUID> existing = DEATH_SNAPSHOTS.remove(entity.getUUID());
             if (existing == null) existing = Set.of();
-            schedule(level, player, entity.getBoundingBox().inflate(3.0D), existing);
+            schedule(level, player, entity.getBoundingBox().inflate(3.0D), existing, false);
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
@@ -96,7 +98,7 @@ public final class AutoPickupHandler {
     /** Schedule only item entities created by a secondary block break for normal sack pickup. */
     public static void collectFreshDrops(ServerLevel level, ServerPlayer player, AABB area,
                                          Set<UUID> existingEntities) {
-        schedule(level, player, area, existingEntities == null ? Set.of() : existingEntities);
+        schedule(level, player, area, existingEntities == null ? Set.of() : existingEntities, false);
     }
 
     private static Set<UUID> snapshot(ServerLevel level, AABB area) {
@@ -108,9 +110,9 @@ public final class AutoPickupHandler {
     }
 
     private static void schedule(ServerLevel level, ServerPlayer player, AABB area,
-                                 Set<UUID> existingEntities) {
+                                 Set<UUID> existingEntities, boolean awardFarmingXp) {
         synchronized (PENDING) {
-            PENDING.add(new PendingDrops(level, player, area, existingEntities, 2));
+            PENDING.add(new PendingDrops(level, player, area, existingEntities, 2, awardFarmingXp));
         }
     }
 
@@ -122,16 +124,25 @@ public final class AutoPickupHandler {
                         || pending.player().level() != pending.level()) continue;
 
                 boolean foundFresh = false;
+                int farmingExperience = 0;
                 for (ItemEntity drop : pending.level().getEntitiesOfClass(
                         ItemEntity.class, pending.area(),
                         item -> item.isAlive() && !pending.existingEntities().contains(item.getUUID())
                                 && !item.getItem().isEmpty())) {
                     foundFresh = true;
+                    // Count original crop products before Auto-Smelt or sack pickup can alter them.
+                    if (pending.awardFarmingXp() && SackHandler.isFarmingXpItem(drop.getItem())) {
+                        farmingExperience += drop.getItem().getCount();
+                    }
                     ItemStackCollector.collect(pending.player(), drop);
+                }
+                if (farmingExperience > 0) {
+                    SkyblockPlayerState.get(pending.player())
+                            .addFarmingExperience(pending.player(), farmingExperience);
                 }
                 if (!foundFresh && pending.ticksRemaining() > 1) {
                     next.add(new PendingDrops(pending.level(), pending.player(), pending.area(),
-                            pending.existingEntities(), pending.ticksRemaining() - 1));
+                            pending.existingEntities(), pending.ticksRemaining() - 1, pending.awardFarmingXp()));
                 }
             }
             PENDING.clear();
