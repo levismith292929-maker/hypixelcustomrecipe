@@ -91,7 +91,20 @@ public final class HollowLogs {
         if (!level.setBlock(pos, hollowState, Block.UPDATE_ALL)) return InteractionResult.FAIL;
 
         String wood = oldId.getPath().replace("stripped_", "").replace("_log", "");
-        Item planks = switch (wood) {\n            case "oak" -> Items.OAK_PLANKS;\n            case "spruce" -> Items.SPRUCE_PLANKS;\n            case "birch" -> Items.BIRCH_PLANKS;\n            case "jungle" -> Items.JUNGLE_PLANKS;\n            case "acacia" -> Items.ACACIA_PLANKS;\n            case "dark_oak" -> Items.DARK_OAK_PLANKS;\n            case "mangrove" -> Items.MANGROVE_PLANKS;\n            case "cherry" -> Items.CHERRY_PLANKS;\n            case "pale_oak" -> Items.PALE_OAK_PLANKS;\n            case "crimson" -> Items.CRIMSON_PLANKS;\n            case "warped" -> Items.WARPED_PLANKS;\n            default -> Items.AIR;\n        };
+        Item planks = switch (wood) {
+            case "oak" -> Items.OAK_PLANKS;
+            case "spruce" -> Items.SPRUCE_PLANKS;
+            case "birch" -> Items.BIRCH_PLANKS;
+            case "jungle" -> Items.JUNGLE_PLANKS;
+            case "acacia" -> Items.ACACIA_PLANKS;
+            case "dark_oak" -> Items.DARK_OAK_PLANKS;
+            case "mangrove" -> Items.MANGROVE_PLANKS;
+            case "cherry" -> Items.CHERRY_PLANKS;
+            case "pale_oak" -> Items.PALE_OAK_PLANKS;
+            case "crimson" -> Items.CRIMSON_PLANKS;
+            case "warped" -> Items.WARPED_PLANKS;
+            default -> Items.AIR;
+        };
         ItemStack reward = new ItemStack(planks, 3);
         if (!player.getInventory().add(reward)) {
             player.drop(reward, false);
