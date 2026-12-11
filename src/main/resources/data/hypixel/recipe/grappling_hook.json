@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "show_notification": true,
+  "category": "equipment",
+  "pattern": [
+    "inc",
+    "icn",
+    "rii"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "n": "minecraft:iron_nugget",
+    "c": "minecraft:chain",
+    "r": "minecraft:fishing_rod"
+  },
+  "result": {
+    "id": "hypixel:grappling_hook",
+    "count": 1
+  }
+}
