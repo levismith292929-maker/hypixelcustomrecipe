@@ -50,6 +50,7 @@ public final class SkyblockAbilityHandler {
     }
 
     public static void initialize() {
+        GrapplingHookHandler.initialize();
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay()
                 .register(DashRequestPayload.TYPE, DashRequestPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay()
@@ -155,6 +156,8 @@ public final class SkyblockAbilityHandler {
 
             if (stack.isEmpty()) {
                 return InteractionResult.PASS;
+            } else if (stack.is(ModItems.GRAPPLING_HOOK)) {
+                GrapplingHookHandler.use(serverPlayer);
             } else if (stack.is(ModItems.AOTE)) {
                 useAote(serverPlayer);
             } else if (stack.is(DatapackItems.AOTV)) {
