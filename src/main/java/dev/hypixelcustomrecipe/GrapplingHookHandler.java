@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Display;
@@ -123,7 +123,7 @@ public final class GrapplingHookHandler {
         double distance = offset.length();
         int count = Math.max(1, Math.min(MAX_CHAIN_DISPLAYS, (int) Math.ceil(distance / CHAIN_SPACING)));
         Direction.Axis axis = dominantAxis(offset);
-        var chainBlock = BuiltInRegistries.BLOCK.getValue(ResourceLocation.withDefaultNamespace("chain"));
+        var chainBlock = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("chain"));
         var chainState = chainBlock.defaultBlockState();
         if (chainState.hasProperty(BlockStateProperties.AXIS)) {
             chainState = chainState.setValue(BlockStateProperties.AXIS, axis);
