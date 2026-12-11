@@ -203,7 +203,8 @@ public final class DatapackItems {
     public static final Item ZOMBIE_ARTIFACT = registerProfileHead("zombie_artifact", "Zombie Artifact", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZDM3MTJkOWEzZTRiYjAyZDg0NzczZjliNWUxMDg2YjljMjg0NTQ2MTg2OGU3ZmFkYmVhYTkzNWMyZWJhNThmYiJ9fX0=",
             "Accessory", "-25% damage taken from Undead.", "Damage reduction does not affect bosses.");
-    public static final Item REAPER_ORB = register("reaper_orb", "Reaper Orb", Items.WITHER_SKELETON_SKULL,
+    public static final Item REAPER_ORB = registerProfileHead("reaper_orb", "Reaper Orb", null,
+            "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvOTRkMTlmYzM3ZjI2ZjAwZWIzNmVlNTNjYWMxYjliMDhjOTY4YjYxMWIxNGM4YWZlOGUwYzUwNmNlMzhhNmUyMyJ9fX0=",
             "Accessory", "+2 Strength per kill in the last 5 seconds.", "Earned by getting 50 consecutive kills with Vengence without letting its buffs expire.");
     public static final Item SPIDER_RING = registerProfileHead("spider_ring", "Spider Ring", null,
             "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYjA5N2QwOGFkYThiZGU2OTIyODM0NWI2ZDEwNTY1Yzg1NGY3YWU5ZDI0NGExMjg5ZjFiZjlmMmU4NDk0NTU4MCJ9fX0=",
