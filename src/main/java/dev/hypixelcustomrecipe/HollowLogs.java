@@ -136,13 +136,13 @@ public final class HollowLogs {
         }
 
         private static VoxelShape tubeX() {
-            return Shapes.or(Shapes.box(0,0,0,1,1,1), Shapes.box(0,0,0,1,1,1));
+            return Shapes.or(Shapes.box(0,0,0,1,0.125,1), Shapes.box(0,0.875,0,1,1,1), Shapes.box(0,0.125,0,0.125,0.875,1), Shapes.box(0.875,0.125,0,1,0.875,1));
         }
         private static VoxelShape tubeY() {
-            return Shapes.or(Shapes.box(0,0,0,1,1,1), Shapes.box(0,0,0,1,1,1));
+            return Shapes.or(Shapes.box(0,0,0.0,1,1,0.125), Shapes.box(0,0,0.875,1,1,1), Shapes.box(0,0,0.125,0.125,1,0.875), Shapes.box(0.875,0,0.125,1,1,0.875));
         }
         private static VoxelShape tubeZ() {
-            return Shapes.or(Shapes.box(0,0,0,1,1,1), Shapes.box(0,0,0,1,1,1));
+            return Shapes.or(Shapes.box(0,0,0,1,0.125,1), Shapes.box(0,0.875,0,1,1,1), Shapes.box(0,0.125,0,0.125,0.875,1), Shapes.box(0.875,0.125,0,1,0.875,1));
         }
     }
 }
