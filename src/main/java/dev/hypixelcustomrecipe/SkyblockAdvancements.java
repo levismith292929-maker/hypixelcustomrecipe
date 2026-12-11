@@ -182,10 +182,12 @@ public final class SkyblockAdvancements {
   String key = category + "/" + achievement;
   return switch (key) {
    case "items/hidden", "items/rarest_block", "super_hidden/mafia", "super_hidden/not_gonna_work_bud" -> "No reward";
-   case "items/zombie_slayer_250", "items/spider_slayer_250", "voidridden/first_kill",
-        "wither_trial/first_trial" -> "1,500 Combat XP";
-   case "items/zombie_slayer_500", "items/spider_slayer_500" -> "2,500 Combat XP";
-   case "items/overqualified", "items/weak", "voidridden/beast" -> "1,000 Combat XP";
+   case "items/zombie_slayer_250" -> "Zombie Ring + 1,500 Combat XP";
+   case "items/spider_slayer_250" -> "Spider Ring + 1,500 Combat XP";
+   case "items/zombie_slayer_500" -> "Zombie Ring (Tier II) + 2,500 Combat XP";
+   case "items/spider_slayer_500" -> "Spider Ring (Tier II) + 2,500 Combat XP";
+   case "voidridden/first_kill", "wither_trial/first_trial" -> "1,500 Combat XP";
+      case "items/overqualified", "items/weak", "voidridden/beast" -> "1,000 Combat XP";
    case "items/reaper_orb_50" -> "5,000 Combat XP";
    case "voidridden/beast_plus" -> "2,500 Combat XP";
    case "voidridden/beast_plus_plus" -> "5,000 Combat XP";
@@ -222,13 +224,31 @@ public final class SkyblockAdvancements {
    default -> "1,000 Coins";
   };
  }
+ private static void giveClaimedItem(ServerPlayer player, net.minecraft.world.item.Item item) {
+  ItemStack reward = new ItemStack(item);
+  if (!player.getInventory().add(reward)) player.drop(reward, false);
+ }
  private static void grantReward(ServerPlayer player, String category, String achievement) {
   SkyblockPlayerState state = SkyblockPlayerState.get(player);
   String key = category + "/" + achievement;
   switch (key) {
-   case "items/zombie_slayer_250", "items/spider_slayer_250", "voidridden/first_kill",
-        "wither_trial/first_trial" -> state.addCombatExperience(player, 1500);
-   case "items/zombie_slayer_500", "items/spider_slayer_500" -> state.addCombatExperience(player, 2500);
+   case "items/zombie_slayer_250" -> {
+    giveClaimedItem(player, DatapackItems.ZOMBIE_RING);
+    state.addCombatExperience(player, 1500);
+   }
+   case "items/spider_slayer_250" -> {
+    giveClaimedItem(player, DatapackItems.SPIDER_RING);
+    state.addCombatExperience(player, 1500);
+   }
+   case "items/zombie_slayer_500" -> {
+    giveClaimedItem(player, DatapackItems.ZOMBIE_RING_2);
+    state.addCombatExperience(player, 2500);
+   }
+   case "items/spider_slayer_500" -> {
+    giveClaimedItem(player, DatapackItems.SPIDER_RING_2);
+    state.addCombatExperience(player, 2500);
+   }
+   case "voidridden/first_kill", "wither_trial/first_trial" -> state.addCombatExperience(player, 1500);
    case "items/overqualified", "items/weak", "voidridden/beast" -> state.addCombatExperience(player, 1000);
    case "items/reaper_orb_50" -> state.addCombatExperience(player, 5000);
    case "voidridden/beast_plus" -> state.addCombatExperience(player, 2500);
