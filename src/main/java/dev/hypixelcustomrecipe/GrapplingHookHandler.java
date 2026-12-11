@@ -59,6 +59,10 @@ public final class GrapplingHookHandler {
         });
     }
 
+    public static int cooldownTicks(ServerPlayer player) {
+        return COOLDOWNS.getOrDefault(player.getUUID(), 0);
+    }
+
     public static void use(ServerPlayer player) {
         UUID id = player.getUUID();
         int remainingCooldown = COOLDOWNS.getOrDefault(id, 0);
