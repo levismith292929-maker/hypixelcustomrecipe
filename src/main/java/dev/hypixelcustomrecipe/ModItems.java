@@ -140,7 +140,8 @@ public final class ModItems {
                 .component(DataComponents.LORE, new ItemLore(java.util.List.of(
                         ItemFormatting.lore("Right-click to launch a grappling hook."),
                         ItemFormatting.lore("Pulls you toward the block it catches."),
-                        ItemFormatting.lore("Range: 32 blocks"),
+                        ItemFormatting.lore("Range: 20 blocks"),
+                        ItemFormatting.lore("Mana Cost: 100"),
                         ItemFormatting.lore("Cooldown: 0.75 seconds"))));
         return Registry.register(BuiltInRegistries.ITEM, key,
                 new TexturedPolymerItem(properties, Items.FISHING_ROD, model));
