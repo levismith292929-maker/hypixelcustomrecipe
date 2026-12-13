@@ -119,7 +119,10 @@ public final class HollowLogs {
     }
 
     private static void updateCrawlPose(ServerPlayer player) {
-        boolean shouldCrawl = false;
+        // Regular hollow logs never initiate crawling. Their collision opening is
+        // low enough that only a player already in the swimming/crawl pose can enter.
+        // This tick handler only restores the player's standing pose after leaving.
+        boolean insideHorizontalHollowLog = false;
         BlockPos origin = player.blockPosition();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, -1), origin.offset(1, 1, 1))) {
             BlockState state = player.level().getBlockState(pos);
@@ -135,15 +138,13 @@ public final class HollowLogs {
                     ? Math.abs(player.getX() - (pos.getX() + 0.5))
                     : Math.abs(player.getZ() - (pos.getZ() + 0.5));
             if (verticalOffset < 0.8 && acrossOffset < 0.3 && alongOffset < 1.25) {
-                shouldCrawl = true;
+                insideHorizontalHollowLog = true;
                 break;
             }
         }
 
-        if (shouldCrawl) {
-            player.setSwimming(true);
-            player.setPose(Pose.SWIMMING);
-        } else if (!player.isInWater() && !player.isFallFlying() && player.getPose() == Pose.SWIMMING) {
+        if (!insideHorizontalHollowLog && !player.isInWater() && !player.isFallFlying()
+                && player.getPose() == Pose.SWIMMING) {
             player.setSwimming(false);
             player.setPose(Pose.STANDING);
         }
