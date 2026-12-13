@@ -18,11 +18,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -118,20 +117,13 @@ public final class HollowLogs {
         };
     }
 
-    private static final class HollowLogBlock extends Block {
-        private static final EnumProperty<Direction.Axis> AXIS = BlockStateProperties.AXIS;
+    private static final class HollowLogBlock extends RotatedPillarBlock {
         private static final VoxelShape X_SHAPE = tubeX();
         private static final VoxelShape Y_SHAPE = tubeY();
         private static final VoxelShape Z_SHAPE = tubeZ();
 
         private HollowLogBlock(Properties properties) {
             super(properties);
-            registerDefaultState(defaultBlockState().setValue(AXIS, Direction.Axis.Y));
-        }
-
-        @Override
-        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-            builder.add(AXIS);
         }
 
         @Override
