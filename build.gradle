@@ -96,7 +96,7 @@ tasks.register("generateHollowLogResources") {
             def textureDir = new File(root, "assets/hypixel/textures/block")
             textureDir.mkdirs()
             woods.each { wood ->
-                ["\${wood.texture}_side.png", "\${wood.texture}_top.png", "\${wood.planks}.png"].each { fileName ->
+                ["${wood.texture}_side.png", "${wood.texture}_top.png", "${wood.planks}.png"].each { fileName ->
                     int paletteSize = textureData.readUnsignedByte()
                     int[] palette = new int[paletteSize]
                     for (int p = 0; p < paletteSize; p++) {
