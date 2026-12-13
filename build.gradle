@@ -55,15 +55,15 @@ base {
 }
 
 
-// Generate hollow-log assets from the supplied Blockbench model and texture archive.
+// Generate hollow-log assets from the supplied Blockbench model and texture sheet.
 def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
 def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json")
-def hollowLogTextureArchiveFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures.zip")
+def hollowLogTextureSheetFile = layout.projectDirectory.file("src/main/templates/hollow_log_texture_sheet.png")
 sourceSets.main.resources.srcDir(hollowLogResourcesDir)
 
 tasks.register("generateHollowLogResources") {
     inputs.file(hollowLogTemplateFile)
-    inputs.file(hollowLogTextureArchiveFile)
+    inputs.file(hollowLogTextureSheetFile)
     outputs.dir(hollowLogResourcesDir)
     doLast {
         def root = hollowLogResourcesDir.get().asFile
@@ -82,21 +82,19 @@ tasks.register("generateHollowLogResources") {
             [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"]
         ]
 
-        def textureZip = new java.util.zip.ZipFile(hollowLogTextureArchiveFile.asFile)
-        try {
-            def textureDir = new File(root, "assets/hypixel/textures/block")
-            textureDir.mkdirs()
-            woods.each { wood ->
-                ["\${wood.texture}_side.png", "\${wood.texture}_top.png", "\${wood.planks}.png"].each { fileName ->
-                    def entry = textureZip.getEntry(fileName)
-                    if (entry == null) throw new GradleException("Missing supplied hollow-log texture: " + fileName)
-                    new File(textureDir, fileName).withOutputStream { out ->
-                        textureZip.getInputStream(entry).withCloseable { input -> input.transferTo(out) }
-                    }
-                }
+        def sheet = javax.imageio.ImageIO.read(hollowLogTextureSheetFile.asFile)
+        if (sheet == null || sheet.width != 16 || sheet.height < woods.size() * 48) {
+            throw new GradleException("The supplied hollow-log texture sheet must be 16 pixels wide and contain 30 16x16 tiles.")
+        }
+        def textureDir = new File(root, "assets/hypixel/textures/block")
+        textureDir.mkdirs()
+        int tileIndex = 0
+        woods.each { wood ->
+            ["\${wood.texture}_side.png", "\${wood.texture}_top.png", "\${wood.planks}.png"].each { fileName ->
+                def tile = sheet.getSubimage(0, tileIndex * 16, 16, 16)
+                javax.imageio.ImageIO.write(tile, "png", new File(textureDir, fileName))
+                tileIndex++
             }
-        } finally {
-            textureZip.close()
         }
 
         woods.each { wood ->
