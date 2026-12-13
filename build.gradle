@@ -69,7 +69,7 @@ tasks.register("generateHollowLogResources") {
     outputs.dir(hollowLogResourcesDir)
     doLast {
         def root = hollowLogResourcesDir.get().asFile
-        delete root
+        root.deleteDir()
         def template = new groovy.json.JsonSlurper().parse(hollowLogTemplateFile.asFile)
         // This order matches the exact tile order in the uploaded texture data.
         def woods = [
