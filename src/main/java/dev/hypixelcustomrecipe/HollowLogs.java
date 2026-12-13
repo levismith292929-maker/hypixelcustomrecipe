@@ -8,7 +8,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.IntProperty;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -40,7 +41,7 @@ public final class HollowLogs {
     };
     private static final Map<String, Block> HOLLOW = new LinkedHashMap<>();
     public static Item WOOD_CHISEL;
-    private static final IntProperty CORNER = IntProperty.create("corner", 0, 4);
+    private static final IntegerProperty CORNER = IntegerProperty.create("corner", 0, 4);
 
     private HollowLogs() {}
 
@@ -238,13 +239,12 @@ public final class HollowLogs {
         }
 
         @Override
-        public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState,
-                             boolean movedByPiston) {
-            if (!level.isClientSide() && state.getBlock() != newState.getBlock()
-                    && state.getValue(CORNER) > 0) {
+        protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level,
+                                                   BlockPos pos, boolean movedByPiston) {
+            if (state.getValue(CORNER) > 0) {
                 dismantleLarge(level, pos, state);
             }
-            super.onRemove(state, level, pos, newState, movedByPiston);
+            super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
         }
 
         @Override
