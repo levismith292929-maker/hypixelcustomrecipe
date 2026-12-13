@@ -86,8 +86,13 @@ tasks.register("generateHollowLogResources") {
             [source: "pale_oak_log", texture: "pale_oak_log", planks: "pale_oak_planks", display: "Pale Oak"],
             [source: "spruce_log", texture: "spruce_log", planks: "spruce_planks", display: "Spruce"],
             [source: "crimson_stem", texture: "crimson_stem", planks: "crimson_planks", display: "Crimson"],
-            [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"]
+            [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"],
+            // Retain these entries only to consume their legacy texture tiles;
+            // they are excluded from generated hollow-log blocks and recipes.
+            [source: "bamboo_block", texture: "bamboo_block", planks: "bamboo_planks", display: "Bamboo"],
+            [source: "poplar_log", texture: "poplar_log", planks: "poplar_planks", display: "Poplar"]
         ]
+        def supportedWoods = woods.take(10)
 
         def textureDir = new File(root, "assets/hypixel/textures/block")
         textureDir.mkdirs()
@@ -132,7 +137,7 @@ tasks.register("generateHollowLogResources") {
         }
         if (tileIndex != woods.size() * 3) throw new GradleException("Not all hollow-log textures were generated.");
 
-        woods.each { wood ->
+        supportedWoods.each { wood ->
             ["", "stripped_"].each { strippedPrefix ->
                 def sourcePath = strippedPrefix + wood.source
                 def blockName = "hollow_" + sourcePath
