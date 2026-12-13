@@ -57,7 +57,7 @@ base {
 
 // Generate hollow-log assets from the supplied Blockbench model and lossless texture data.
 def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
-def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json")
+def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json.b64")
 def hollowLogTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures.dat.b64")
 def hollowLogExtraTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures_extra.dat.b64")
 sourceSets.main.resources.srcDir(hollowLogResourcesDir)
