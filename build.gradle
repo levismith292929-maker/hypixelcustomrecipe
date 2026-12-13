@@ -59,11 +59,13 @@ base {
 def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
 def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json")
 def hollowLogTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures.dat.b64")
+def hollowLogExtraTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures_extra.dat.b64")
 sourceSets.main.resources.srcDir(hollowLogResourcesDir)
 
 tasks.register("generateHollowLogResources") {
     inputs.file(hollowLogTemplateFile)
     inputs.file(hollowLogTextureDataFile)
+    inputs.file(hollowLogExtraTextureDataFile)
     outputs.dir(hollowLogResourcesDir)
     doLast {
         def root = hollowLogResourcesDir.get().asFile
@@ -80,23 +82,29 @@ tasks.register("generateHollowLogResources") {
             [source: "pale_oak_log", texture: "pale_oak_log", planks: "pale_oak_planks", display: "Pale Oak"],
             [source: "spruce_log", texture: "spruce_log", planks: "spruce_planks", display: "Spruce"],
             [source: "crimson_stem", texture: "crimson_stem", planks: "crimson_planks", display: "Crimson"],
-            [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"]
+            [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"],
+            [source: "bamboo_block", texture: "bamboo_block", planks: "bamboo_planks", display: "Bamboo"],
+            [source: "poplar_log", texture: "poplar_log", planks: "poplar_planks", display: "Poplar"]
         ]
 
-        def encoded = hollowLogTextureDataFile.asFile.text.trim()
-        def inflated = new java.util.zip.InflaterInputStream(
-            new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(encoded)))
-        def textureData = new java.io.DataInputStream(inflated)
-        try {
-            byte[] magic = new byte[5]
-            textureData.readFully(magic)
-            if (new String(magic, "US-ASCII") != "HLTX1") throw new GradleException("Invalid hollow-log texture data header.")
-            int tileCount = textureData.readUnsignedShort()
-            if (tileCount != woods.size() * 3) throw new GradleException("Hollow-log texture data must contain exactly 30 tiles.")
-            def textureDir = new File(root, "assets/hypixel/textures/block")
-            textureDir.mkdirs()
-            woods.each { wood ->
-                ["${wood.texture}_side.png", "${wood.texture}_top.png", "${wood.planks}.png"].each { fileName ->
+        def textureDir = new File(root, "assets/hypixel/textures/block")
+        textureDir.mkdirs()
+        int tileIndex = 0
+        [hollowLogTextureDataFile.asFile, hollowLogExtraTextureDataFile.asFile].each { dataFile ->
+            def encoded = dataFile.text.trim()
+            def inflated = new java.util.zip.InflaterInputStream(
+                new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(encoded)))
+            def textureData = new java.io.DataInputStream(inflated)
+            try {
+                byte[] magic = new byte[5]
+                textureData.readFully(magic)
+                if (new String(magic, "US-ASCII") != "HLTX1") throw new GradleException("Invalid hollow-log texture data header.")
+                int tileCount = textureData.readUnsignedShort()
+                int expectedTileCount = dataFile == hollowLogTextureDataFile.asFile ? 30 : 6
+                if (tileCount != expectedTileCount) throw new GradleException("Unexpected hollow-log texture tile count in " + dataFile.name)
+                for (int localTile = 0; localTile < tileCount; localTile++) {
+                    def wood = woods[tileIndex.intdiv(3)]
+                    def fileName = ["${wood.texture}_side.png", "${wood.texture}_top.png", "${wood.planks}.png"][tileIndex % 3]
                     int paletteSize = textureData.readUnsignedByte()
                     int[] palette = new int[paletteSize]
                     for (int p = 0; p < paletteSize; p++) {
@@ -114,11 +122,13 @@ tasks.register("generateHollowLogResources") {
                         }
                     }
                     javax.imageio.ImageIO.write(image, "png", new File(textureDir, fileName))
+                    tileIndex++
                 }
+            } finally {
+                textureData.close()
             }
-        } finally {
-            textureData.close()
         }
+        if (tileIndex != woods.size() * 3) throw new GradleException("Not all hollow-log textures were generated.");
 
         woods.each { wood ->
             ["", "stripped_"].each { strippedPrefix ->
