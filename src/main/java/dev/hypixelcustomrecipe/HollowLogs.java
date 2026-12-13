@@ -200,16 +200,9 @@ public final class HollowLogs {
         protected VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter world,
                                                BlockPos pos, CollisionContext context) {
             Direction.Axis axis = state.getValue(RotatedPillarBlock.AXIS);
-            Entity entity = context.getEntity();
-            // A normal horizontal hollow log is a crawlspace, not an automatic
-            // crawling trigger. Standing players collide with it; only players
-            // who are already in the swimming/crawling pose can enter it.
-            if (entity instanceof Player player && axis != Direction.Axis.Y
-                    && player.getPose() != Pose.SWIMMING) {
-                return Shapes.block();
-            }
-            // Other entities cannot use the single-log crawlspace.
-            if (entity != null && !(entity instanceof Player)) return Shapes.block();
+            // CollisionContext in this Minecraft version deliberately does not
+            // expose the colliding entity. Keep the hollow tunnel's physical
+            // opening here; entity-specific traversal is handled separately.
             return shape(state);
         }
 
@@ -253,10 +246,9 @@ public final class HollowLogs {
         @Override
         protected VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter world,
                                                BlockPos pos, CollisionContext context) {
-            Entity entity = context.getEntity();
-            if (entity != null && fitsLargeOpening(entity, pos, state.getValue(RotatedPillarBlock.AXIS))) {
-                return Shapes.empty();
-            }
+            // CollisionContext has no entity accessor in this MC version.
+            // Use the model's open tunnel collision; entity fit restrictions
+            // require a dedicated entity collision hook.
             return shape(state);
         }
 

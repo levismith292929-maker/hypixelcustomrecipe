@@ -70,7 +70,11 @@ tasks.register("generateHollowLogResources") {
     doLast {
         def root = hollowLogResourcesDir.get().asFile
         root.deleteDir()
-        def template = new groovy.json.JsonSlurper().parse(hollowLogTemplateFile.asFile)
+        byte[] templateCompressed = java.util.Base64.getDecoder().decode(hollowLogTemplateFile.asFile.text.trim())
+        def templateStream = new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(templateCompressed))
+        def template
+        try { template = new groovy.json.JsonSlurper().parseText(templateStream.getText("UTF-8")) }
+        finally { templateStream.close() }
         // This order matches the exact tile order in the uploaded texture data.
         def woods = [
             [source: "acacia_log", texture: "acacia_log", planks: "acacia_planks", display: "Acacia"],
@@ -82,9 +86,7 @@ tasks.register("generateHollowLogResources") {
             [source: "pale_oak_log", texture: "pale_oak_log", planks: "pale_oak_planks", display: "Pale Oak"],
             [source: "spruce_log", texture: "spruce_log", planks: "spruce_planks", display: "Spruce"],
             [source: "crimson_stem", texture: "crimson_stem", planks: "crimson_planks", display: "Crimson"],
-            [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"],
-            [source: "bamboo_block", texture: "bamboo_block", planks: "bamboo_planks", display: "Bamboo"],
-            [source: "poplar_log", texture: "poplar_log", planks: "poplar_planks", display: "Poplar"]
+            [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"]
         ]
 
         def textureDir = new File(root, "assets/hypixel/textures/block")
