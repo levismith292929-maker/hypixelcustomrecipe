@@ -38,7 +38,7 @@ public final class HollowLogs {
     // Cherry is intentionally excluded. Crimson and warped use their vanilla stem IDs.
     private static final String[] WOOD_BLOCKS = {
             "oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log",
-            "dark_oak_log", "mangrove_log", "pale_oak_log", "crimson_stem", "warped_stem"
+            "dark_oak_log", "mangrove_log", "pale_oak_log", "bamboo_block", "poplar_log", "crimson_stem", "warped_stem"
     };
     private static final Map<String, Block> HOLLOW = new LinkedHashMap<>();
 
@@ -100,6 +100,7 @@ public final class HollowLogs {
         String wood = sourcePath.replace("stripped_", "");
         if (wood.endsWith("_log")) wood = wood.substring(0, wood.length() - 4);
         else if (wood.endsWith("_stem")) wood = wood.substring(0, wood.length() - 5);
+        else if (wood.endsWith("_block")) wood = wood.substring(0, wood.length() - 6);
         return switch (wood) {
             case "oak" -> Items.OAK_PLANKS;
             case "spruce" -> Items.SPRUCE_PLANKS;
@@ -109,6 +110,8 @@ public final class HollowLogs {
             case "dark_oak" -> Items.DARK_OAK_PLANKS;
             case "mangrove" -> Items.MANGROVE_PLANKS;
             case "pale_oak" -> Items.PALE_OAK_PLANKS;
+            case "bamboo" -> Items.BAMBOO_PLANKS;
+            case "poplar" -> Items.POPLAR_PLANKS;
             case "crimson" -> Items.CRIMSON_PLANKS;
             case "warped" -> Items.WARPED_PLANKS;
             default -> Items.AIR;
