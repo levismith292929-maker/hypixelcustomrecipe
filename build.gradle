@@ -71,14 +71,14 @@ tasks.register("generateHollowLogResources") {
         def template = new groovy.json.JsonSlurper().parse(hollowLogTemplateFile.asFile)
         // This order matches the exact tile order in the uploaded texture data.
         def woods = [
-            [source: "oak_log", texture: "oak_log", planks: "oak_planks", display: "Oak"],
-            [source: "spruce_log", texture: "spruce_log", planks: "spruce_planks", display: "Spruce"],
-            [source: "birch_log", texture: "birch_log", planks: "birch_planks", display: "Birch"],
-            [source: "jungle_log", texture: "jungle_log", planks: "jungle_planks", display: "Jungle"],
             [source: "acacia_log", texture: "acacia_log", planks: "acacia_planks", display: "Acacia"],
+            [source: "birch_log", texture: "birch_log", planks: "birch_planks", display: "Birch"],
             [source: "dark_oak_log", texture: "dark_oak_log", planks: "dark_oak_planks", display: "Dark Oak"],
+            [source: "jungle_log", texture: "jungle_log", planks: "jungle_planks", display: "Jungle"],
             [source: "mangrove_log", texture: "mangrove_log", planks: "mangrove_planks", display: "Mangrove"],
+            [source: "oak_log", texture: "oak_log", planks: "oak_planks", display: "Oak"],
             [source: "pale_oak_log", texture: "pale_oak_log", planks: "pale_oak_planks", display: "Pale Oak"],
+            [source: "spruce_log", texture: "spruce_log", planks: "spruce_planks", display: "Spruce"],
             [source: "crimson_stem", texture: "crimson_stem", planks: "crimson_planks", display: "Crimson"],
             [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"]
         ]
