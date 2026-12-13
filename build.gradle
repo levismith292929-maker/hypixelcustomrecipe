@@ -58,12 +58,14 @@ base {
 // Generate hollow-log assets from the supplied Blockbench model and lossless texture data.
 def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
 def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json.b64")
+def hollowLogCornerTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_large_corner_model.json.b64")
 def hollowLogTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures.dat.b64")
 def hollowLogExtraTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures_extra.dat.b64")
 sourceSets.main.resources.srcDir(hollowLogResourcesDir)
 
 tasks.register("generateHollowLogResources") {
     inputs.file(hollowLogTemplateFile)
+    inputs.file(hollowLogCornerTemplateFile)
     inputs.file(hollowLogTextureDataFile)
     inputs.file(hollowLogExtraTextureDataFile)
     outputs.dir(hollowLogResourcesDir)
@@ -75,6 +77,11 @@ tasks.register("generateHollowLogResources") {
         def template
         try { template = new groovy.json.JsonSlurper().parseText(templateStream.getText("UTF-8")) }
         finally { templateStream.close() }
+        byte[] cornerCompressed = java.util.Base64.getDecoder().decode(hollowLogCornerTemplateFile.asFile.text.trim())
+        def cornerStream = new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(cornerCompressed))
+        def cornerTemplate
+        try { cornerTemplate = new groovy.json.JsonSlurper().parseText(cornerStream.getText("UTF-8")) }
+        finally { cornerStream.close() }
         // This order matches the exact tile order in the uploaded texture data.
         def woods = [
             [source: "acacia_log", texture: "acacia_log", planks: "acacia_planks", display: "Acacia"],
@@ -165,13 +172,80 @@ tasks.register("generateHollowLogResources") {
                 new File(modelDir, blockName + ".json").text =
                     groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
 
+                // Generate the user's single-corner model in four quarter-turns.
+                // The game selects one of these states for each position in the 2x2.
+                def cornerModelDir = new File(root, "assets/hypixel/models/block")
+                (0..3).each { turns ->
+                    def cornerModel = new groovy.json.JsonSlurper().parseText(groovy.json.JsonOutput.toJson(cornerTemplate))
+                    cornerModel.textures["3"] = "hypixel:block/" + wood.planks
+                    cornerModel.textures["4"] = isStripped
+                        ? "minecraft:block/stripped_" + wood.source + "_top"
+                        : "hypixel:block/" + wood.texture + "_top"
+                    cornerModel.textures["5"] = isStripped
+                        ? "minecraft:block/stripped_" + wood.source
+                        : "hypixel:block/" + wood.texture + "_side"
+                    cornerModel.textures["particle"] = "hypixel:block/" + wood.planks
+                    cornerModel.elements.each { element ->
+                        ["from", "to"].each { key ->
+                            def point = element[key]
+                            if (point != null) {
+                                double x = point[0] as double, y = point[1] as double
+                                double nx, ny
+                                if (turns == 0) { nx=x; ny=y }
+                                else if (turns == 1) { nx=16-y; ny=x }
+                                else if (turns == 2) { nx=16-x; ny=16-y }
+                                else { nx=y; ny=16-x }
+                                point[0]=nx; point[1]=ny
+                            }
+                        }
+                        def rotation = element.rotation
+                        if (rotation?.origin) {
+                            def point=rotation.origin
+                            double x=point[0] as double, y=point[1] as double
+                            if (turns==1) { point[0]=16-y; point[1]=x }
+                            else if (turns==2) { point[0]=16-x; point[1]=16-y }
+                            else if (turns==3) { point[0]=y; point[1]=16-x }
+                        }
+                        if (rotation?.axis && turns != 0) {
+                            if (rotation.axis == "x") rotation.axis = "y"
+                            else if (rotation.axis == "y") {
+                                rotation.axis = "x"
+                                rotation.angle = -(rotation.angle as Number)
+                            }
+                        }
+                        if (element.faces) {
+                            def faces=element.faces
+                            def remap=[north:"north", south:"south", east:"up", up:"west", west:"down", down:"east"]
+                            (1..turns).each {
+                                def next=[:]
+                                faces.each { faceName, faceData -> next[remap[faceName]]=faceData }
+                                faces=next
+                            }
+                            element.faces=faces
+                        }
+                    }
+                    cornerModel.elements.each { element ->
+                        element.faces?.values()?.each { face -> if (face.texture == "#missing") face.texture = "#5" }
+                    }
+                    new File(cornerModelDir, blockName + "_corner_" + turns + ".json").text =
+                        groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(cornerModel))
+                }
+
                 def stateDir = new File(root, "assets/hypixel/blockstates")
                 stateDir.mkdirs()
-                def state = [variants: [
-                    "axis=x": [model: "hypixel:block/" + blockName, y: 90],
-                    "axis=y": [model: "hypixel:block/" + blockName, x: 90],
-                    "axis=z": [model: "hypixel:block/" + blockName]
-                ]]
+                def variants=[:]
+                ["x","y","z"].each { axis ->
+                    def baseRotation = axis=="x" ? [y:90, uvlock:true] : axis=="y" ? [x:90, uvlock:true] : [uvlock:true]
+                    def normalVariant=[model:"hypixel:block/" + blockName]
+                    normalVariant.putAll(baseRotation)
+                    variants["axis=" + axis + ",corner=0"]=normalVariant
+                    (1..4).each { corner ->
+                        def cornerVariant=[model:"hypixel:block/" + blockName + "_corner_" + (corner-1)]
+                        cornerVariant.putAll(baseRotation)
+                        variants["axis=" + axis + ",corner=" + corner]=cornerVariant
+                    }
+                }
+                def state = [variants: variants]
                 new File(stateDir, blockName + ".json").text =
                     groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(state))
 

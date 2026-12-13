@@ -7,10 +7,10 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.IntProperty;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -22,7 +22,6 @@ import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -40,8 +39,8 @@ public final class HollowLogs {
             "dark_oak_log", "mangrove_log", "pale_oak_log", "crimson_stem", "warped_stem"
     };
     private static final Map<String, Block> HOLLOW = new LinkedHashMap<>();
-    private static final Map<String, Block> LARGE = new LinkedHashMap<>();
     public static Item WOOD_CHISEL;
+    private static final IntProperty CORNER = IntProperty.create("corner", 0, 4);
 
     private HollowLogs() {}
 
@@ -76,16 +75,8 @@ public final class HollowLogs {
         Registry.register(BuiltInRegistries.ITEM, itemKey, item);
         HOLLOW.put(sourcePath, block);
 
-        // This block intentionally has no BlockItem: it cannot be obtained from
-        // creative inventory or /give. It is created only by combining four logs.
-        String largePath = hollowPath + "_large";
-        Identifier largeId = Identifier.fromNamespaceAndPath(NAMESPACE, largePath);
-        ResourceKey<Block> largeKey = ResourceKey.create(Registries.BLOCK, largeId);
-        Block large = new LargeHollowLogBlock(BlockBehaviour.Properties.of()
-                .setId(largeKey).strength(2.0F, 3.0F)
-                .sound(net.minecraft.world.level.block.SoundType.WOOD).noOcclusion());
-        Registry.register(BuiltInRegistries.BLOCK, largeKey, large);
-        LARGE.put(sourcePath, large);
+        // The large form uses four corner states of this same block. There is
+        // deliberately no separate large-log block or item.
     }
 
     private static InteractionResult onUseBlock(Player player, Level level,
@@ -106,7 +97,7 @@ public final class HollowLogs {
         BlockState hollowState = hollow.defaultBlockState().setValue(RotatedPillarBlock.AXIS, axis);
         if (!level.setBlock(pos, hollowState, Block.UPDATE_ALL)) return InteractionResult.FAIL;
 
-        tryAssembleLarge(level, pos, hollow, LARGE.get(oldId.getPath()), axis);
+        tryAssembleLarge(level, pos, hollow, axis);
 
         ItemStack reward = new ItemStack(planksFor(oldId.getPath()), 3);
         if (!player.getInventory().add(reward)) player.drop(reward, false);
@@ -114,13 +105,12 @@ public final class HollowLogs {
     }
 
     /**
-     * A large hollow log is a 2x2 bundle of four matching hollow logs. The
-     * square is perpendicular to the log axis, so the same recipe works for
-     * X, Y, and Z oriented logs. Every constituent must already be hollow.
+     * Four individually chiselled logs of the exact same block type and axis
+     * become four corner states. Each corner is still the ordinary hollow-log
+     * block, so mining it drops a normal hollow log.
      */
     private static void tryAssembleLarge(Level level, BlockPos carvedPos, Block hollow,
-                                         Block large, Direction.Axis axis) {
-        if (large == null) return;
+                                         Direction.Axis axis) {
         for (int a = -1; a <= 0; a++) {
             for (int b = -1; b <= 0; b++) {
                 BlockPos origin = crossSectionOffset(carvedPos, axis, a, b);
@@ -133,20 +123,70 @@ public final class HollowLogs {
                 for (BlockPos piece : pieces) {
                     BlockState state = level.getBlockState(piece);
                     if (state.getBlock() != hollow
-                            || state.getValue(RotatedPillarBlock.AXIS) != axis) {
+                            || state.getValue(RotatedPillarBlock.AXIS) != axis
+                            || state.getValue(CORNER) != 0) {
                         matches = false;
                         break;
                     }
                 }
                 if (!matches) continue;
+                for (int aPart = 0; aPart <= 1; aPart++) {
+                    for (int bPart = 0; bPart <= 1; bPart++) {
+                        BlockPos piece = crossSectionOffset(origin, axis, aPart, bPart);
+                        BlockState state = level.getBlockState(piece);
+                        level.setBlock(piece, state.setValue(CORNER,
+                                cornerForPosition(axis, aPart, bPart)), Block.UPDATE_ALL);
+                    }
+                }
+                return;
+            }
+        }
+    }
 
-                BlockState largeState = large.defaultBlockState()
-                        .setValue(RotatedPillarBlock.AXIS, axis);
-                if (!level.setBlock(origin, largeState, Block.UPDATE_ALL)) return;
+    // corner values 1..4 encode quarter-turns 0, 90, 180 and 270 degrees
+    // around the log axis. The mapping makes the two solid sides face outward.
+    private static int cornerForPosition(Direction.Axis axis, int a, int b) {
+        if (axis == Direction.Axis.X) {
+            if (a == 0 && b == 0) return 1;
+            if (a == 1 && b == 0) return 2;
+            if (a == 1 && b == 1) return 3;
+            return 4;
+        }
+        if (a == 1 && b == 0) return 1;
+        if (a == 1 && b == 1) return 2;
+        if (a == 0 && b == 1) return 3;
+        return 4;
+    }
+
+    private static void dismantleLarge(Level level, BlockPos removedPos, BlockState removedState) {
+        Direction.Axis axis = removedState.getValue(RotatedPillarBlock.AXIS);
+        for (int a = -1; a <= 0; a++) {
+            for (int b = -1; b <= 0; b++) {
+                BlockPos origin = crossSectionOffset(removedPos, axis, a, b);
+                List<BlockPos> pieces = List.of(
+                        origin,
+                        crossSectionOffset(origin, axis, 1, 0),
+                        crossSectionOffset(origin, axis, 0, 1),
+                        crossSectionOffset(origin, axis, 1, 1));
+                boolean matches = true;
+                for (int pa = 0; pa <= 1 && matches; pa++) {
+                    for (int pb = 0; pb <= 1; pb++) {
+                        BlockPos piece = crossSectionOffset(origin, axis, pa, pb);
+                        BlockState state = piece.equals(removedPos) ? removedState : level.getBlockState(piece);
+                        if (state.getBlock() != removedState.getBlock()
+                                || state.getValue(RotatedPillarBlock.AXIS) != axis
+                                || state.getValue(CORNER) != cornerForPosition(axis, pa, pb)) {
+                            matches = false;
+                            break;
+                        }
+                    }
+                }
+                if (!matches) continue;
                 for (BlockPos piece : pieces) {
-                    if (!piece.equals(origin)) {
-                        level.setBlock(piece, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(),
-                                Block.UPDATE_ALL);
+                    if (piece.equals(removedPos)) continue;
+                    BlockState state = level.getBlockState(piece);
+                    if (state.getBlock() == removedState.getBlock()) {
+                        level.setBlock(piece, state.setValue(CORNER, 0), Block.UPDATE_ALL);
                     }
                 }
                 return;
@@ -188,29 +228,85 @@ public final class HollowLogs {
 
         private HollowLogBlock(Properties properties) {
             super(properties);
+            registerDefaultState(defaultBlockState().setValue(CORNER, 0));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+            super.createBlockStateDefinition(builder);
+            builder.add(CORNER);
+        }
+
+        @Override
+        public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState,
+                             boolean movedByPiston) {
+            if (!level.isClientSide() && state.getBlock() != newState.getBlock()
+                    && state.getValue(CORNER) > 0) {
+                dismantleLarge(level, pos, state);
+            }
+            super.onRemove(state, level, pos, newState, movedByPiston);
         }
 
         @Override
         protected VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter world,
                                       BlockPos pos, CollisionContext context) {
-            return shape(state);
+            return state.getValue(CORNER) == 0 ? regularShape(state) : cornerShape(state);
         }
 
         @Override
         protected VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter world,
                                                BlockPos pos, CollisionContext context) {
-            Direction.Axis axis = state.getValue(RotatedPillarBlock.AXIS);
-            // CollisionContext in this Minecraft version deliberately does not
-            // expose the colliding entity. Keep the hollow tunnel's physical
-            // opening here; entity-specific traversal is handled separately.
-            return shape(state);
+            return state.getValue(CORNER) == 0 ? regularShape(state) : cornerShape(state);
         }
 
-        private static VoxelShape shape(BlockState state) {
+        private static VoxelShape regularShape(BlockState state) {
             return switch (state.getValue(RotatedPillarBlock.AXIS)) {
                 case X -> X_SHAPE;
                 case Y -> Y_SHAPE;
                 case Z -> Z_SHAPE;
+            };
+        }
+
+        private static VoxelShape cornerShape(BlockState state) {
+            Direction.Axis axis = state.getValue(RotatedPillarBlock.AXIS);
+            int rotation = state.getValue(CORNER) - 1;
+            Direction first;
+            Direction second;
+            switch (rotation) {
+                case 0 -> { first = Direction.EAST; second = Direction.DOWN; }
+                case 1 -> { first = Direction.UP; second = Direction.EAST; }
+                case 2 -> { first = Direction.WEST; second = Direction.UP; }
+                default -> { first = Direction.DOWN; second = Direction.WEST; }
+            }
+            first = mapCornerDirection(axis, first);
+            second = mapCornerDirection(axis, second);
+            return Shapes.or(edgeShape(first), edgeShape(second));
+        }
+
+        private static Direction mapCornerDirection(Direction.Axis axis, Direction local) {
+            if (axis == Direction.Axis.Z) return local;
+            if (axis == Direction.Axis.Y) {
+                return switch (local) {
+                    case UP -> Direction.SOUTH;
+                    case DOWN -> Direction.NORTH;
+                    default -> local;
+                };
+            }
+            return switch (local) {
+                case EAST -> Direction.NORTH;
+                case WEST -> Direction.SOUTH;
+                default -> local;
+            };
+        }
+
+        private static VoxelShape edgeShape(Direction edge) {
+            return switch (edge) {
+                case WEST -> Shapes.box(0, 0, 0, 0.125, 1, 1);
+                case EAST -> Shapes.box(0.875, 0, 0, 1, 1, 1);
+                case DOWN -> Shapes.box(0, 0, 0, 1, 0.125, 1);
+                case UP -> Shapes.box(0, 0.875, 0, 1, 1, 1);
+                case NORTH -> Shapes.box(0, 0, 0, 1, 1, 0.125);
+                case SOUTH -> Shapes.box(0, 0, 0.875, 1, 1, 1);
             };
         }
 
@@ -225,67 +321,6 @@ public final class HollowLogs {
         private static VoxelShape tubeZ() {
             return Shapes.or(Shapes.box(0,0,0,0.125,1,1), Shapes.box(0.875,0,0,1,1,1),
                     Shapes.box(0.125,0,0,0.875,0.125,1), Shapes.box(0.125,0.875,0,0.875,1,1));
-        }
-    }
-
-    private static final class LargeHollowLogBlock extends RotatedPillarBlock {
-        private static final VoxelShape X_SHAPE = ringX();
-        private static final VoxelShape Y_SHAPE = ringY();
-        private static final VoxelShape Z_SHAPE = ringZ();
-
-        private LargeHollowLogBlock(Properties properties) {
-            super(properties);
-        }
-
-        @Override
-        protected VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter world,
-                                      BlockPos pos, CollisionContext context) {
-            return shape(state);
-        }
-
-        @Override
-        protected VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter world,
-                                               BlockPos pos, CollisionContext context) {
-            // CollisionContext has no entity accessor in this MC version.
-            // Use the model's open tunnel collision; entity fit restrictions
-            // require a dedicated entity collision hook.
-            return shape(state);
-        }
-
-        private static boolean fitsLargeOpening(Entity entity, BlockPos pos, Direction.Axis axis) {
-            AABB box = entity.getBoundingBox();
-            if (box.getXsize() > 2.0 || box.getYsize() > 2.0 || box.getZsize() > 2.0) return false;
-            // The opening is two blocks high and two blocks wide. Test the
-            // complete hitbox, not just the entity's center point.
-            return switch (axis) {
-                case X -> box.minY >= pos.getY() && box.maxY <= pos.getY() + 2.0
-                        && box.minZ >= pos.getZ() && box.maxZ <= pos.getZ() + 2.0;
-                case Y -> box.minX >= pos.getX() && box.maxX <= pos.getX() + 2.0
-                        && box.minZ >= pos.getZ() && box.maxZ <= pos.getZ() + 2.0;
-                case Z -> box.minX >= pos.getX() && box.maxX <= pos.getX() + 2.0
-                        && box.minY >= pos.getY() && box.maxY <= pos.getY() + 2.0;
-            };
-        }
-
-        private static VoxelShape shape(BlockState state) {
-            return switch (state.getValue(RotatedPillarBlock.AXIS)) {
-                case X -> X_SHAPE;
-                case Y -> Y_SHAPE;
-                case Z -> Z_SHAPE;
-            };
-        }
-
-        private static VoxelShape ringX() {
-            return Shapes.or(Shapes.box(0,0,0,1,0.125,2), Shapes.box(0,1.875,0,1,2,2),
-                    Shapes.box(0,0.125,0,1,1.875,0.125), Shapes.box(0,0.125,1.875,1,1.875,2));
-        }
-        private static VoxelShape ringY() {
-            return Shapes.or(Shapes.box(0,0,0,0.125,1,2), Shapes.box(1.875,0,0,2,1,2),
-                    Shapes.box(0.125,0,0,1.875,1,0.125), Shapes.box(0.125,0,1.875,1.875,1,2));
-        }
-        private static VoxelShape ringZ() {
-            return Shapes.or(Shapes.box(0,0,0,0.125,2,1), Shapes.box(1.875,0,0,2,2,1),
-                    Shapes.box(0.125,0,0,1.875,0.125,1), Shapes.box(0.125,1.875,0,1.875,2,1));
         }
     }
 }
