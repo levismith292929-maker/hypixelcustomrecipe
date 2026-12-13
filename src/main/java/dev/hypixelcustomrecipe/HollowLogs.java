@@ -11,9 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -38,9 +36,10 @@ public final class HollowLogs {
     // Cherry is intentionally excluded. Crimson and warped use their vanilla stem IDs.
     private static final String[] WOOD_BLOCKS = {
             "oak_log", "spruce_log", "birch_log", "jungle_log", "acacia_log",
-            "dark_oak_log", "mangrove_log", "pale_oak_log", "bamboo_block", "poplar_log", "crimson_stem", "warped_stem"
+            "dark_oak_log", "mangrove_log", "pale_oak_log", "crimson_stem", "warped_stem"
     };
     private static final Map<String, Block> HOLLOW = new LinkedHashMap<>();
+    public static Item WOOD_CHISEL;
 
     private HollowLogs() {}
 
@@ -49,12 +48,16 @@ public final class HollowLogs {
             register(sourcePath);
             register("stripped_" + sourcePath);
         }
+        registerWoodChisel();
         UseBlockCallback.EVENT.register(HollowLogs::onUseBlock);
-        ServerTickEvents.END_SERVER_TICK.register(server -> {
-            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-                updateCrawlPose(player);
-            }
-        });
+    }
+
+    private static void registerWoodChisel() {
+        Identifier id = Identifier.fromNamespaceAndPath(NAMESPACE, "wood_chisel");
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id);
+        WOOD_CHISEL = Registry.register(BuiltInRegistries.ITEM, key,
+                new Item(new Item.Properties().setId(key).stacksTo(1)
+                        .component(net.minecraft.core.component.DataComponents.ITEM_MODEL, id)));
     }
 
     private static void register(String sourcePath) {
@@ -75,9 +78,8 @@ public final class HollowLogs {
     private static InteractionResult onUseBlock(Player player, Level level,
                                                   net.minecraft.world.InteractionHand hand,
                                                   BlockHitResult hit) {
-        if (!player.isShiftKeyDown()) return InteractionResult.PASS;
         ItemStack tool = player.getItemInHand(hand);
-        if (!(tool.getItem() instanceof AxeItem)) return InteractionResult.PASS;
+        if (tool.getItem() != WOOD_CHISEL) return InteractionResult.PASS;
         BlockPos pos = hit.getBlockPos();
         BlockState oldState = level.getBlockState(pos);
         Identifier oldId = BuiltInRegistries.BLOCK.getKey(oldState.getBlock());
@@ -110,44 +112,10 @@ public final class HollowLogs {
             case "dark_oak" -> Items.DARK_OAK_PLANKS;
             case "mangrove" -> Items.MANGROVE_PLANKS;
             case "pale_oak" -> Items.PALE_OAK_PLANKS;
-            case "bamboo" -> Items.BAMBOO_PLANKS;
-            case "poplar" -> BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath("minecraft", "poplar_planks")).map(reference -> reference.value()).orElse(Items.AIR);
             case "crimson" -> Items.CRIMSON_PLANKS;
             case "warped" -> Items.WARPED_PLANKS;
             default -> Items.AIR;
         };
-    }
-
-    private static void updateCrawlPose(ServerPlayer player) {
-        // Regular hollow logs never initiate crawling. Their collision opening is
-        // low enough that only a player already in the swimming/crawl pose can enter.
-        // This tick handler only restores the player's standing pose after leaving.
-        boolean insideHorizontalHollowLog = false;
-        BlockPos origin = player.blockPosition();
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-1, -1, -1), origin.offset(1, 1, 1))) {
-            BlockState state = player.level().getBlockState(pos);
-            if (!(state.getBlock() instanceof HollowLogBlock)) continue;
-            Direction.Axis axis = state.getValue(BlockStateProperties.AXIS);
-            if (axis == Direction.Axis.Y) continue;
-
-            double verticalOffset = Math.abs(player.getY() - pos.getY());
-            double acrossOffset = axis == Direction.Axis.X
-                    ? Math.abs(player.getZ() - (pos.getZ() + 0.5))
-                    : Math.abs(player.getX() - (pos.getX() + 0.5));
-            double alongOffset = axis == Direction.Axis.X
-                    ? Math.abs(player.getX() - (pos.getX() + 0.5))
-                    : Math.abs(player.getZ() - (pos.getZ() + 0.5));
-            if (verticalOffset < 0.8 && acrossOffset < 0.3 && alongOffset < 1.25) {
-                insideHorizontalHollowLog = true;
-                break;
-            }
-        }
-
-        if (!insideHorizontalHollowLog && !player.isInWater() && !player.isFallFlying()
-                && player.getPose() == Pose.SWIMMING) {
-            player.setSwimming(false);
-            player.setPose(Pose.STANDING);
-        }
     }
 
     private static final class HollowLogBlock extends Block {
