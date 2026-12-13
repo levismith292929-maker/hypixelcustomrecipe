@@ -55,20 +55,21 @@ base {
 }
 
 
-// Generate hollow-log assets from the supplied Blockbench model and texture sheet.
+// Generate hollow-log assets from the supplied Blockbench model and lossless texture data.
 def hollowLogResourcesDir = layout.buildDirectory.dir("generated/hollowLogResources")
 def hollowLogTemplateFile = layout.projectDirectory.file("src/main/templates/hollow_log_model.json")
-def hollowLogTextureSheetFile = layout.projectDirectory.file("src/main/templates/hollow_log_texture_sheet.png")
+def hollowLogTextureDataFile = layout.projectDirectory.file("src/main/templates/hollow_log_textures.dat.b64")
 sourceSets.main.resources.srcDir(hollowLogResourcesDir)
 
 tasks.register("generateHollowLogResources") {
     inputs.file(hollowLogTemplateFile)
-    inputs.file(hollowLogTextureSheetFile)
+    inputs.file(hollowLogTextureDataFile)
     outputs.dir(hollowLogResourcesDir)
     doLast {
         def root = hollowLogResourcesDir.get().asFile
         delete root
         def template = new groovy.json.JsonSlurper().parse(hollowLogTemplateFile.asFile)
+        // This order matches the exact tile order in the uploaded texture data.
         def woods = [
             [source: "oak_log", texture: "oak_log", planks: "oak_planks", display: "Oak"],
             [source: "spruce_log", texture: "spruce_log", planks: "spruce_planks", display: "Spruce"],
@@ -82,19 +83,41 @@ tasks.register("generateHollowLogResources") {
             [source: "warped_stem", texture: "warped_stem", planks: "warped_planks", display: "Warped"]
         ]
 
-        def sheet = javax.imageio.ImageIO.read(hollowLogTextureSheetFile.asFile)
-        if (sheet == null || sheet.width != 16 || sheet.height < woods.size() * 48) {
-            throw new GradleException("The supplied hollow-log texture sheet must be 16 pixels wide and contain 30 16x16 tiles.")
-        }
-        def textureDir = new File(root, "assets/hypixel/textures/block")
-        textureDir.mkdirs()
-        int tileIndex = 0
-        woods.each { wood ->
-            ["\${wood.texture}_side.png", "\${wood.texture}_top.png", "\${wood.planks}.png"].each { fileName ->
-                def tile = sheet.getSubimage(0, tileIndex * 16, 16, 16)
-                javax.imageio.ImageIO.write(tile, "png", new File(textureDir, fileName))
-                tileIndex++
+        def encoded = hollowLogTextureDataFile.asFile.text.trim()
+        def inflated = new java.util.zip.InflaterInputStream(
+            new java.io.ByteArrayInputStream(java.util.Base64.decoder.decode(encoded)))
+        def textureData = new java.io.DataInputStream(inflated)
+        try {
+            byte[] magic = new byte[5]
+            textureData.readFully(magic)
+            if (new String(magic, "US-ASCII") != "HLTX1") throw new GradleException("Invalid hollow-log texture data header.")
+            int tileCount = textureData.readUnsignedShort()
+            if (tileCount != woods.size() * 3) throw new GradleException("Hollow-log texture data must contain exactly 30 tiles.")
+            def textureDir = new File(root, "assets/hypixel/textures/block")
+            textureDir.mkdirs()
+            woods.each { wood ->
+                ["\${wood.texture}_side.png", "\${wood.texture}_top.png", "\${wood.planks}.png"].each { fileName ->
+                    int paletteSize = textureData.readUnsignedByte()
+                    int[] palette = new int[paletteSize]
+                    for (int p = 0; p < paletteSize; p++) {
+                        int red = textureData.readUnsignedByte()
+                        int green = textureData.readUnsignedByte()
+                        int blue = textureData.readUnsignedByte()
+                        palette[p] = (red << 16) | (green << 8) | blue
+                    }
+                    def image = new java.awt.image.BufferedImage(16, 16, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                    for (int y = 0; y < 16; y++) {
+                        for (int x = 0; x < 16; x++) {
+                            int index = textureData.readUnsignedByte()
+                            if (index >= paletteSize) throw new GradleException("Invalid palette index in hollow-log texture data.")
+                            image.setRGB(x, y, palette[index])
+                        }
+                    }
+                    javax.imageio.ImageIO.write(image, "png", new File(textureDir, fileName))
+                }
             }
+        } finally {
+            textureData.close()
         }
 
         woods.each { wood ->
