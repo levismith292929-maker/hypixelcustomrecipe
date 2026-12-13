@@ -111,7 +111,7 @@ public final class HollowLogs {
             case "mangrove" -> Items.MANGROVE_PLANKS;
             case "pale_oak" -> Items.PALE_OAK_PLANKS;
             case "bamboo" -> Items.BAMBOO_PLANKS;
-            case "poplar" -> Items.POPLAR_PLANKS;
+            case "poplar" -> BuiltInRegistries.ITEM.get(Identifier.fromNamespaceAndPath("minecraft", "poplar_planks"));
             case "crimson" -> Items.CRIMSON_PLANKS;
             case "warped" -> Items.WARPED_PLANKS;
             default -> Items.AIR;
