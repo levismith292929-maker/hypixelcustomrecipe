@@ -85,7 +85,7 @@ tasks.register("generateHollowLogResources") {
 
         def encoded = hollowLogTextureDataFile.asFile.text.trim()
         def inflated = new java.util.zip.InflaterInputStream(
-            new java.io.ByteArrayInputStream(java.util.Base64.decoder.decode(encoded)))
+            new java.io.ByteArrayInputStream(java.util.Base64.getDecoder().decode(encoded)))
         def textureData = new java.io.DataInputStream(inflated)
         try {
             byte[] magic = new byte[5]
