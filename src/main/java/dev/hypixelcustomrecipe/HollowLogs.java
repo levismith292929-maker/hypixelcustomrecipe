@@ -139,7 +139,7 @@ public final class HollowLogs {
         }
 
         private static VoxelShape shape(BlockState state) {
-            return switch (state.getValue(AXIS)) {
+            return switch (state.getValue(RotatedPillarBlock.AXIS)) {
                 case X -> X_SHAPE;
                 case Y -> Y_SHAPE;
                 case Z -> Z_SHAPE;
