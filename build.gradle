@@ -373,7 +373,10 @@ tasks.register("generateHollowLogResources") {
                 def variants=[:]
                 ["x","y","z"].each { axis ->
                     // Models use Y as their log axis, matching vanilla cube-column transforms.
-                    def baseRotation = axis=="x" ? [y:90, uvlock:true] : axis=="y" ? [x:90, uvlock:true] : [uvlock:true]
+                    // The source Blockbench model is built with its log running
+                    // along local Y. Rotate Y onto the requested vanilla pillar axis:
+                    // X = Z90 then X90, Y = unchanged, Z = X90.
+                    def baseRotation = axis=="x" ? [x:90, y:90, uvlock:true] : axis=="y" ? [uvlock:true] : [x:90, uvlock:true]
                     def normalVariant=[model:"hypixel:block/" + blockName]
                     normalVariant.putAll(baseRotation)
                     variants["axis=" + axis + ",corner=0"]=normalVariant
