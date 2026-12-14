@@ -278,11 +278,14 @@ public final class HollowLogs {
             return state.getValue(CORNER) == 0 ? regularShape(state) : cornerShape(state);
         }
 
-        // Catch ray targeting through the hollow opening without filling the collision shape.
+        // Keep the interaction/targeting outline aligned with the actual hollow-log shape.
+        // A full-block interaction shape makes the empty center and the unused half of
+        // an assembled corner behave as though solid, even though collision is only on
+        // the two narrow corner edges.
         @Override
         protected VoxelShape getInteractionShape(BlockState state, net.minecraft.world.level.BlockGetter world,
                                                   BlockPos pos) {
-            return Shapes.block();
+            return state.getValue(CORNER) == 0 ? regularShape(state) : cornerShape(state);
         }
 
         @Override
