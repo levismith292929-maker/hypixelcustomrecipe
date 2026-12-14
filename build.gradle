@@ -345,10 +345,14 @@ tasks.register("generateHollowLogResources") {
                             rotation.z = rz
                         }
                         if (turns != 0 && rotation?.axis) {
-                            if (rotation.axis == "x") rotation.axis = "z"
-                            else if (rotation.axis == "z") {
-                                rotation.axis = "x"
+                            // Under the same +90-degree Y rotation used for the
+                            // element bounds, local +X maps to -Z and local +Z
+                            // maps to +X. Preserve the signed axis-angle rotation.
+                            if (rotation.axis == "x") {
+                                rotation.axis = "z"
                                 rotation.angle = -(rotation.angle as Number)
+                            } else if (rotation.axis == "z") {
+                                rotation.axis = "x"
                             }
                         }
                         if (element.faces) {
