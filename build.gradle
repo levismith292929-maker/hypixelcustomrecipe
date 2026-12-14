@@ -286,8 +286,9 @@ tasks.register("generateHollowLogResources") {
                     groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
 
                 // Generate the user's single-corner model in four quarter-turns.
-                // The game selects one of these states for each position in the 2x2.
-                def cornerModelDir = new File(root, "assets/hypixel/models/block")
+                // The supplied model's log axis is local Y, so corner rotations
+                // must turn around Y (the X/Z cross-section), not around Z.
+                def cornerFaceRemap = [north:"west", south:"east", east:"north", west:"south", up:"up", down:"down"]
                 (0..3).each { turns ->
                     def cornerModel = new groovy.json.JsonSlurper().parseText(groovy.json.JsonOutput.toJson(cornerTemplate))
                     normalizeBlockbenchEuler(cornerModel)
@@ -303,62 +304,67 @@ tasks.register("generateHollowLogResources") {
                         ["from", "to"].each { key ->
                             def point = element[key]
                             if (point != null) {
-                                double x = point[0] as double, y = point[1] as double
-                                double nx, ny
-                                if (turns == 0) { nx=x; ny=y }
-                                else if (turns == 1) { nx=16-y; ny=x }
-                                else if (turns == 2) { nx=16-x; ny=16-y }
-                                else { nx=y; ny=16-x }
-                                point[0]=nx; point[1]=ny
+                                double x = point[0] as double, z = point[2] as double
+                                (1..turns).each {
+                                    double nextX = z
+                                    double nextZ = 16 - x
+                                    x = nextX
+                                    z = nextZ
+                                }
+                                point[0] = x
+                                point[2] = z
                             }
                         }
                         def rotation = element.rotation
                         if (rotation?.origin) {
-                            def point=rotation.origin
-                            double x=point[0] as double, y=point[1] as double
-                            if (turns==1) { point[0]=16-y; point[1]=x }
-                            else if (turns==2) { point[0]=16-x; point[1]=16-y }
-                            else if (turns==3) { point[0]=y; point[1]=16-x }
-                        }
-                        if (turns != 0 && rotation) {
-                            // Rotate Blockbench's Euler rotation vector around the
-                            // same Z axis as the element coordinates.
-                            if (rotation.containsKey("x") || rotation.containsKey("y") || rotation.containsKey("z")) {
-                                double rx = (rotation.x ?: 0) as double
-                                double ry = (rotation.y ?: 0) as double
-                                (1..turns).each {
-                                    double nextX = -ry
-                                    double nextY = rx
-                                    rx = nextX
-                                    ry = nextY
-                                }
-                                rotation.x = rx
-                                rotation.y = ry
+                            def point = rotation.origin
+                            double x = point[0] as double, z = point[2] as double
+                            (1..turns).each {
+                                double nextX = z
+                                double nextZ = 16 - x
+                                x = nextX
+                                z = nextZ
                             }
-                            if (rotation.axis) {
-                                if (rotation.axis == "x") rotation.axis = "y"
-                                else if (rotation.axis == "y") {
-                                    rotation.axis = "x"
-                                    rotation.angle = -(rotation.angle as Number)
-                                }
+                            point[0] = x
+                            point[2] = z
+                        }
+                        if (turns != 0 && rotation &&
+                            (rotation.containsKey("x") || rotation.containsKey("y") || rotation.containsKey("z"))) {
+                            double rx = (rotation.x ?: 0) as double
+                            double ry = (rotation.y ?: 0) as double
+                            double rz = (rotation.z ?: 0) as double
+                            (1..turns).each {
+                                double nextX = rz
+                                double nextZ = -rx
+                                rx = nextX
+                                rz = nextZ
+                            }
+                            rotation.x = rx
+                            rotation.y = ry
+                            rotation.z = rz
+                        }
+                        if (turns != 0 && rotation?.axis) {
+                            if (rotation.axis == "x") rotation.axis = "z"
+                            else if (rotation.axis == "z") {
+                                rotation.axis = "x"
+                                rotation.angle = -(rotation.angle as Number)
                             }
                         }
                         if (element.faces) {
-                            def faces=element.faces
-                            def remap=[north:"north", south:"south", east:"up", up:"west", west:"down", down:"east"]
+                            def faces = element.faces
                             (1..turns).each {
-                                def next=[:]
+                                def next = [:]
                                 faces.each { faceName, faceData ->
-                                    def targetFace = remap[faceName]
+                                    def targetFace = cornerFaceRemap[faceName]
                                     def rotateVector = { vector ->
-                                        [-(vector[1] as double), vector[0] as double, vector[2] as double]
+                                        [(vector[2] as double), (vector[1] as double), -(vector[0] as double)]
                                     }
                                     addFaceUvRotation(faceData, uvRotationDelta(faceName, targetFace, rotateVector))
-                                    next[targetFace]=faceData
+                                    next[targetFace] = faceData
                                 }
-                                faces=next
+                                faces = next
                             }
-                            element.faces=faces
+                            element.faces = faces
                         }
                     }
                     cornerModel.elements.each { element ->
