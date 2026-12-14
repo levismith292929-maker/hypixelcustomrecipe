@@ -134,10 +134,16 @@ tasks.register("generateHollowLogResources") {
                 if (element.faces) {
                     def transformedFaces = [:]
                     element.faces.each { faceName, faceData ->
-                        def n = transform(faceNormals[faceName].collect { it + (origin[0] as double) * 0 + (origin[1] as double) * 0 + (origin[2] as double) * 0 })
-                        // Translation cancels for normals; subtract the transformed origin.
+                        // Transform a point one unit along the face normal, then
+                        // subtract the transformed origin to obtain the rotated normal.
                         def o = transform(origin)
-                        n = [n[0] - o[0], n[1] - o[1], n[2] - o[2]]
+                        def sourceNormal = faceNormals[faceName]
+                        def endpoint = transform([
+                            (origin[0] as double) + sourceNormal[0],
+                            (origin[1] as double) + sourceNormal[1],
+                            (origin[2] as double) + sourceNormal[2]
+                        ])
+                        def n = [endpoint[0] - o[0], endpoint[1] - o[1], endpoint[2] - o[2]]
                         def targetFace = faceNormals.keySet().max { candidate ->
                             def v = faceNormals[candidate]
                             n[0] * v[0] + n[1] * v[1] + n[2] * v[2]
