@@ -3,6 +3,7 @@ package dev.hypixelcustomrecipe;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -91,7 +92,21 @@ public final class HollowLogs {
         if (!"minecraft".equals(oldId.getNamespace())) return InteractionResult.PASS;
         Block hollow = HOLLOW.get(oldId.getPath());
         if (hollow == null) return InteractionResult.PASS;
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
+
+        // Give immediate client-side feedback that the chisel interaction was recognized.
+        if (level.isClientSide()) {
+            double centerX = pos.getX() + 0.5;
+            double centerY = pos.getY() + 0.5;
+            double centerZ = pos.getZ() + 0.5;
+            for (int i = 0; i < 12; i++) {
+                double angle = (Math.PI * 2.0 * i) / 12.0;
+                double x = centerX + Math.cos(angle) * 0.42;
+                double z = centerZ + Math.sin(angle) * 0.42;
+                level.addParticle(ParticleTypes.COMPOSTER, x, centerY, z,
+                        Math.cos(angle) * 0.015, 0.035, Math.sin(angle) * 0.015);
+            }
+            return InteractionResult.SUCCESS;
+        }
 
         Direction.Axis axis = oldState.hasProperty(BlockStateProperties.AXIS)
                 ? oldState.getValue(BlockStateProperties.AXIS) : Direction.Axis.Y;
