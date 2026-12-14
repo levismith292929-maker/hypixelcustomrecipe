@@ -189,34 +189,33 @@ tasks.register("generateHollowLogResources") {
                         ["from", "to"].each { key ->
                             def point = element[key]
                             if (point != null) {
-                                double x = point[0] as double, z = point[2] as double
-                                double nx, nz
-                                if (turns == 0) { nx=x; nz=z }
-                                else if (turns == 1) { nx=16-z; nz=x }
-                                else if (turns == 2) { nx=16-x; nz=16-z }
-                                else { nx=z; nz=16-x }
-                                point[0]=nx; point[2]=nz
+                                double x = point[0] as double, y = point[1] as double
+                                double nx, ny
+                                if (turns == 0) { nx=x; ny=y }
+                                else if (turns == 1) { nx=16-y; ny=x }
+                                else if (turns == 2) { nx=16-x; ny=16-y }
+                                else { nx=y; ny=16-x }
+                                point[0]=nx; point[1]=ny
                             }
                         }
                         def rotation = element.rotation
                         if (rotation?.origin) {
                             def point=rotation.origin
-                            double x=point[0] as double, z=point[2] as double
-                            if (turns==1) { point[0]=16-z; point[2]=x }
-                            else if (turns==2) { point[0]=16-x; point[2]=16-z }
-                            else if (turns==3) { point[0]=z; point[2]=16-x }
+                            double x=point[0] as double, y=point[1] as double
+                            if (turns==1) { point[0]=16-y; point[1]=x }
+                            else if (turns==2) { point[0]=16-x; point[1]=16-y }
+                            else if (turns==3) { point[0]=y; point[1]=16-x }
                         }
                         if (rotation?.axis && turns != 0) {
-                            if (rotation.axis == "z") {
+                            if (rotation.axis == "x") rotation.axis = "y"
+                            else if (rotation.axis == "y") {
                                 rotation.axis = "x"
                                 rotation.angle = -(rotation.angle as Number)
-                            } else if (rotation.axis == "x") {
-                                rotation.axis = "z"
                             }
                         }
                         if (element.faces) {
                             def faces=element.faces
-                            def remap=[north:"east", east:"south", south:"west", west:"north", up:"up", down:"down"]
+                            def remap=[north:"north", south:"south", east:"up", up:"west", west:"down", down:"east"]
                             (1..turns).each {
                                 def next=[:]
                                 faces.each { faceName, faceData -> next[remap[faceName]]=faceData }
@@ -237,7 +236,7 @@ tasks.register("generateHollowLogResources") {
                 def variants=[:]
                 ["x","y","z"].each { axis ->
                     // Models use Y as their log axis, matching vanilla cube-column transforms.
-                    def baseRotation = axis=="x" ? [x:90, y:90, uvlock:true] : axis=="y" ? [uvlock:true] : [x:90, uvlock:true]
+                    def baseRotation = axis=="x" ? [y:90, uvlock:true] : axis=="y" ? [x:90, uvlock:true] : [uvlock:true]
                     def normalVariant=[model:"hypixel:block/" + blockName]
                     normalVariant.putAll(baseRotation)
                     variants["axis=" + axis + ",corner=0"]=normalVariant
