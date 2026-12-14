@@ -83,10 +83,44 @@ tasks.register("generateHollowLogResources") {
         try { cornerTemplate = new groovy.json.JsonSlurper().parseText(cornerStream.getText("UTF-8")) }
         finally { cornerStream.close() }
 
-        // Blockbench exports multi-axis Euler rotations (x/y/z), but Java block
-        // models only support one axis-angle rotation per element. Bake the
-        // right-angle Euler transforms into the element bounds and face normals
-        // so those bark rails do not overlap or render with stale face directions.
+        // FaceBakery uses a different local U/V basis for each direction.
+        // When Blockbench geometry is baked into axis-aligned bounds, preserve
+        // the texture orientation by applying the exact UV quarter-turn implied
+        // by the transformed face basis (rather than rotating every face blindly).
+        def faceUvBasis = [
+            north: [[1d, 0d, 0d], [0d, -1d, 0d]],
+            south: [[-1d, 0d, 0d], [0d, -1d, 0d]],
+            east:  [[0d, 0d, -1d], [0d, -1d, 0d]],
+            west:  [[0d, 0d, 1d], [0d, -1d, 0d]],
+            up:    [[1d, 0d, 0d], [0d, 0d, 1d]],
+            down:  [[1d, 0d, 0d], [0d, 0d, -1d]]
+        ]
+        def uvRotationDelta = { oldFace, newFace, rotateVector ->
+            def oldBasis = faceUvBasis[oldFace]
+            def newBasis = faceUvBasis[newFace]
+            def transformedU = rotateVector(oldBasis[0])
+            def transformedV = rotateVector(oldBasis[1])
+            def dot = { a, b -> a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
+            def candidates = [
+                [rotation: 0, u: newBasis[0], v: newBasis[1]],
+                [rotation: 90, u: newBasis[1], v: newBasis[0].collect { -it }],
+                [rotation: 180, u: newBasis[0].collect { -it }, v: newBasis[1].collect { -it }],
+                [rotation: 270, u: newBasis[1].collect { -it }, v: newBasis[0]]
+            ]
+            def match = candidates.find { candidate ->
+                dot(transformedU, candidate.u) > 0.999 &&
+                dot(transformedV, candidate.v) > 0.999
+            }
+            if (match == null) throw new GradleException("Could not preserve UV orientation from " + oldFace + " to " + newFace)
+            match.rotation
+        }
+        def addFaceUvRotation = { faceData, delta ->
+            if (delta != 0) faceData.rotation = (((faceData.rotation ?: 0) as int) + delta) % 360
+        }
+
+        // Blockbench exports multi-axis Euler rotations, while Minecraft model
+        // elements accept only one axis-angle rotation. Bake geometry, normals,
+        // and UV orientation together so the bark strips remain mapped correctly.
         def normalizeBlockbenchEuler = { targetModel ->
             def faceNormals = [
                 north: [0d, 0d, -1d], south: [0d, 0d, 1d],
@@ -134,20 +168,23 @@ tasks.register("generateHollowLogResources") {
                 if (element.faces) {
                     def transformedFaces = [:]
                     element.faces.each { faceName, faceData ->
-                        // Transform a point one unit along the face normal, then
-                        // subtract the transformed origin to obtain the rotated normal.
+                        // Transform the normal and in-plane texture axes with the
+                        // exact same Euler matrix used to transform the geometry.
                         def o = transform(origin)
-                        def sourceNormal = faceNormals[faceName]
-                        def endpoint = transform([
-                            (origin[0] as double) + sourceNormal[0],
-                            (origin[1] as double) + sourceNormal[1],
-                            (origin[2] as double) + sourceNormal[2]
-                        ])
-                        def n = [endpoint[0] - o[0], endpoint[1] - o[1], endpoint[2] - o[2]]
+                        def rotateVector = { vector ->
+                            def endpoint = transform([
+                                (origin[0] as double) + vector[0],
+                                (origin[1] as double) + vector[1],
+                                (origin[2] as double) + vector[2]
+                            ])
+                            [endpoint[0] - o[0], endpoint[1] - o[1], endpoint[2] - o[2]]
+                        }
+                        def n = rotateVector(faceNormals[faceName])
                         def targetFace = faceNormals.keySet().max { candidate ->
                             def v = faceNormals[candidate]
                             n[0] * v[0] + n[1] * v[1] + n[2] * v[2]
                         }
+                        addFaceUvRotation(faceData, uvRotationDelta(faceName, targetFace, rotateVector))
                         transformedFaces[targetFace] = faceData
                     }
                     element.faces = transformedFaces
@@ -312,12 +349,12 @@ tasks.register("generateHollowLogResources") {
                             (1..turns).each {
                                 def next=[:]
                                 faces.each { faceName, faceData ->
-                                    next[remap[faceName]]=faceData
-                                    // The face's UV rotation is authored in the supplied Blockbench
-                                    // template. Rotating the model geometry does not mean every face's
-                                    // texture should also rotate by 90 degrees: the face remap above
-                                    // already changes its world-facing direction. Preserve the
-                                    // original UV rotation to avoid turning bark strips sideways.
+                                    def targetFace = remap[faceName]
+                                    def rotateVector = { vector ->
+                                        [-(vector[1] as double), vector[0] as double, vector[2] as double]
+                                    }
+                                    addFaceUvRotation(faceData, uvRotationDelta(faceName, targetFace, rotateVector))
+                                    next[targetFace]=faceData
                                 }
                                 faces=next
                             }
