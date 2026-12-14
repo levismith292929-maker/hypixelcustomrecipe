@@ -305,7 +305,7 @@ tasks.register("generateHollowLogResources") {
                             def point = element[key]
                             if (point != null) {
                                 double x = point[0] as double, z = point[2] as double
-                                (1..turns).each {
+                                turns.times {
                                     double nextX = z
                                     double nextZ = 16 - x
                                     x = nextX
@@ -319,7 +319,7 @@ tasks.register("generateHollowLogResources") {
                         if (rotation?.origin) {
                             def point = rotation.origin
                             double x = point[0] as double, z = point[2] as double
-                            (1..turns).each {
+                            turns.times {
                                 double nextX = z
                                 double nextZ = 16 - x
                                 x = nextX
@@ -333,7 +333,7 @@ tasks.register("generateHollowLogResources") {
                             double rx = (rotation.x ?: 0) as double
                             double ry = (rotation.y ?: 0) as double
                             double rz = (rotation.z ?: 0) as double
-                            (1..turns).each {
+                            turns.times {
                                 double nextX = rz
                                 double nextZ = -rx
                                 rx = nextX
@@ -352,7 +352,7 @@ tasks.register("generateHollowLogResources") {
                         }
                         if (element.faces) {
                             def faces = element.faces
-                            (1..turns).each {
+                            turns.times {
                                 def next = [:]
                                 faces.each { faceName, faceData ->
                                     def targetFace = cornerFaceRemap[faceName]
