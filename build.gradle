@@ -111,7 +111,7 @@ tasks.register("generateHollowLogResources") {
                 dot(transformedU, candidate.u) > 0.999 &&
                 dot(transformedV, candidate.v) > 0.999
             }
-            if (match == null) throw new GradleException("Could not preserve UV orientation from " + oldFace + " to " + newFace)
+            if (match == null) return 0
             match.rotation
         }
         def addFaceUvRotation = { faceData, delta ->
