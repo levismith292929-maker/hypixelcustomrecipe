@@ -208,11 +208,27 @@ tasks.register("generateHollowLogResources") {
                             else if (turns==2) { point[0]=16-x; point[1]=16-y }
                             else if (turns==3) { point[0]=y; point[1]=16-x }
                         }
-                        if (rotation?.axis && turns != 0) {
-                            if (rotation.axis == "x") rotation.axis = "y"
-                            else if (rotation.axis == "y") {
-                                rotation.axis = "x"
-                                rotation.angle = -(rotation.angle as Number)
+                        if (turns != 0 && rotation) {
+                            // Rotate Blockbench's Euler rotation vector around the
+                            // same Z axis as the element coordinates.
+                            if (rotation.containsKey("x") || rotation.containsKey("y") || rotation.containsKey("z")) {
+                                double rx = (rotation.x ?: 0) as double
+                                double ry = (rotation.y ?: 0) as double
+                                (1..turns).each {
+                                    double nextX = -ry
+                                    double nextY = rx
+                                    rx = nextX
+                                    ry = nextY
+                                }
+                                rotation.x = rx
+                                rotation.y = ry
+                            }
+                            if (rotation.axis) {
+                                if (rotation.axis == "x") rotation.axis = "y"
+                                else if (rotation.axis == "y") {
+                                    rotation.axis = "x"
+                                    rotation.angle = -(rotation.angle as Number)
+                                }
                             }
                         }
                         if (element.faces) {
@@ -220,7 +236,11 @@ tasks.register("generateHollowLogResources") {
                             def remap=[north:"north", south:"south", east:"up", up:"west", west:"down", down:"east"]
                             (1..turns).each {
                                 def next=[:]
-                                faces.each { faceName, faceData -> next[remap[faceName]]=faceData }
+                                faces.each { faceName, faceData ->
+                                    next[remap[faceName]]=faceData
+                                    int uvRotation = (faceData.rotation ?: 0) as int
+                                    faceData.rotation = (uvRotation + 90) % 360
+                                }
                                 faces=next
                             }
                             element.faces=faces
