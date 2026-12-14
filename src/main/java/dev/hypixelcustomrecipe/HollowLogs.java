@@ -95,15 +95,25 @@ public final class HollowLogs {
 
         // Give immediate client-side feedback that the chisel interaction was recognized.
         if (level.isClientSide()) {
-            double centerX = pos.getX() + 0.5;
-            double centerY = pos.getY() + 0.5;
-            double centerZ = pos.getZ() + 0.5;
-            for (int i = 0; i < 12; i++) {
-                double angle = (Math.PI * 2.0 * i) / 12.0;
-                double x = centerX + Math.cos(angle) * 0.42;
-                double z = centerZ + Math.sin(angle) * 0.42;
-                level.addParticle(ParticleTypes.COMPOSTER, x, centerY, z,
-                        Math.cos(angle) * 0.015, 0.035, Math.sin(angle) * 0.015);
+            // Emit particles over all six faces, not only around the horizontal sides.
+            // Each face gets a small 3x3 spread, with velocity directed outward.
+            for (Direction face : Direction.values()) {
+                for (int u = 0; u < 3; u++) {
+                    for (int v = 0; v < 3; v++) {
+                        double a = 0.18 + u * 0.32;
+                        double b = 0.18 + v * 0.32;
+                        double x = pos.getX() + 0.5;
+                        double y = pos.getY() + 0.5;
+                        double z = pos.getZ() + 0.5;
+                        switch (face.getAxis()) {
+                            case X -> { x = pos.getX() + (face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.01 : -0.01); y = pos.getY() + a; z = pos.getZ() + b; }
+                            case Y -> { y = pos.getY() + (face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.01 : -0.01); x = pos.getX() + a; z = pos.getZ() + b; }
+                            case Z -> { z = pos.getZ() + (face.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.01 : -0.01); x = pos.getX() + a; y = pos.getY() + b; }
+                        }
+                        level.addParticle(ParticleTypes.COMPOSTER, x, y, z,
+                                face.getStepX() * 0.025, face.getStepY() * 0.025, face.getStepZ() * 0.025);
+                    }
+                }
             }
             return InteractionResult.SUCCESS;
         }
