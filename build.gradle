@@ -238,8 +238,11 @@ tasks.register("generateHollowLogResources") {
                                 def next=[:]
                                 faces.each { faceName, faceData ->
                                     next[remap[faceName]]=faceData
-                                    int uvRotation = (faceData.rotation ?: 0) as int
-                                    faceData.rotation = (uvRotation + 90) % 360
+                                    // The face's UV rotation is authored in the supplied Blockbench
+                                    // template. Rotating the model geometry does not mean every face's
+                                    // texture should also rotate by 90 degrees: the face remap above
+                                    // already changes its world-facing direction. Preserve the
+                                    // original UV rotation to avoid turning bark strips sideways.
                                 }
                                 faces=next
                             }
