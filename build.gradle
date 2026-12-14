@@ -152,18 +152,20 @@ tasks.register("generateHollowLogResources") {
                 def model = new groovy.json.JsonSlurper().parseText(groovy.json.JsonOutput.toJson(template))
                 // The supplied Blockbench model uses numeric texture variables.
                 // Bind those exact variables to valid namespaced Minecraft textures.
-                model.textures["0"] = "hypixel:block/" + wood.planks
-                model.textures["1"] = isStripped
+                // The supplied hollow_log.json uses texture variables 3, 4, and 5.
+                // Keep these IDs aligned with the face references in that exact model.
+                model.textures["3"] = "hypixel:block/" + wood.planks
+                model.textures["4"] = isStripped
                     ? "minecraft:block/stripped_" + wood.source + "_top"
                     : "hypixel:block/" + wood.texture + "_top"
-                model.textures["2"] = isStripped
+                model.textures["5"] = isStripped
                     ? "minecraft:block/stripped_" + wood.source
                     : "hypixel:block/" + wood.texture + "_side"
                 model.textures["particle"] = "hypixel:block/" + wood.planks
                 // Unassigned faces in the supplied model need a valid fallback.
                 model.elements.each { element ->
                     element.faces?.values()?.each { face ->
-                        if (face.texture == "#missing") face.texture = "#2"
+                        if (face.texture == "#missing") face.texture = "#5"
                     }
                 }
 
