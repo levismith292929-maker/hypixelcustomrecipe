@@ -301,22 +301,22 @@ public final class HollowLogs {
 
         private static VoxelShape edgeShape(Direction edge) {
             return switch (edge) {
-                case WEST -> Shapes.box(0, 0, 0, 0.125, 1, 1);
-                case EAST -> Shapes.box(0.875, 0, 0, 1, 1, 1);
-                case DOWN -> Shapes.box(0, 0, 0, 1, 0.125, 1);
-                case UP -> Shapes.box(0, 0.875, 0, 1, 1, 1);
-                case NORTH -> Shapes.box(0, 0, 0, 1, 1, 0.125);
-                case SOUTH -> Shapes.box(0, 0, 0.875, 1, 1, 1);
+                case WEST -> Shapes.box(0, 0, 0, 0.0625, 1, 1);
+                case EAST -> Shapes.box(0.9375, 0, 0, 1, 1, 1);
+                case DOWN -> Shapes.box(0, 0, 0, 1, 0.0625, 1);
+                case UP -> Shapes.box(0, 0.9375, 0, 1, 1, 1);
+                case NORTH -> Shapes.box(0, 0, 0, 1, 1, 0.0625);
+                case SOUTH -> Shapes.box(0, 0, 0.9375, 1, 1, 1);
             };
         }
 
         private static VoxelShape tubeX() {
-            return Shapes.or(Shapes.box(0,0,0,1,0.125,1), Shapes.box(0,0.875,0,1,1,1),
-                    Shapes.box(0,0.125,0,1,0.875,0.125), Shapes.box(0,0.125,0,1,0.875,0.875));
+            return Shapes.or(Shapes.box(0,0,0,1,0.0625,1), Shapes.box(0,0.9375,0,1,1,1),
+                    Shapes.box(0,0.0625,0,1,0.9375,0.0625), Shapes.box(0,0.0625,0.9375,1,0.9375,1));
         }
         private static VoxelShape tubeY() {
-            return Shapes.or(Shapes.box(0,0,0,0.125,1,1), Shapes.box(0.875,0,0,1,1,1),
-                    Shapes.box(0.125,0,0,0.875,1,0.125), Shapes.box(0.125,0,0.875,0.875,1,1));
+            return Shapes.or(Shapes.box(0,0,0,0.0625,1,1), Shapes.box(0.9375,0,0,1,1,1),
+                    Shapes.box(0.0625,0,0,0.9375,1,0.0625), Shapes.box(0.0625,0,0.9375,0.9375,1,1));
         }
         private static VoxelShape tubeZ() {
             return Shapes.or(Shapes.box(0,0,0,0.125,1,1), Shapes.box(0.875,0,0,1,1,1),
