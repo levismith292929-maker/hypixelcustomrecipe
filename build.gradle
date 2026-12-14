@@ -82,6 +82,73 @@ tasks.register("generateHollowLogResources") {
         def cornerTemplate
         try { cornerTemplate = new groovy.json.JsonSlurper().parseText(cornerStream.getText("UTF-8")) }
         finally { cornerStream.close() }
+
+        // Blockbench exports multi-axis Euler rotations (x/y/z), but Java block
+        // models only support one axis-angle rotation per element. Bake the
+        // right-angle Euler transforms into the element bounds and face normals
+        // so those bark rails do not overlap or render with stale face directions.
+        def normalizeBlockbenchEuler = { targetModel ->
+            def faceNormals = [
+                north: [0d, 0d, -1d], south: [0d, 0d, 1d],
+                east: [1d, 0d, 0d], west: [-1d, 0d, 0d],
+                up: [0d, 1d, 0d], down: [0d, -1d, 0d]
+            ]
+            targetModel.elements.each { element ->
+                def rotation = element.rotation
+                if (!rotation || !(rotation.containsKey("x") || rotation.containsKey("y") || rotation.containsKey("z"))) return
+                double rx = Math.toRadians((rotation.x ?: 0) as double)
+                double ry = Math.toRadians((rotation.y ?: 0) as double)
+                double rz = Math.toRadians((rotation.z ?: 0) as double)
+                if (Math.abs(rx) < 1e-8 && Math.abs(ry) < 1e-8 && Math.abs(rz) < 1e-8) {
+                    element.remove("rotation")
+                    return
+                }
+                def origin = rotation.origin ?: [8d, 8d, 8d]
+                def transform = { point ->
+                    double x = (point[0] as double) - (origin[0] as double)
+                    double y = (point[1] as double) - (origin[1] as double)
+                    double z = (point[2] as double) - (origin[2] as double)
+                    double cy = Math.cos(rx), sy = Math.sin(rx)
+                    double ny = y * cy - z * sy, nz = y * sy + z * cy
+                    y = ny; z = nz
+                    double cx = Math.cos(ry), sx = Math.sin(ry)
+                    double nx = x * cx + z * sx
+                    nz = -x * sx + z * cx
+                    x = nx; z = nz
+                    double cz = Math.cos(rz), sz = Math.sin(rz)
+                    nx = x * cz - y * sz
+                    ny = x * sz + y * cz
+                    [nx + (origin[0] as double), ny + (origin[1] as double), z + (origin[2] as double)]
+                }
+                def from = element.from
+                def to = element.to
+                def corners = []
+                [from[0], to[0]].each { x ->
+                    [from[1], to[1]].each { y ->
+                        [from[2], to[2]].each { z -> corners << transform([x, y, z]) }
+                    }
+                }
+                element.from = [0, 1, 2].collect { axis -> corners.collect { it[axis] }.min() }
+                element.to = [0, 1, 2].collect { axis -> corners.collect { it[axis] }.max() }
+
+                if (element.faces) {
+                    def transformedFaces = [:]
+                    element.faces.each { faceName, faceData ->
+                        def n = transform(faceNormals[faceName].collect { it + (origin[0] as double) * 0 + (origin[1] as double) * 0 + (origin[2] as double) * 0 })
+                        // Translation cancels for normals; subtract the transformed origin.
+                        def o = transform(origin)
+                        n = [n[0] - o[0], n[1] - o[1], n[2] - o[2]]
+                        def targetFace = faceNormals.keySet().max { candidate ->
+                            def v = faceNormals[candidate]
+                            n[0] * v[0] + n[1] * v[1] + n[2] * v[2]
+                        }
+                        transformedFaces[targetFace] = faceData
+                    }
+                    element.faces = transformedFaces
+                }
+                element.remove("rotation")
+            }
+        }
         // This order matches the exact tile order in the uploaded texture data.
         def woods = [
             [source: "acacia_log", texture: "acacia_log", planks: "acacia_planks", display: "Acacia"],
@@ -150,6 +217,7 @@ tasks.register("generateHollowLogResources") {
                 def blockName = "hollow_" + sourcePath
                 def isStripped = !strippedPrefix.isEmpty()
                 def model = new groovy.json.JsonSlurper().parseText(groovy.json.JsonOutput.toJson(template))
+                normalizeBlockbenchEuler(model)
                 // The supplied Blockbench model uses numeric texture variables.
                 // Bind those exact variables to valid namespaced Minecraft textures.
                 // The supplied hollow_log.json uses texture variables 3, 4, and 5.
@@ -179,6 +247,7 @@ tasks.register("generateHollowLogResources") {
                 def cornerModelDir = new File(root, "assets/hypixel/models/block")
                 (0..3).each { turns ->
                     def cornerModel = new groovy.json.JsonSlurper().parseText(groovy.json.JsonOutput.toJson(cornerTemplate))
+                    normalizeBlockbenchEuler(cornerModel)
                     cornerModel.textures["3"] = "hypixel:block/" + wood.planks
                     cornerModel.textures["4"] = isStripped
                         ? "minecraft:block/stripped_" + wood.source + "_top"
