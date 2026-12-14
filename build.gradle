@@ -286,6 +286,7 @@ tasks.register("generateHollowLogResources") {
                     groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(model))
 
                 // Generate the user's single-corner model in four quarter-turns.
+                def cornerModelDir = new File(root, "assets/hypixel/models/block")
                 // The supplied model's log axis is local Y, so corner rotations
                 // must turn around Y (the X/Z cross-section), not around Z.
                 def cornerFaceRemap = [north:"west", south:"east", east:"north", west:"south", up:"up", down:"down"]
